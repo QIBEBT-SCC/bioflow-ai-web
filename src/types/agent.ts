@@ -1,9 +1,11 @@
-export type AgentName =
+export type SelectableAgentName =
   | 'workflow-builder'
   | 'workflow-assistant'
   | 'workflow-fixer'
   | 'project-planner'
   | 'tool-generator'
+
+export type AgentName = SelectableAgentName | 'auto'
 
 export type AgentStatus =
   | 'queued'

@@ -11,6 +11,10 @@
     "approve": "批准",
     "assistant": "AI 助手",
     "assistants": {
+      "auto": {
+        "description": "根据当前上下文和需求自动匹配合适的助手",
+        "label": "AI 助手"
+      },
       "project-planner": {
         "description": "从原始数据注册项目样本，并制定分析计划供你确认",
         "label": "项目规划助手"
@@ -32,9 +36,11 @@
         "label": "工作流构建助手"
       }
     },
+    "auto_empty_description": "直接描述你的分析或处理需求，或输入 / 指定助手。",
+    "auto_placeholder": "直接描述你的需求，或输入 / 选择助手…",
     "cancel": "取消",
     "command_placeholder": "输入 / 选择命令…",
-    "command_prompt_required": "该命令后还需要输入具体要求。",
+    "command_prompt_required": "请输入具体的文字需求后再发送。",
     "command_required": "请先使用 / 选择一条智能体命令。",
     "default_requests": {
       "workflow-assistant": "请诊断本次工作流运行，分析错误、日志和相关输出，并给出修复建议。",
@@ -435,7 +441,7 @@
     "node": {
       "add": "添加到聊天",
       "type": "节点 · {type}",
-      "assistant_required": "节点附件需要使用 /workflow-assistant 工作流助手发送。",
+      "assistant_required": "节点附件仅支持直接发送或使用 /workflow-assistant、/workflow-fixer 发送。",
       "stale": "运行已重新执行，请移除此节点附件并重新添加。"
     },
     "images": {
