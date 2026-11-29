@@ -38,6 +38,7 @@ import type {
   AgentName,
   AgentPDFPart,
   AgentRun,
+  AgentSession,
   AgentSessionPage,
   AgentStatus,
   AgentWorkflowNodeReference,
@@ -283,8 +284,12 @@ export function useAgentRunEvents({
       const statusChanged =
         latestStatusEvent !== undefined &&
         EVENT_TO_RUN_STATUS[latestStatusEvent.event_type] !== cachedRun?.status
+      const agentChanged =
+        typeof latestStatusEvent?.payload.agent_name === 'string' &&
+        cachedRun !== undefined &&
+        latestStatusEvent.payload.agent_name !== cachedRun.agent_name
 
-      if (statusChanged || sawStreamEnd) {
+      if (statusChanged || agentChanged || sawStreamEnd) {
         queryClient.invalidateQueries({ queryKey: agentQueryKeys.run(runId) })
         if (sessionId) {
           queryClient.invalidateQueries({
@@ -381,6 +386,19 @@ function syncRunStarted(
   run: AgentRun,
 ) {
   queryClient.setQueryData(agentQueryKeys.run(run.uid), run)
+  queryClient.setQueryData<AgentSession>(
+    agentQueryKeys.session(run.session_uid),
+    (current) => (current ? { ...current, latest_run: run } : current),
+  )
+  queryClient.setQueryData<AgentRun[]>(
+    agentQueryKeys.runs(run.session_uid),
+    (current) => {
+      if (!current) return [run]
+      return current.some((item) => item.uid === run.uid)
+        ? current.map((item) => (item.uid === run.uid ? run : item))
+        : [...current, run]
+    },
+  )
   queryClient.invalidateQueries({ queryKey: agentQueryKeys.lists() })
   queryClient.invalidateQueries({
     queryKey: agentQueryKeys.session(run.session_uid),
@@ -397,8 +415,15 @@ export function useCreateAgentSession() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: createAgentSession,
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: agentQueryKeys.lists() }),
+    onSuccess: (session) => {
+      queryClient.setQueryData(agentQueryKeys.session(session.uid), session)
+      queryClient.setQueryData<AgentRun[]>(agentQueryKeys.runs(session.uid), [])
+      queryClient.setQueryData<AgentMessage[]>(
+        agentQueryKeys.messages(session.uid),
+        [],
+      )
+      queryClient.invalidateQueries({ queryKey: agentQueryKeys.lists() })
+    },
   })
 }
 

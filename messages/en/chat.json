@@ -11,6 +11,10 @@
     "approve": "Approve",
     "assistant": "AI Assistant",
     "assistants": {
+      "auto": {
+        "description": "Automatically route your request to the right assistant based on context",
+        "label": "AI Assistant"
+      },
       "project-planner": {
         "description": "Register project samples from raw data and draft an analysis plan for approval",
         "label": "Project Planner"
@@ -32,9 +36,11 @@
         "label": "Workflow Builder"
       }
     },
+    "auto_empty_description": "Describe what you want to do, or type / to choose a specific assistant.",
+    "auto_placeholder": "Describe what you need, or type / to choose an assistant…",
     "cancel": "Cancel",
     "command_placeholder": "Type / to choose a command…",
-    "command_prompt_required": "This command also requires a specific request.",
+    "command_prompt_required": "Please enter a text request before sending.",
     "command_required": "Choose an agent command with / first.",
     "default_requests": {
       "workflow-assistant": "Diagnose this workflow run by examining its errors, logs, and relevant outputs, then recommend a repair.",
@@ -435,7 +441,7 @@
     "node": {
       "add": "Add to Chat",
       "type": "Node · {type}",
-      "assistant_required": "Select /workflow-assistant to send a node attachment.",
+      "assistant_required": "Node attachments can be sent directly or with /workflow-assistant or /workflow-fixer.",
       "stale": "The run has been re-executed. Remove this node attachment and add it again."
     },
     "images": {
