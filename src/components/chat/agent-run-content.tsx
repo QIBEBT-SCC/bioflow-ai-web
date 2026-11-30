@@ -740,6 +740,11 @@ function useProgressActivities(events: AgentEvent[]) {
             completeMessage = t('builder.read_node_memory.complete')
             break
           }
+          if (activity.action === 'add_new_code') {
+            message = t('builder.add_new_code.active')
+            completeMessage = t('builder.add_new_code.complete')
+            break
+          }
           const manager =
             activity.manager === 'tool_node'
               ? t('builder.manager.tool_node')

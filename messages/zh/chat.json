@@ -83,6 +83,10 @@
           "active": "正在读取工具 Memory",
           "complete": "已读取工具 Memory"
         },
+        "add_new_code": {
+          "active": "正在编写代码节点",
+          "complete": "已编写代码节点"
+        },
         "manager": {
           "resource_node": "资源节点",
           "tool_node": "工具节点",
