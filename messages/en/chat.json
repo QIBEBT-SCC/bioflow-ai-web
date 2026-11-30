@@ -11,6 +11,10 @@
     "approve": "Approve",
     "assistant": "AI Assistant",
     "assistants": {
+      "auto": {
+        "description": "Automatically route your request to the right assistant based on context",
+        "label": "AI Assistant"
+      },
       "project-planner": {
         "description": "Register project samples from raw data and draft an analysis plan for approval",
         "label": "Project Planner"
@@ -32,9 +36,11 @@
         "label": "Workflow Builder"
       }
     },
+    "auto_empty_description": "Describe what you want to do, or type / to choose a specific assistant.",
+    "auto_placeholder": "Describe what you need, or type / to choose an assistant…",
     "cancel": "Cancel",
     "command_placeholder": "Type / to choose a command…",
-    "command_prompt_required": "This command also requires a specific request.",
+    "command_prompt_required": "Please enter a text request before sending.",
     "command_required": "Choose an agent command with / first.",
     "default_requests": {
       "workflow-assistant": "Diagnose this workflow run by examining its errors, logs, and relevant outputs, then recommend a repair.",
@@ -76,6 +82,10 @@
         "read_node_memory": {
           "active": "Reading a tool memory",
           "complete": "Read a tool memory"
+        },
+        "add_new_code": {
+          "active": "Writing a code node",
+          "complete": "Wrote a code node"
         },
         "manager": {
           "resource_node": "resource nodes",
@@ -216,9 +226,23 @@
             "complete": "Listed ForEach runs of {subject}"
           }
         },
+        "project_workflow_reader": {
+          "list": {
+            "active": "Listing project workflows",
+            "complete": "Listed project workflows"
+          },
+          "overview": {
+            "active": "Reading a project workflow overview",
+            "complete": "Read a project workflow overview"
+          },
+          "node": {
+            "active": "Inspecting project workflow node {subject}",
+            "complete": "Inspected project workflow node {subject}"
+          }
+        },
         "run_command": {
-          "active": "Inspecting {subject}",
-          "complete": "Inspected {subject}"
+          "active": "Running command",
+          "complete": "Ran command"
         },
         "apply_patch": {
           "active": "Writing {file}",
@@ -310,12 +334,12 @@
         },
         "container_command": {
           "plain": {
-            "active": "Running a test command",
-            "complete": "Ran a test command"
+            "active": "Running command",
+            "complete": "Ran command"
           },
           "subject": {
-            "active": "Running a test command in {subject}",
-            "complete": "Ran a test command in {subject}"
+            "active": "Running command",
+            "complete": "Ran command"
           }
         },
         "search_local_image": {
@@ -421,7 +445,7 @@
     "node": {
       "add": "Add to Chat",
       "type": "Node · {type}",
-      "assistant_required": "Select /workflow-assistant to send a node attachment.",
+      "assistant_required": "Node attachments can be sent directly or with /workflow-assistant or /workflow-fixer.",
       "stale": "The run has been re-executed. Remove this node attachment and add it again."
     },
     "images": {
@@ -446,6 +470,9 @@
     "choose_assistant": "Assistants",
     "scroll_to_latest": "Scroll to latest message",
     "interrupt_title": "Your input is needed",
+    "question_title": "Your reply is needed",
+    "reply_placeholder": "Write your reply…",
+    "send_reply": "Send reply",
     "question_progress": "{current} / {total}",
     "answer_required": "Choose or write an answer to continue.",
     "question_previous": "Previous",

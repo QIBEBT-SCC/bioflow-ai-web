@@ -1,7 +1,12 @@
 'use client'
 
 import { cn } from 'cn'
-import { CircleAlertIcon, CircleSlashIcon, RotateCcwIcon } from 'lucide-react'
+import {
+  CircleAlertIcon,
+  CircleSlashIcon,
+  RotateCcwIcon,
+  SparklesIcon,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { AGENT_ICONS } from '@/components/chat/agent-meta'
@@ -70,7 +75,7 @@ export function AgentRunTrace({
   isRetrying?: boolean
 }) {
   const t = useTranslations('Chat')
-  const Icon = AGENT_ICONS[run.agent_name]
+  const Icon = AGENT_ICONS[run.agent_name] ?? SparklesIcon
   const isStreaming = STREAMING_AGENT_STATUSES.includes(run.status)
 
   return (

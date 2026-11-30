@@ -97,6 +97,8 @@ import {
   type AgentName,
   type AgentRun,
   type AgentWorkflowNodePart,
+  type SelectableAgentName,
+  STREAMING_AGENT_STATUSES,
 } from '@/types/agent'
 
 interface NodeAttachmentProps {
@@ -108,7 +110,7 @@ interface NodeAttachmentProps {
 }
 
 type AgentSlashCommand = SlashCommand & {
-  key: AgentName
+  key: SelectableAgentName
 }
 
 function parseAgentCommand(value: string, commands: AgentSlashCommand[]) {
@@ -236,11 +238,13 @@ function ChatSidebarInner({
     useAgentMessages(sessionId)
   const { data: storedRuns = [], isLoading: isRunsLoading } =
     useAgentSessionRuns(sessionId)
-  const eventHistory = useAgentRunEventHistory(storedRuns)
   const [localRunId, setRunId] = useState<string | null>(null)
   const runId = localRunId ?? session?.latest_run?.uid ?? null
-  const { data: run } = useAgentRun(runId)
-  const events = useAgentRunEvents(runId, run?.status, run?.project_id)
+  const { data: queriedRun } = useAgentRun(runId)
+  const fallbackRun =
+    storedRuns.find((storedRun) => storedRun.uid === runId) ??
+    (session?.latest_run?.uid === runId ? session.latest_run : undefined)
+  const run = queriedRun ?? fallbackRun
   const [text, setText] = useState('')
   const [feedback, setFeedback] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
@@ -273,14 +277,20 @@ function ChatSidebarInner({
     return runs
   }, [run, storedRuns])
 
+  const streamingRunId =
+    run && STREAMING_AGENT_STATUSES.includes(run.status) ? run.uid : null
+
+  useAgentRunEvents({
+    runId: streamingRunId,
+    sessionId,
+    projectId: run?.project_id,
+  })
+  const eventHistory = useAgentRunEventHistory(displayRuns, streamingRunId)
+
   const sessionEvents = useMemo(
     () =>
-      displayRuns.flatMap((displayRun) =>
-        displayRun.uid === runId && events.length > 0
-          ? events
-          : (eventHistory[displayRun.uid] ?? []),
-      ),
-    [displayRuns, eventHistory, events, runId],
+      displayRuns.flatMap((displayRun) => eventHistory[displayRun.uid] ?? []),
+    [displayRuns, eventHistory],
   )
 
   const { data: projectArtifacts = [] } = useProjectAgentArtifacts(
@@ -291,15 +301,23 @@ function ChatSidebarInner({
     projectArtifacts.some((file) => file.kind === 'plan') &&
     projectArtifacts.some((file) => file.kind === 'samples')
 
+  const supportsAutoRoute = scope.scope === 'project'
   const availableCommands = useMemo(() => {
     const names =
       scope.scope === 'project'
-        ? AGENT_NAMES.filter(
-            (name) =>
-              (Boolean(sourceRunUid) ||
-                (name !== 'workflow-assistant' && name !== 'workflow-fixer')) &&
-              (hasProjectPlan || name !== 'workflow-builder'),
-          )
+        ? sourceRunUid
+          ? AGENT_NAMES.filter(
+              (name) =>
+                name === 'workflow-assistant' ||
+                name === 'workflow-fixer' ||
+                name === 'tool-generator',
+            )
+          : AGENT_NAMES.filter(
+              (name) =>
+                name !== 'workflow-assistant' &&
+                name !== 'workflow-fixer' &&
+                (hasProjectPlan || name !== 'workflow-builder'),
+            )
         : AGENT_NAMES.filter((name) => name === 'tool-generator')
     return names.map<AgentSlashCommand>((name) => ({
       key: name,
@@ -321,27 +339,27 @@ function ChatSidebarInner({
     ? nodeAttachment.run_uid !== sourceRunUid ||
       nodeAttachment.generation !== sourceGeneration
       ? t('node.stale')
-      : parsedCommand && parsedCommand.command.key !== 'workflow-assistant'
+      : parsedCommand &&
+          parsedCommand.command.key !== 'workflow-assistant' &&
+          parsedCommand.command.key !== 'workflow-fixer'
         ? t('node.assistant_required')
         : null
     : null
-  const currentRunEvents =
-    events.length > 0 ? events : (eventHistory[runId ?? ''] ?? [])
+  const currentRunEvents = eventHistory[runId ?? ''] ?? []
   const acceptsInput = acceptsAgentInput(run, currentRunEvents)
   const canSubmit = acceptsInput
     ? Boolean(text.trim() && attachments.drafts.length === 0 && !nodeAttachment)
     : Boolean(
-        parsedCommand &&
-          !attachments.blocked &&
+        !attachments.blocked &&
           !nodeError &&
-          (parsedCommand.prompt.trim() ||
-            ((attachments.images.length + attachments.pdfs.length > 0 ||
-              nodeAttachment) &&
-              parsedCommand.command.key !== 'workflow-fixer')),
+          (parsedCommand
+            ? parsedCommand.prompt.trim()
+            : supportsAutoRoute && text.trim()),
       )
   const isBusy = Boolean(run && ACTIVE_AGENT_STATUSES.includes(run.status))
-  const inputDisabled =
-    !sessionId || isSessionLoading || isMessagesLoading || isRunsLoading
+  const inputDisabled = Boolean(
+    sessionId && (isSessionLoading || isMessagesLoading || isRunsLoading),
+  )
 
   const workflowSuggestions = useMemo(() => {
     const suggestions: {
@@ -426,8 +444,8 @@ function ChatSidebarInner({
   }
 
   const submit = async () => {
-    if (!sessionId || isSubmitting || isSendingInput) return
-    if (acceptsInput && run) {
+    if (inputDisabled || isCreating || isSubmitting || isSendingInput) return
+    if (acceptsInput && sessionId && run) {
       const correction = text.trim()
       if (!correction || attachments.drafts.length > 0 || nodeAttachment) return
       const previous = inputRequest.current
@@ -451,48 +469,58 @@ function ChatSidebarInner({
       return
     }
     if (isBusy) return
-    if (!parsedCommand) {
+    if (!parsedCommand && !supportsAutoRoute) {
       setLocalError(t('command_required'))
       return
     }
-    const prompt = parsedCommand.prompt.trim()
+    const agentName: AgentName = parsedCommand
+      ? parsedCommand.command.key
+      : 'auto'
+    const prompt = (parsedCommand ? parsedCommand.prompt : text).trim()
     if (attachments.blocked) return
     if (nodeError) {
       setLocalError(nodeError)
       return
     }
-    if (
-      !prompt &&
-      ((!nodeAttachment &&
-        attachments.images.length + attachments.pdfs.length === 0) ||
-        parsedCommand.command.key === 'workflow-fixer')
-    ) {
+    if (!prompt) {
       setLocalError(t('command_prompt_required'))
       return
     }
     const requiresSourceRun =
-      parsedCommand.command.key === 'workflow-assistant' ||
-      parsedCommand.command.key === 'workflow-fixer'
+      agentName === 'workflow-assistant' || agentName === 'workflow-fixer'
     if (requiresSourceRun && !sourceRunUid) {
       setLocalError(t('run_context_required'))
       return
     }
+    const passSourceRunUid =
+      requiresSourceRun || (agentName === 'auto' && Boolean(sourceRunUid))
+        ? sourceRunUid
+        : undefined
     setLocalError(null)
     try {
+      let targetSessionId = sessionId
+      if (!targetSessionId) {
+        const createdSession = await createSession(scope)
+        targetSessionId = createdSession.uid
+      }
       const created = await createRun({
-        sessionId,
-        agentName: parsedCommand.command.key,
+        sessionId: targetSessionId,
+        agentName,
         text: prompt,
         images: attachments.images,
         pdfs: attachments.pdfs,
         node: nodeAttachment ?? undefined,
         language,
-        sourceRunUid: requiresSourceRun ? sourceRunUid : undefined,
+        sourceRunUid: passSourceRunUid,
       })
+      if (nodeAttachment) onNodeSentAction?.(nodeAttachment)
+      if (!sessionId) {
+        onSessionCreatedAction?.(targetSessionId)
+        setSessionId(scopeKey, targetSessionId)
+      }
       setRunId(created.uid)
       slashCommand.onValueChange('')
       attachments.clear()
-      if (nodeAttachment) onNodeSentAction?.(nodeAttachment)
     } catch (error) {
       setLocalError(error instanceof Error ? error.message : String(error))
     }
@@ -500,13 +528,19 @@ function ChatSidebarInner({
 
   const resume = async (approved: boolean, response?: string) => {
     if (!run) return
+    const trimmedFeedback = (response ?? feedback).trim()
+    const requiresFeedback =
+      run.interrupt_payload?.kind === 'questions' ||
+      (typeof run.interrupt_payload?.question === 'string' &&
+        run.interrupt_payload.question.trim().length > 0)
+    if (approved && (trimmedFeedback || requiresFeedback)) return
     setLocalError(null)
     try {
       await resumeRun({
         runId: run.uid,
         approved,
         language,
-        feedback: approved ? undefined : (response ?? feedback).trim(),
+        feedback: approved ? undefined : trimmedFeedback,
       })
       setFeedback('')
     } catch (error) {
@@ -534,9 +568,16 @@ function ChatSidebarInner({
     requestAnimationFrame(() => textareaRef.current?.focus())
   }
 
-  const isLoading = isSessionLoading || isMessagesLoading || isRunsLoading
+  const isLoading = Boolean(
+    sessionId && (isSessionLoading || isMessagesLoading || isRunsLoading),
+  )
+  const showCommandHighlight = Boolean(!acceptsInput && parsedCommand)
   const inputLocked =
-    inputDisabled || (isBusy && !acceptsInput) || isSubmitting || isSendingInput
+    inputDisabled ||
+    (isBusy && !acceptsInput) ||
+    isCreating ||
+    isSubmitting ||
+    isSendingInput
   const attachmentLocked = inputLocked || isBusy
   const isPlanApproval = run?.interrupt_payload?.kind === 'plan_approval'
   const questions =
@@ -626,58 +667,11 @@ function ChatSidebarInner({
                         {t('assistant')}
                       </h3>
                       <p className='max-w-72 text-muted-foreground text-sm'>
-                        {sessionId
-                          ? t('empty_description')
-                          : t('empty_no_session')}
+                        {supportsAutoRoute
+                          ? t('auto_empty_description')
+                          : t('empty_description')}
                       </p>
                     </div>
-                    {sessionId ? (
-                      <ul className='flex flex-col gap-2'>
-                        {availableCommands.map((command) => {
-                          const Icon = command.icon ?? SparklesIcon
-                          return (
-                            <li key={command.key}>
-                              <button
-                                type='button'
-                                disabled={inputLocked || isBusy}
-                                onClick={() => chooseCommand(command)}
-                                className='group flex w-full items-start gap-3 rounded-xl border bg-card p-3 text-left shadow-xs transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50'
-                              >
-                                <span className='flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary'>
-                                  <Icon className='size-4' />
-                                </span>
-                                <span className='min-w-0 flex-1'>
-                                  <span className='flex items-baseline gap-2'>
-                                    <span className='truncate font-medium text-sm group-hover:text-primary'>
-                                      {command.label}
-                                    </span>
-                                    <code className='shrink-0 font-mono text-muted-foreground text-xs'>
-                                      /{command.key}
-                                    </code>
-                                  </span>
-                                  <span className='mt-0.5 line-clamp-2 text-muted-foreground text-xs leading-relaxed'>
-                                    {command.description}
-                                  </span>
-                                </span>
-                              </button>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    ) : (
-                      <Button
-                        className='self-center'
-                        onClick={() => void newChat()}
-                        disabled={isCreating}
-                      >
-                        {isCreating ? (
-                          <Loader2Icon className='animate-spin' />
-                        ) : (
-                          <PlusIcon />
-                        )}
-                        {t('new_conversation')}
-                      </Button>
-                    )}
                   </MessageScrollerItem>
                 ) : (
                   <>
@@ -700,10 +694,7 @@ function ChatSidebarInner({
                       const assistantMessages = runMessages.filter(
                         (message) => message.role === 'assistant',
                       )
-                      const runEvents =
-                        displayRun.uid === runId && events.length > 0
-                          ? events
-                          : (eventHistory[displayRun.uid] ?? [])
+                      const runEvents = eventHistory[displayRun.uid] ?? []
                       const inputStatuses = agentInputStatuses(
                         displayRun,
                         runEvents,
@@ -812,12 +803,7 @@ function ChatSidebarInner({
             </Alert>
           )}
           {run && (
-            <RunTodoQueue
-              run={run}
-              events={
-                events.length > 0 ? events : (eventHistory[run.uid] ?? [])
-              }
-            />
+            <RunTodoQueue run={run} events={eventHistory[run.uid] ?? []} />
           )}
           {workflowSuggestions.length > 0 && !isBusy && !nodeAttachment && (
             <div className='flex scroll-fade-x scrollbar-none gap-2 overflow-x-auto overscroll-x-contain'>
@@ -914,58 +900,69 @@ function ChatSidebarInner({
                   </output>
                 </InputGroupAddon>
               )}
-              <div className='relative w-full'>
-                {!acceptsInput && parsedCommand && (
+              <div className='max-h-60 w-full overflow-y-auto'>
+                <div className='grid min-h-16 w-full'>
                   <div
                     aria-hidden='true'
-                    className='pointer-events-none absolute inset-x-0 top-0 min-h-16 whitespace-pre-wrap wrap-break-word p-3 text-base md:text-sm'
+                    className={cn(
+                      'pointer-events-none col-start-1 row-start-1 min-h-16 min-w-0 whitespace-pre-wrap wrap-break-word p-3 text-base md:text-sm',
+                      !showCommandHighlight && 'invisible',
+                    )}
                   >
-                    <span className='rounded-sm bg-primary/10 text-primary'>
-                      /{parsedCommand.command.key}
-                    </span>
-                    <span className='text-foreground'>
-                      {text.slice(`/${parsedCommand.command.key}`.length)}
-                    </span>
+                    {showCommandHighlight && parsedCommand ? (
+                      <>
+                        <span className='rounded-sm bg-primary/10 text-primary'>
+                          /{parsedCommand.command.key}
+                        </span>
+                        <span className='text-foreground'>
+                          {text.slice(`/${parsedCommand.command.key}`.length)}
+                        </span>
+                      </>
+                    ) : (
+                      text
+                    )}
+                    {text.endsWith('\n') ? '\u200b' : null}
                   </div>
-                )}
-                <InputGroupTextarea
-                  ref={textareaRef}
-                  value={text}
-                  onChange={(event) =>
-                    acceptsInput
-                      ? setText(event.target.value)
-                      : slashCommand.onValueChange(event.target.value)
-                  }
-                  onPaste={(event) => {
-                    const files = Array.from(event.clipboardData.files)
-                    if (files.length === 0) return
-                    event.preventDefault()
-                    if (!attachmentLocked) attachments.addFiles(files)
-                  }}
-                  onKeyDown={(event) => {
-                    if (!acceptsInput) slashCommand.onKeyDown(event)
-                    if (event.defaultPrevented) return
-                    if (event.key === 'Enter' && !event.shiftKey) {
-                      if (event.nativeEvent.isComposing) return
-                      event.preventDefault()
-                      void submit()
+                  <InputGroupTextarea
+                    ref={textareaRef}
+                    value={text}
+                    onChange={(event) =>
+                      acceptsInput
+                        ? setText(event.target.value)
+                        : slashCommand.onValueChange(event.target.value)
                     }
-                  }}
-                  placeholder={
-                    inputDisabled
-                      ? t('input_unavailable')
-                      : acceptsInput
-                        ? t('input.placeholder')
-                        : t('command_placeholder')
-                  }
-                  disabled={inputLocked}
-                  className={cn(
-                    'relative max-h-60 min-h-16 p-3',
-                    !acceptsInput &&
-                      parsedCommand &&
-                      'text-transparent caret-foreground selection:bg-primary/20',
-                  )}
-                />
+                    onPaste={(event) => {
+                      const files = Array.from(event.clipboardData.files)
+                      if (files.length === 0) return
+                      event.preventDefault()
+                      if (!attachmentLocked) attachments.addFiles(files)
+                    }}
+                    onKeyDown={(event) => {
+                      if (!acceptsInput) slashCommand.onKeyDown(event)
+                      if (event.defaultPrevented) return
+                      if (event.key === 'Enter' && !event.shiftKey) {
+                        if (event.nativeEvent.isComposing) return
+                        event.preventDefault()
+                        void submit()
+                      }
+                    }}
+                    placeholder={
+                      inputDisabled
+                        ? t('input_unavailable')
+                        : acceptsInput
+                          ? t('input.placeholder')
+                          : supportsAutoRoute
+                            ? t('auto_placeholder')
+                            : t('command_placeholder')
+                    }
+                    disabled={inputLocked}
+                    className={cn(
+                      'col-start-1 row-start-1 min-h-16 min-w-0 overflow-hidden wrap-break-word p-3',
+                      showCommandHighlight &&
+                        'text-transparent caret-foreground selection:bg-primary/20',
+                    )}
+                  />
+                </div>
               </div>
               <InputGroupAddon align='block-end'>
                 <InputGroupButton
@@ -1018,6 +1015,7 @@ function ChatSidebarInner({
                       disabled={
                         inputDisabled ||
                         !canSubmit ||
+                        isCreating ||
                         isSubmitting ||
                         isSendingInput
                       }
@@ -1025,7 +1023,7 @@ function ChatSidebarInner({
                       title={t(acceptsInput ? 'input.send' : 'send')}
                       onClick={() => void submit()}
                     >
-                      {isSubmitting || isSendingInput ? (
+                      {isCreating || isSubmitting || isSendingInput ? (
                         <Loader2Icon className='animate-spin' />
                       ) : (
                         <ArrowUpIcon />

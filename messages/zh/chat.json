@@ -11,6 +11,10 @@
     "approve": "批准",
     "assistant": "AI 助手",
     "assistants": {
+      "auto": {
+        "description": "根据当前上下文和需求自动匹配合适的助手",
+        "label": "AI 助手"
+      },
       "project-planner": {
         "description": "从原始数据注册项目样本，并制定分析计划供你确认",
         "label": "项目规划助手"
@@ -32,9 +36,11 @@
         "label": "工作流构建助手"
       }
     },
+    "auto_empty_description": "直接描述你的分析或处理需求，或输入 / 指定助手。",
+    "auto_placeholder": "直接描述你的需求，或输入 / 选择助手…",
     "cancel": "取消",
     "command_placeholder": "输入 / 选择命令…",
-    "command_prompt_required": "该命令后还需要输入具体要求。",
+    "command_prompt_required": "请输入具体的文字需求后再发送。",
     "command_required": "请先使用 / 选择一条智能体命令。",
     "default_requests": {
       "workflow-assistant": "请诊断本次工作流运行，分析错误、日志和相关输出，并给出修复建议。",
@@ -76,6 +82,10 @@
         "read_node_memory": {
           "active": "正在读取工具 Memory",
           "complete": "已读取工具 Memory"
+        },
+        "add_new_code": {
+          "active": "正在编写代码节点",
+          "complete": "已编写代码节点"
         },
         "manager": {
           "resource_node": "资源节点",
@@ -216,9 +226,23 @@
             "complete": "已列出 {subject} 的 ForEach 子运行"
           }
         },
+        "project_workflow_reader": {
+          "list": {
+            "active": "正在列出项目工作流",
+            "complete": "已列出项目工作流"
+          },
+          "overview": {
+            "active": "正在查看项目工作流结构",
+            "complete": "已查看项目工作流结构"
+          },
+          "node": {
+            "active": "正在查看项目工作流节点 {subject}",
+            "complete": "已查看项目工作流节点 {subject}"
+          }
+        },
         "run_command": {
-          "active": "正在检查 {subject}",
-          "complete": "已检查 {subject}"
+          "active": "正在运行命令",
+          "complete": "已运行命令"
         },
         "apply_patch": {
           "active": "正在写入 {file}",
@@ -310,12 +334,12 @@
         },
         "container_command": {
           "plain": {
-            "active": "正在运行测试命令",
-            "complete": "已运行测试命令"
+            "active": "正在运行命令",
+            "complete": "已运行命令"
           },
           "subject": {
-            "active": "正在 {subject} 中运行测试命令",
-            "complete": "已在 {subject} 中运行测试命令"
+            "active": "正在运行命令",
+            "complete": "已运行命令"
           }
         },
         "search_local_image": {
@@ -421,7 +445,7 @@
     "node": {
       "add": "添加到聊天",
       "type": "节点 · {type}",
-      "assistant_required": "节点附件需要使用 /workflow-assistant 工作流助手发送。",
+      "assistant_required": "节点附件仅支持直接发送或使用 /workflow-assistant、/workflow-fixer 发送。",
       "stale": "运行已重新执行，请移除此节点附件并重新添加。"
     },
     "images": {
@@ -446,6 +470,9 @@
     "choose_assistant": "选择助手",
     "scroll_to_latest": "滚动到最新消息",
     "interrupt_title": "需要你的确认",
+    "question_title": "需要你的回复",
+    "reply_placeholder": "输入回复内容…",
+    "send_reply": "发送回复",
     "question_progress": "{current} / {total}",
     "answer_required": "请选择或填写一个回答后继续。",
     "question_previous": "上一题",

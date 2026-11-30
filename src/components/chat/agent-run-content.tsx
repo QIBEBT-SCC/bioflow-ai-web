@@ -13,6 +13,7 @@ import {
   CirclePauseIcon,
   CircleSlashIcon,
   ClipboardCheckIcon,
+  ContainerIcon,
   DatabaseIcon,
   FilePenLineIcon,
   FileTextIcon,
@@ -256,6 +257,7 @@ const AGENT_TOOL_ICONS: Record<string, LucideIcon> = {
   load_skill: SparklesIcon,
   read_skill_resource: SparklesIcon,
   workflow_reader: BookOpenIcon,
+  project_workflow_reader: BookOpenIcon,
   run_command: TerminalIcon,
   apply_patch: FilePenLineIcon,
   view_image: ImageIcon,
@@ -271,7 +273,7 @@ const AGENT_TOOL_ICONS: Record<string, LucideIcon> = {
   search_biodb: DatabaseIcon,
   search_tools_by_function: SearchIcon,
   read_tool_doc: BookOpenIcon,
-  select_image: ImageIcon,
+  select_image: ContainerIcon,
   select_tool: CircleCheckIcon,
   select_classification: ListIcon,
   set_file_mounts: FolderOpenIcon,
@@ -299,7 +301,7 @@ const TOOL_CREATION_TOOLS = new Set([
 ])
 
 const TOOL_GENERATOR_ICONS: Record<string, LucideIcon> = {
-  select_image: SearchIcon,
+  select_image: ContainerIcon,
   search_exist_tool: SearchIcon,
   get_report: TerminalIcon,
   choose_group: ListIcon,
@@ -738,6 +740,11 @@ function useProgressActivities(events: AgentEvent[]) {
             completeMessage = t('builder.read_node_memory.complete')
             break
           }
+          if (activity.action === 'add_new_code') {
+            message = t('builder.add_new_code.active')
+            completeMessage = t('builder.add_new_code.complete')
+            break
+          }
           const manager =
             activity.manager === 'tool_node'
               ? t('builder.manager.tool_node')
@@ -842,9 +849,28 @@ function useProgressActivities(events: AgentEvent[]) {
                 completeMessage = t('tool.workflow_reader.overview.complete')
               }
               break
+            case 'project_workflow_reader':
+              if (activity.action === 'list') {
+                message = t('tool.project_workflow_reader.list.active')
+                completeMessage = t(
+                  'tool.project_workflow_reader.list.complete',
+                )
+              } else if (activity.action === 'node') {
+                message = t('tool.project_workflow_reader.node.active', values)
+                completeMessage = t(
+                  'tool.project_workflow_reader.node.complete',
+                  values,
+                )
+              } else {
+                message = t('tool.project_workflow_reader.overview.active')
+                completeMessage = t(
+                  'tool.project_workflow_reader.overview.complete',
+                )
+              }
+              break
             case 'run_command':
-              message = t('tool.run_command.active', values)
-              completeMessage = t('tool.run_command.complete', values)
+              message = t('tool.run_command.active')
+              completeMessage = t('tool.run_command.complete')
               break
             case 'apply_patch':
               message = t('tool.apply_patch.active', {
