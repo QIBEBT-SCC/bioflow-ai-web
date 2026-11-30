@@ -83,6 +83,10 @@
           "active": "Reading a tool memory",
           "complete": "Read a tool memory"
         },
+        "add_new_code": {
+          "active": "Writing a code node",
+          "complete": "Wrote a code node"
+        },
         "manager": {
           "resource_node": "resource nodes",
           "tool_node": "tool nodes",
