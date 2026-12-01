@@ -97,6 +97,7 @@ export interface NodeRunRecordV2 {
   definition_node_id: string
   node_type: string
   name: string
+  track_progress?: boolean
   status: NodeRunStatusV2
   reused?: boolean
   owner_id: number

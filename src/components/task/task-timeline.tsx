@@ -52,6 +52,33 @@ const ACTIVE_NODE_RUN_STATUSES = new Set<NodeRunStatusV2>([
   NodeRunStatusV2.RUNNING,
 ])
 
+const NON_TIMELINE_NODE_TYPES = new Set([
+  'resource_file',
+  'resource_frozen_path',
+  'resource_text_file',
+  'resource_sequence',
+  'resource_db',
+  'value_string',
+  'bind_param',
+  'project_mark',
+  'sample_mark',
+  'resource_sample_mark_collection',
+  'collect_mount_dirs',
+  'select_file_in_folder',
+  'read_file_content',
+  'join_path',
+  'collect_file_collection',
+  'foreach',
+  'downstream_summary',
+])
+
+function isTimelineTask(task: NodeRunRecordV2) {
+  return (
+    task.track_progress !== false &&
+    !NON_TIMELINE_NODE_TYPES.has(task.node_type)
+  )
+}
+
 type RangeMinutes = (typeof RANGE_OPTIONS)[number]['minutes']
 type StatusFilter = NodeRunStatusV2 | 'all'
 
@@ -98,6 +125,7 @@ export function TaskTimeline({
   // The API takes whole hours; short ranges are trimmed client-side below.
   const {
     data: tasks = [],
+    dataUpdatedAt,
     isFetching,
     isLoading,
   } = useRecentTasks(Math.ceil(rangeMinutes / 60), refetchInterval)
@@ -111,8 +139,15 @@ export function TaskTimeline({
     return () => window.clearInterval(timer)
   }, [rangeMinutes])
 
+  const handleRangeChange = (minutes: RangeMinutes) => {
+    setNow(Date.now())
+    setRangeMinutes(minutes)
+  }
+
+  const effectiveNow = Math.max(now, dataUpdatedAt)
+
   const timeline = useMemo(() => {
-    const rangeEnd = now
+    const rangeEnd = effectiveNow
     const rangeStart = rangeEnd - rangeMinutes * 60 * 1000
     const duration = rangeEnd - rangeStart
     const ticks = Array.from({ length: 6 }, (_, index) => {
@@ -124,8 +159,9 @@ export function TaskTimeline({
     })
 
     const items = tasks
+      .filter(isTimelineTask)
       .map((task): TimelineItem | null => {
-        const interval = getTaskInterval(task, now)
+        const interval = getTaskInterval(task, effectiveNow)
         if (!interval) return null
         if (interval.endTime < rangeStart || interval.startTime > rangeEnd) {
           return null
@@ -146,7 +182,7 @@ export function TaskTimeline({
       .sort((a, b) => b.startTime - a.startTime)
 
     return { items, ticks }
-  }, [now, rangeMinutes, tasks])
+  }, [effectiveNow, rangeMinutes, tasks])
 
   const counts = useMemo(() => {
     const result = {
@@ -177,7 +213,7 @@ export function TaskTimeline({
       <TimelineHeader
         rangeMinutes={rangeMinutes}
         isRefreshing={isFetching && !isLoading}
-        onRangeChange={setRangeMinutes}
+        onRangeChange={handleRangeChange}
       />
       <TimelineStatusFilters
         counts={counts}
