@@ -128,62 +128,46 @@ const SAMPLE_MARK_COLLECTION_HANDLES = {
   inputs: [] as HandleDefine[],
   outputs: [
     {
-      name: 'mount_collection',
-      description: 'Virtual root containing collected sample artifacts',
-    },
-    {
-      name: 'collection_manifest',
-      description: 'Frozen collection provenance manifest',
+      name: 'folder_path',
+      description:
+        'Directory containing per-sample marked outputs (<sample_name>/...)',
     },
   ] as HandleDefine[],
 }
-
-const parseMarkNames = (value: string) =>
-  Array.from(
-    new Set(
-      value
-        .split(/[\s,]+/)
-        .flatMap((name) => (name.trim() ? [name.trim()] : [])),
-    ),
-  )
 
 const SampleMarkCollectionCard = memo(function SampleMarkCollectionCard() {
   const readOnly = useReadOnly()
   const nodeId = useNodeId() ?? ''
   const nodeData =
     useNodesData<
-      Node<{ mark_names: string[] }, 'resource_sample_mark_collection'>
+      Node<{ mark_name: string }, 'resource_sample_mark_collection'>
     >(nodeId)
   const { updateNodeData } = useReactFlow()
-  const [markNames, setMarkNames] = useState(() =>
-    (nodeData?.data.mark_names ?? []).join('\n'),
-  )
+  const [markName, setMarkName] = useState(nodeData?.data.mark_name ?? '')
 
   useEffect(() => {
-    setMarkNames((nodeData?.data.mark_names ?? []).join('\n'))
-  }, [nodeData?.data.mark_names])
+    setMarkName(nodeData?.data.mark_name ?? '')
+  }, [nodeData?.data.mark_name])
 
   const saveNodeData = useCallback(() => {
-    updateNodeData(nodeId, { mark_names: parseMarkNames(markNames) })
-  }, [markNames, nodeId, updateNodeData])
+    updateNodeData(nodeId, { mark_name: markName.trim() })
+  }, [markName, nodeId, updateNodeData])
 
   return (
-    <div className='space-y-3 p-3'>
-      <div>
-        <Label className='pb-2 font-medium' htmlFor={`${nodeId}-mark-names`}>
-          Mark Names:
-        </Label>
-        <Textarea
-          id={`${nodeId}-mark-names`}
-          className={cn('min-h-20', colorSchemes.green.focusRing)}
-          placeholder={'fastqc_raw\nstar\npicard'}
-          value={markNames}
-          onChange={(event) => setMarkNames(event.target.value)}
-          onBlur={saveNodeData}
-          spellCheck={false}
-          disabled={readOnly}
-        />
-      </div>
+    <div className='p-3'>
+      <Label className='pb-2 font-medium' htmlFor={`${nodeId}-mark-name`}>
+        Mark Name:
+      </Label>
+      <Input
+        id={`${nodeId}-mark-name`}
+        className={cn('w-full border-input', colorSchemes.green.focusRing)}
+        placeholder='e.g. abundance_table'
+        value={markName}
+        onChange={(event) => setMarkName(event.target.value)}
+        onBlur={saveNodeData}
+        spellCheck={false}
+        disabled={readOnly}
+      />
     </div>
   )
 })
@@ -193,7 +177,7 @@ const SampleMarkCollectionNode = memo(function SampleMarkCollectionNode() {
   return (
     <BaseNode
       title='Sample Mark Collection'
-      description='Collect the samples that currently have these marks into a manifest and virtual mounted collection.'
+      description='Load the materialized collection folder for one sample mark (<sample_name>/...).'
       handles={SAMPLE_MARK_COLLECTION_HANDLES}
       color={colorSchemes.green}
       nodeComponent={nodeComponent}
