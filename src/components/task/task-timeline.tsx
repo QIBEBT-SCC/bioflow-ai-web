@@ -34,16 +34,19 @@ const RANGE_OPTIONS = [
   { minutes: 10, labelKey: 'last10Minutes' },
 ] as const
 
+type TimelineNodeStatus = Exclude<NodeRunStatusV2, NodeRunStatusV2.BLOCKED>
+
 // Filter order for the status chips.
-const STATUS_OPTIONS = [
-  NodeRunStatusV2.RUNNING,
-  NodeRunStatusV2.QUEUED,
-  NodeRunStatusV2.READY,
-  NodeRunStatusV2.PENDING,
-  NodeRunStatusV2.SUCCEEDED,
-  NodeRunStatusV2.FAILED,
-  NodeRunStatusV2.BLOCKED,
-].map((value) => ({ value, ...RUN_STATUS_APPEARANCE[value] }))
+const STATUS_OPTIONS = (
+  [
+    NodeRunStatusV2.RUNNING,
+    NodeRunStatusV2.QUEUED,
+    NodeRunStatusV2.READY,
+    NodeRunStatusV2.PENDING,
+    NodeRunStatusV2.SUCCEEDED,
+    NodeRunStatusV2.FAILED,
+  ] satisfies TimelineNodeStatus[]
+).map((value) => ({ value, ...RUN_STATUS_APPEARANCE[value] }))
 
 const ACTIVE_NODE_RUN_STATUSES = new Set<NodeRunStatusV2>([
   NodeRunStatusV2.PENDING,
@@ -52,35 +55,8 @@ const ACTIVE_NODE_RUN_STATUSES = new Set<NodeRunStatusV2>([
   NodeRunStatusV2.RUNNING,
 ])
 
-const NON_TIMELINE_NODE_TYPES = new Set([
-  'resource_file',
-  'resource_frozen_path',
-  'resource_text_file',
-  'resource_sequence',
-  'resource_db',
-  'value_string',
-  'bind_param',
-  'project_mark',
-  'sample_mark',
-  'resource_sample_mark_collection',
-  'collect_mount_dirs',
-  'select_file_in_folder',
-  'read_file_content',
-  'join_path',
-  'collect_file_collection',
-  'foreach',
-  'downstream_summary',
-])
-
-function isTimelineTask(task: NodeRunRecordV2) {
-  return (
-    task.track_progress !== false &&
-    !NON_TIMELINE_NODE_TYPES.has(task.node_type)
-  )
-}
-
 type RangeMinutes = (typeof RANGE_OPTIONS)[number]['minutes']
-type StatusFilter = NodeRunStatusV2 | 'all'
+type StatusFilter = TimelineNodeStatus | 'all'
 
 interface TimelineItem {
   task: NodeRunRecordV2
@@ -159,7 +135,6 @@ export function TaskTimeline({
     })
 
     const items = tasks
-      .filter(isTimelineTask)
       .map((task): TimelineItem | null => {
         const interval = getTaskInterval(task, effectiveNow)
         if (!interval) return null
@@ -185,7 +160,7 @@ export function TaskTimeline({
   }, [effectiveNow, rangeMinutes, tasks])
 
   const counts = useMemo(() => {
-    const result = {
+    const result: Record<TimelineNodeStatus | 'all', number> = {
       all: timeline.items.length,
       [NodeRunStatusV2.PENDING]: 0,
       [NodeRunStatusV2.READY]: 0,
@@ -193,10 +168,13 @@ export function TaskTimeline({
       [NodeRunStatusV2.RUNNING]: 0,
       [NodeRunStatusV2.SUCCEEDED]: 0,
       [NodeRunStatusV2.FAILED]: 0,
-      [NodeRunStatusV2.BLOCKED]: 0,
     }
 
-    for (const item of timeline.items) result[item.task.status]++
+    for (const item of timeline.items) {
+      if (item.task.status !== NodeRunStatusV2.BLOCKED) {
+        result[item.task.status]++
+      }
+    }
     return result
   }, [timeline.items])
 
@@ -297,7 +275,7 @@ function TimelineHeader({
 }
 
 interface TimelineStatusFiltersProps {
-  counts: Record<NodeRunStatusV2 | 'all', number>
+  counts: Record<TimelineNodeStatus | 'all', number>
   statusFilter: StatusFilter
   visibleCount: number
   onStatusChange: (status: StatusFilter) => void
