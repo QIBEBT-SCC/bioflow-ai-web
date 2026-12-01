@@ -20,7 +20,12 @@ import {
   FileTreeFile,
   FileTreeFolder,
 } from '@/components/ui/file-tree'
+import { useRunNowMs } from '@/components/workflow/run-duration'
 import { RunStatusBadge } from '@/components/workflow/run-status'
+import {
+  formatDurationSeconds,
+  getRunDurationMetrics,
+} from '@/lib/run-duration'
 import {
   getWorkflowRunDisplayStatus,
   RUN_STATUS_APPEARANCE,
@@ -78,6 +83,54 @@ interface RunLeftPanelProps {
 }
 
 const DEFAULT_EXPANDED_PATHS = new Set(['results', 'logs', 'reports'])
+
+const RunLeftPanelDurationRows = memo(function RunLeftPanelDurationRows({
+  run,
+}: {
+  run: WorkflowRunV2 | null
+}) {
+  const t = useTranslations('Project.runDetail.leftPanel')
+  const durationT = useTranslations('task.duration')
+  const isActive = Boolean(
+    run && !run.settled && run.start_time && !run.end_time,
+  )
+  const nowMs = useRunNowMs(isActive)
+  const durationMetrics = run ? getRunDurationMetrics(run, nowMs) : null
+  const formatDuration = (seconds: number | null) =>
+    formatDurationSeconds(seconds, (key, values) => durationT(key, values))
+
+  const rows = durationMetrics?.hasSplit
+    ? [
+        {
+          label: t('currentDuration'),
+          value: formatDuration(durationMetrics.currentSeconds),
+        },
+        {
+          label: t('cumulativeDuration'),
+          value: formatDuration(durationMetrics.totalSeconds),
+        },
+      ]
+    : [
+        {
+          label: t('duration'),
+          value:
+            durationMetrics && durationMetrics.totalSeconds !== null
+              ? formatDuration(durationMetrics.totalSeconds)
+              : '--',
+        },
+      ]
+
+  return (
+    <>
+      {rows.map(({ label, value }) => (
+        <div key={label} className='flex justify-between text-sm'>
+          <span className='text-muted-foreground'>{label}</span>
+          <span className='font-medium tabular-nums'>{value}</span>
+        </div>
+      ))}
+    </>
+  )
+})
 
 export const RunLeftPanel = memo(function RunLeftPanel({
   run,
@@ -168,12 +221,21 @@ export const RunLeftPanel = memo(function RunLeftPanel({
                     ? `${run.node_statistics.ready} / ${run.node_statistics.queued}`
                     : '--',
                 },
+                ...((run?.node_statistics.reused ?? 0) > 0
+                  ? [
+                      {
+                        label: t('reusedTasks'),
+                        value: run?.node_statistics.reused ?? 0,
+                      },
+                    ]
+                  : []),
               ].map(({ label, value }) => (
                 <div key={label} className='flex justify-between text-sm'>
                   <span className='text-muted-foreground'>{label}</span>
                   <span className='font-medium'>{value}</span>
                 </div>
               ))}
+              <RunLeftPanelDurationRows run={run} />
             </div>
           </CollapsibleContent>
         </Collapsible>

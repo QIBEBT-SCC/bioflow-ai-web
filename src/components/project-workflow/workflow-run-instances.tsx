@@ -22,6 +22,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { RunDurationDisplay } from '@/components/workflow/run-duration'
 import { RunStatusBadge } from '@/components/workflow/run-status'
 import { useProjectRuns, useRunWorkflow } from '@/hooks/use-project-workflow'
 import { useSamples } from '@/hooks/use-sample'
@@ -49,18 +50,6 @@ function formatDateTime(
   } catch {
     return '-'
   }
-}
-
-function calculateDuration(startTime?: string | null, endTime?: string | null) {
-  if (!startTime) return '-'
-  const start = new Date(startTime).getTime()
-  const end = endTime ? new Date(endTime).getTime() : Date.now()
-  const duration = Math.floor((end - start) / 1000)
-  if (duration < 60) return `${duration}s`
-  if (duration < 3600) return `${Math.floor(duration / 60)}m`
-  const hours = Math.floor(duration / 3600)
-  const mins = Math.floor((duration % 3600) / 60)
-  return `${hours}h ${mins}m`
 }
 
 function calculateProgress(taskStats?: NodeRunStatisticsV2) {
@@ -184,7 +173,7 @@ export function WorkflowRunInstances({
                 <TableHead className='w-[140px] px-4'>
                   {t('startTime')}
                 </TableHead>
-                <TableHead className='w-[100px] px-4'>
+                <TableHead className='w-[150px] px-4'>
                   {t('duration')}
                 </TableHead>
                 <TableHead className='w-[100px] text-right'>
@@ -243,7 +232,7 @@ export function WorkflowRunInstances({
                     </TableCell>
 
                     <TableCell className='px-4 text-sm text-muted-foreground'>
-                      {calculateDuration(run.start_time, run.end_time)}
+                      <RunDurationDisplay run={run} />
                     </TableCell>
 
                     <TableCell className='text-right'>
@@ -325,7 +314,7 @@ export function WorkflowRunInstances({
               <TableHead className='w-[160px]'>{t('status')}</TableHead>
               <TableHead className='w-[220px] pr-8'>{t('progress')}</TableHead>
               <TableHead className='w-[140px] px-4'>{t('startTime')}</TableHead>
-              <TableHead className='w-[100px] px-4'>{t('duration')}</TableHead>
+              <TableHead className='w-[150px] px-4'>{t('duration')}</TableHead>
               <TableHead className='w-[100px] text-right'>
                 {t('actions')}
               </TableHead>
@@ -399,9 +388,7 @@ export function WorkflowRunInstances({
                   </TableCell>
 
                   <TableCell className='px-4 text-sm text-muted-foreground'>
-                    {run
-                      ? calculateDuration(run.start_time, run.end_time)
-                      : '-'}
+                    {run ? <RunDurationDisplay run={run} /> : '-'}
                   </TableCell>
 
                   <TableCell className='text-right'>

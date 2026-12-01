@@ -258,7 +258,11 @@
         "expandPanel": "展开面板",
         "refreshFiles": "刷新文件树",
         "blockedTasks": "已阻断",
-        "readyQueued": "就绪 / 队列"
+        "readyQueued": "就绪 / 队列",
+        "reusedTasks": "复用任务",
+        "duration": "运行时长",
+        "currentDuration": "本次耗时",
+        "cumulativeDuration": "累计耗时"
       },
       "view": {
         "list": "列表视图",

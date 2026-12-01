@@ -156,7 +156,16 @@
       "retry": "重新加载",
       "empty": "这个运行实例没有可执行任务。",
       "open": "查看任务 {name}",
+      "reused": "复用",
       "count": "共 {count} 个任务；列表最多显示约 6 个，滚动可查看其余任务。"
+    },
+    "duration": {
+      "current": "本次 {duration}",
+      "cumulative": "累计 {duration}",
+      "tooltipCumulative": "累计耗时：{duration}",
+      "tooltipCurrent": "本次耗时：{duration}",
+      "tooltipReused": "复用耗时：{duration}（{reused}/{total} 节点）",
+      "tooltipAllReused": "复用耗时：{duration}（全部 {total} 个节点均已复用）"
     },
     "runPageTitle": "工作流运行 | BioFlow AI",
     "runPageDescription": "查看工作流运行进度和节点状态"

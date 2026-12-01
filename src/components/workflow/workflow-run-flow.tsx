@@ -14,6 +14,7 @@ import { ReadOnlyProvider } from '@/components/node-editor/read-only-context'
 import { SubgraphNavigation } from '@/components/node-editor/subgraph-context'
 import { Progress } from '@/components/ui/progress'
 import { SidebarInset } from '@/components/ui/sidebar'
+import { RunDurationDisplay } from '@/components/workflow/run-duration'
 import { RunStatusBadge } from '@/components/workflow/run-status'
 import { StatusEdge } from '@/components/workflow/status-edge'
 import { useRun } from '@/hooks/use-run'
@@ -76,6 +77,13 @@ function RunFlowContent({ uid }: { uid: string }) {
                   </span>
                 )}
               </div>
+            )}
+            {run && (
+              <RunDurationDisplay
+                run={run}
+                variant='inline'
+                className='hidden md:inline-flex'
+              />
             )}
             {taskStats && (
               <div className='hidden items-center gap-2 text-sm text-muted-foreground sm:flex'>
