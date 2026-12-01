@@ -156,7 +156,16 @@
       "retry": "Retry",
       "empty": "This run has no executable tasks.",
       "open": "Open task {name}",
+      "reused": "Reused",
       "count": "{count, plural, one {# task} other {# tasks}}; about six are visible at once, with the rest available by scrolling."
+    },
+    "duration": {
+      "current": "Current {duration}",
+      "cumulative": "Total {duration}",
+      "tooltipCumulative": "Total duration: {duration}",
+      "tooltipCurrent": "Current run: {duration}",
+      "tooltipReused": "Reused: {duration} ({reused}/{total} nodes)",
+      "tooltipAllReused": "Reused: {duration} (all {total} nodes reused)"
     },
     "runPageTitle": "Workflow Run | BioFlow AI",
     "runPageDescription": "View workflow run progress and node status"

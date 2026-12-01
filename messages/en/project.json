@@ -258,7 +258,11 @@
         "expandPanel": "Expand panel",
         "refreshFiles": "Refresh file tree",
         "blockedTasks": "Blocked",
-        "readyQueued": "Ready / Queued"
+        "readyQueued": "Ready / Queued",
+        "reusedTasks": "Reused Tasks",
+        "duration": "Duration",
+        "currentDuration": "Current Run",
+        "cumulativeDuration": "Total Duration"
       },
       "view": {
         "list": "List view",

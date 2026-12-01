@@ -27,6 +27,7 @@ export interface NodeRunStatisticsV2 {
   succeeded: number
   failed: number
   blocked: number
+  reused?: number
 }
 
 export interface WorkflowRunStatisticsV2 {
@@ -41,6 +42,7 @@ export interface NodeRunDataV2 {
   uid?: string
   run_uid?: string | null
   status: NodeRunStatusV2
+  reused?: boolean
   item_statistics?: Record<string, number> | null
   create_time?: string | null
   start_time?: string | null
@@ -71,6 +73,7 @@ export interface WorkflowRunV2 {
   edges: Edge[]
   interface?: WorkflowInterface | null
   node_statistics: NodeRunStatisticsV2
+  reused_duration_seconds?: number
 }
 
 export interface PaginatedWorkflowRunsV2 {
@@ -95,6 +98,7 @@ export interface NodeRunRecordV2 {
   node_type: string
   name: string
   status: NodeRunStatusV2
+  reused?: boolean
   owner_id: number
   owner_username: string
   project_id: number | null
