@@ -76,6 +76,8 @@
       "viewTable": "查看全表",
       "zoom": "放大查看",
       "browseOutputs": "浏览产物",
+      "pickColumn": "从上游表选择列名",
+      "upstreamColumns": "上游表可用列名",
       "noOutputFile": "未记录输出文件"
     },
     "editor": {
@@ -84,6 +86,7 @@
       "autoLayout": "自动排版",
       "env": "环境依赖",
       "outputs": "Outputs 产物",
+      "export": "导出项目",
       "runAll": "运行全部",
       "codeAndLogs": "代码与日志",
       "aiAssistant": "AI 下游助手",
@@ -145,6 +148,21 @@
       "preview": "预览图片",
       "download": "下载文件",
       "previewDescription": "工作空间 outputs/ 目录中的图片产物"
+    },
+    "exportDialog": {
+      "title": "导出独立可复现 Python 项目",
+      "description": "打包 graph.toml、src/*.py、pyproject.toml、uv.lock、data/MANIFEST.json 与纯内存执行脚本 run_pipeline.py，解压后可直接在本地独立运行。",
+      "includeDataLabel": "附带打包上游数据文件",
+      "includeDataHint": "开启后会把小于上限的引用数据目录与文件一并打入压缩包。",
+      "maxDataMbLabel": "数据打包总上限（MiB）",
+      "maxDataMbHint": "超出上限的较大文件将跳过打包，并在 data/MANIFEST.json 中保留路径与元信息说明（允许 0–500 MiB）。",
+      "reproduceTitle": "本地复现命令",
+      "contentsNote": "导出包采用纯内存 DataFrame 直传执行，不包含服务端 .cache/ 与 .logs/。",
+      "cancel": "取消",
+      "exporting": "打包导出中…",
+      "downloadZip": "下载 ZIP 包",
+      "downloadSuccess": "独立项目 ZIP 已开始下载。",
+      "downloadFailed": "导出下游项目失败。"
     }
   }
 }

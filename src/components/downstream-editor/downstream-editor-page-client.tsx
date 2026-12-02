@@ -15,6 +15,7 @@ import {
   BotIcon,
   CheckCircle2Icon,
   Code2Icon,
+  DownloadIcon,
   FileOutputIcon,
   LayoutGridIcon,
   Loader2Icon,
@@ -29,11 +30,13 @@ import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ChatSidebar } from '@/components/chat/chat-sidebar'
 import { DownstreamEnvDialog } from '@/components/downstream-editor/downstream-env-dialog'
+import { DownstreamExportDialog } from '@/components/downstream-editor/downstream-export-dialog'
 import { DownstreamImageDialog } from '@/components/downstream-editor/downstream-image-dialog'
 import { DownstreamInspector } from '@/components/downstream-editor/downstream-inspector'
 import {
   type DownstreamFlowNode,
   DownstreamFlowNodeCard,
+  type UpstreamColumnOption,
 } from '@/components/downstream-editor/downstream-node'
 import { DownstreamOutputsDrawer } from '@/components/downstream-editor/downstream-outputs-drawer'
 import { DownstreamTableDrawer } from '@/components/downstream-editor/downstream-table-drawer'
@@ -88,6 +91,38 @@ function buildArtifactCacheKey(
   return `${workflow.revision}:${node.fingerprint ?? ''}:${workflow.latest_run?.uid ?? ''}:${workflow.latest_run?.end_time ?? ''}`
 }
 
+function collectUpstreamColumns(
+  workflow: DownstreamWorkflowDetail,
+  nodeId: string,
+): UpstreamColumnOption[] {
+  const nodesById = new Map(workflow.nodes.map((item) => [item.id, item]))
+  const seen = new Set<string>()
+  const columns: UpstreamColumnOption[] = []
+  for (const edge of workflow.edges) {
+    if (edge.target_node !== nodeId) continue
+    const srcNode = nodesById.get(edge.source_node)
+    const extraOutputs =
+      srcNode?.artifact_summary &&
+      typeof srcNode.artifact_summary.extra_outputs === 'object' &&
+      srcNode.artifact_summary.extra_outputs !== null
+        ? (srcNode.artifact_summary.extra_outputs as { columns?: unknown })
+        : null
+    if (!Array.isArray(extraOutputs?.columns)) continue
+    for (const col of extraOutputs.columns) {
+      if (!col || typeof col !== 'object') continue
+      const candidate = col as { name?: unknown; dtype?: unknown }
+      if (typeof candidate.name !== 'string' || seen.has(candidate.name))
+        continue
+      seen.add(candidate.name)
+      columns.push({
+        name: candidate.name,
+        dtype: typeof candidate.dtype === 'string' ? candidate.dtype : 'str',
+      })
+    }
+  }
+  return columns
+}
+
 const nodeTypes: NodeTypes = {
   downstreamNode: DownstreamFlowNodeCard,
 }
@@ -132,6 +167,7 @@ export function DownstreamEditorPageClient({
   )
   const [envOpen, setEnvOpen] = useState(false)
   const [outputsOpen, setOutputsOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const [dragState, setDragState] = useState<{
     revision: string
     positions: Record<string, DownstreamNodePosition>
@@ -413,6 +449,7 @@ export function DownstreamEditorPageClient({
         node,
         liveStatus: liveNodeStatuses[node.id],
         availableInputs,
+        upstreamColumns: collectUpstreamColumns(workflow, node.id),
         onPatchNode: handlePatchNode,
         onRunNode: (nodeId, mode) => void handleRunWorkflow(mode, nodeId),
         onDeleteNode: (nodeId) => void handleDeleteNode(nodeId),
@@ -606,6 +643,16 @@ export function DownstreamEditorPageClient({
               <Button
                 type='button'
                 size='sm'
+                variant='outline'
+                onClick={() => setExportOpen(true)}
+              >
+                <DownloadIcon />
+                {t('editor.export')}
+              </Button>
+
+              <Button
+                type='button'
+                size='sm'
                 disabled={isLocked || executeMutation.isPending}
                 onClick={() => void handleRunWorkflow('full')}
               >
@@ -764,6 +811,13 @@ export function DownstreamEditorPageClient({
         wfUid={wfUid}
         open={outputsOpen}
         onOpenChangeAction={setOutputsOpen}
+      />
+
+      <DownstreamExportDialog
+        projectId={projectId}
+        workflow={workflow}
+        open={exportOpen}
+        onOpenChangeAction={setExportOpen}
       />
     </SidebarInset>
   )

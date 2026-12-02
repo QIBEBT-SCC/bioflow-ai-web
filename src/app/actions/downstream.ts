@@ -300,3 +300,28 @@ export function getDownstreamOutputFileUrl(
     .join('/')
   return `${API_BASE}${basePath(projectId)}/${wfUid}/outputs/${encodedPath}?download=${String(download)}`
 }
+
+export async function downloadDownstreamExport(
+  projectId: string | number,
+  wfUid: string,
+  options: { includeData: boolean; maxDataMb: number },
+): Promise<{ blob: Blob; filename: string }> {
+  const response = await clientFetch(`${basePath(projectId)}/${wfUid}/export`, {
+    params: {
+      include_data: String(options.includeData),
+      max_data_mb: String(options.maxDataMb),
+    },
+    raw: true,
+  })
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
+  const asciiMatch = /filename="([^"]+)"/i.exec(disposition)
+  const rawName = utf8Match?.[1]
+    ? decodeURIComponent(utf8Match[1])
+    : asciiMatch?.[1]
+  const blob = await response.blob()
+  return {
+    blob,
+    filename: rawName || 'downstream-workflow-export.zip',
+  }
+}

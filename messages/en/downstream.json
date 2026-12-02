@@ -76,6 +76,8 @@
       "viewTable": "View table",
       "zoom": "Zoom",
       "browseOutputs": "Browse outputs",
+      "pickColumn": "Pick upstream column",
+      "upstreamColumns": "Upstream table columns",
       "noOutputFile": "No output file recorded"
     },
     "editor": {
@@ -84,6 +86,7 @@
       "autoLayout": "Auto Layout",
       "env": "Environment",
       "outputs": "Outputs",
+      "export": "Export Project",
       "runAll": "Run All",
       "codeAndLogs": "Code & Logs",
       "aiAssistant": "AI Assistant",
@@ -145,6 +148,21 @@
       "preview": "Preview image",
       "download": "Download file",
       "previewDescription": "Generated image in workspace outputs/"
+    },
+    "exportDialog": {
+      "title": "Export Standalone Python Project",
+      "description": "Bundle graph.toml, src/*.py, pyproject.toml, uv.lock, data/MANIFEST.json, and a pure in-memory run_pipeline.py runner as a reproducible local uv project ZIP.",
+      "includeDataLabel": "Bundle referenced input data",
+      "includeDataHint": "Include referenced upstream sample collections and project files within the size cap.",
+      "maxDataMbLabel": "Data bundle limit (MiB)",
+      "maxDataMbHint": "Inputs exceeding this budget are omitted from the ZIP and documented in data/MANIFEST.json (0–500 MiB).",
+      "reproduceTitle": "Reproduce locally",
+      "contentsNote": "Exports pure in-memory execution without server-side .cache/ or .logs/ artifacts.",
+      "cancel": "Cancel",
+      "exporting": "Exporting…",
+      "downloadZip": "Download ZIP",
+      "downloadSuccess": "Downstream project ZIP download started.",
+      "downloadFailed": "Failed to export downstream project."
     }
   }
 }

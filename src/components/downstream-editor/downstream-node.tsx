@@ -12,6 +12,7 @@ import {
   AlertCircleIcon,
   BarChart3Icon,
   Code2Icon,
+  Columns3Icon,
   DownloadIcon,
   ExpandIcon,
   FileInputIcon,
@@ -39,6 +40,11 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -57,6 +63,11 @@ import type {
   DownstreamParamSpec,
 } from '@/types/downstream'
 
+export interface UpstreamColumnOption {
+  name: string
+  dtype: string
+}
+
 export interface DownstreamFlowNodeData extends Record<string, unknown> {
   projectId: string
   wfUid: string
@@ -64,6 +75,7 @@ export interface DownstreamFlowNodeData extends Record<string, unknown> {
   node: DownstreamNode
   liveStatus?: DownstreamNodeRunStatus
   availableInputs?: AvailableInputsResponse
+  upstreamColumns: UpstreamColumnOption[]
   onPatchNode: (nodeId: string, patch: DownstreamNodePatch) => Promise<void>
   onRunNode: (nodeId: string, mode: 'single_node' | 'from_node') => void
   onDeleteNode: (nodeId: string) => void
@@ -124,6 +136,7 @@ function ParamControl({
   value,
   isOverridden,
   disabled,
+  upstreamColumns,
   onCommit,
   onReset,
 }: {
@@ -131,6 +144,7 @@ function ParamControl({
   value: unknown
   isOverridden: boolean
   disabled: boolean
+  upstreamColumns: UpstreamColumnOption[]
   onCommit: (next: unknown) => void
   onReset: () => void
 }) {
@@ -141,6 +155,7 @@ function ParamControl({
       ? String(effectiveValue)
       : '',
   )
+  const [colPickerOpen, setColPickerOpen] = useState(false)
 
   const commitText = () => {
     if (disabled) return
@@ -236,23 +251,65 @@ function ParamControl({
           </SelectContent>
         </Select>
       ) : (
-        <Input
-          type={
-            spec.kind === 'int' || spec.kind === 'float' ? 'number' : 'text'
-          }
-          step={spec.kind === 'float' ? 'any' : undefined}
-          value={draftText}
-          disabled={disabled}
-          onChange={(event) => setDraftText(event.target.value)}
-          onBlur={commitText}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              commitText()
-              event.currentTarget.blur()
+        <div className='flex items-center gap-1'>
+          <Input
+            type={
+              spec.kind === 'int' || spec.kind === 'float' ? 'number' : 'text'
             }
-          }}
-          className='h-7 font-mono text-xs'
-        />
+            step={spec.kind === 'float' ? 'any' : undefined}
+            value={draftText}
+            disabled={disabled}
+            onChange={(event) => setDraftText(event.target.value)}
+            onBlur={commitText}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                commitText()
+                event.currentTarget.blur()
+              }
+            }}
+            className='h-7 min-w-0 flex-1 font-mono text-xs'
+          />
+          {spec.kind === 'str' && upstreamColumns.length > 0 && !disabled && (
+            <Popover open={colPickerOpen} onOpenChange={setColPickerOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='icon-xs'
+                  title={t('pickColumn')}
+                  aria-label={t('pickColumn')}
+                  className='h-7 w-7 shrink-0'
+                >
+                  <Columns3Icon className='size-3.5' />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align='end' className='w-60 gap-2 p-2'>
+                <p className='px-1 text-[11px] font-medium text-muted-foreground'>
+                  {t('upstreamColumns')}
+                </p>
+                <div className='max-h-48 space-y-0.5 overflow-y-auto'>
+                  {upstreamColumns.map((col) => (
+                    <button
+                      key={col.name}
+                      type='button'
+                      onClick={() => {
+                        setDraftText(col.name)
+                        onCommit(col.name)
+                        setColPickerOpen(false)
+                      }}
+                      className='flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-xs hover:bg-muted'
+                    >
+                      <span className='truncate font-mono'>{col.name}</span>
+                      <span className='shrink-0 font-mono text-[10px] text-muted-foreground'>
+                        {col.dtype}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
       )}
     </div>
   )
@@ -272,6 +329,7 @@ export const DownstreamFlowNodeCard = memo(function DownstreamFlowNodeCard({
     node,
     liveStatus,
     availableInputs,
+    upstreamColumns,
     onPatchNode,
     onRunNode,
     onDeleteNode,
@@ -555,6 +613,7 @@ export const DownstreamFlowNodeCard = memo(function DownstreamFlowNodeCard({
                   value={currentValue}
                   isOverridden={isOverridden}
                   disabled={isReadOnly}
+                  upstreamColumns={upstreamColumns}
                   onCommit={(next) => void handleParamCommit(spec.name, next)}
                   onReset={() => void handleParamReset(spec.name)}
                 />
