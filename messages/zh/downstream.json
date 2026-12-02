@@ -1,0 +1,150 @@
+{
+  "Downstream": {
+    "list": {
+      "title": "下游统计分析与可视化",
+      "description": "基于已运行的上游样本集合与动态结果文件，使用 Python / Polars / Matplotlib 构建交互式下游统计分析与发表级图表工作流。",
+      "newBlank": "新建空白下游工作流",
+      "aiBuild": "AI 构建下游分析",
+      "aiBuildHint": "已在右侧打开项目 AI 助手，可以直接描述你的下游统计分析或绘图需求。",
+      "loading": "正在加载下游工作流…",
+      "emptyTitle": "暂无下游分析工作流",
+      "emptyDescription": "你可以直接让 AI 助手基于上游结果自动构建下游工作流，或手动创建一个空白工作流画布。",
+      "nodeCount": "{count} 个节点",
+      "actions": "更多操作",
+      "delete": "删除工作流",
+      "createDialogTitle": "新建下游分析工作流",
+      "createDialogDescription": "创建独立的 Python 3.13 uv 分析工作空间与交互式下游画布。",
+      "nameLabel": "工作流名称",
+      "namePlaceholder": "例如：差异表达与功能富集分析",
+      "descriptionLabel": "说明",
+      "descriptionPlaceholder": "简要描述该下游工作流的统计目标和预期图表产物…",
+      "initEnvLabel": "立即初始化 Python 环境",
+      "initEnvHint": "自动安装 polars、matplotlib、pyarrow、loguru 到工作空间 .venv。",
+      "cancel": "取消",
+      "creating": "创建中…",
+      "createConfirm": "创建并打开",
+      "createSuccess": "下游工作流已创建。",
+      "createFailed": "创建下游工作流失败。",
+      "deleteDialogTitle": "删除下游工作流？",
+      "deleteDialogDescription": "“{name}”及其工作空间源码、缓存和 outputs 产物将被永久删除，此操作无法撤销。",
+      "deleting": "删除中…",
+      "deleteConfirm": "确认删除",
+      "deleteSuccess": "下游工作流已删除。",
+      "deleteFailed": "删除下游工作流失败。"
+    },
+    "runStatus": {
+      "pending": "等待中",
+      "running": "运行中",
+      "succeeded": "已完成",
+      "failed": "失败",
+      "cancelled": "已取消"
+    },
+    "freshness": {
+      "fresh": "最新",
+      "stale": "已过期",
+      "missing": "未运行",
+      "failed": "失败"
+    },
+    "live": {
+      "running": "执行中",
+      "cancelled": "已中止"
+    },
+    "nodeTypes": {
+      "ds_sample_collection": "样本集合",
+      "ds_project_file": "项目文件",
+      "ds_transform": "数据计算",
+      "ds_plot": "统计绘图",
+      "ds_export": "结果导出",
+      "ds_code": "自定义代码"
+    },
+    "node": {
+      "overridden": "已覆盖",
+      "resetDefault": "恢复默认值",
+      "runActions": "运行与节点操作",
+      "runSingle": "仅运行此节点",
+      "runFromHere": "从此节点起向后运行",
+      "inspectCodeLog": "查看代码与日志",
+      "deleteNode": "删除节点",
+      "sampleCollection": "上游 sample_mark 集合",
+      "selectMark": "选择 sample_mark…",
+      "projectFile": "上游 project_mark / 全局文件",
+      "selectKeyword": "选择项目文件…",
+      "tableOutput": "数据表缓存",
+      "tableShape": "{rows} 行 × {cols} 列",
+      "notExecuted": "尚未运行",
+      "cachedReady": "缓存就绪",
+      "viewTable": "查看全表",
+      "zoom": "放大查看",
+      "browseOutputs": "浏览产物",
+      "noOutputFile": "未记录输出文件"
+    },
+    "editor": {
+      "projects": "项目",
+      "addNode": "添加节点",
+      "autoLayout": "自动排版",
+      "env": "环境依赖",
+      "outputs": "Outputs 产物",
+      "runAll": "运行全部",
+      "codeAndLogs": "代码与日志",
+      "aiAssistant": "AI 下游助手",
+      "lockedBanner": "当前工作流正在运行或由 AI 助手编辑中，画布已自动切换为只读锁定状态，结果将实时同步刷新。",
+      "conflictNotice": "工作空间已被 AI 或其他修改更新，请重新加载最新状态后再保存。",
+      "reload": "重新加载",
+      "saveFailed": "保存更改失败。",
+      "runDispatched": "已派发下游运行任务。",
+      "runFailed": "派发运行任务失败。",
+      "incompatibleHandles": "只能连接类型匹配的句柄（table -> table 或 path -> path），且图片输出不可接入下游。"
+    },
+    "inspector": {
+      "selectNodeHint": "点击画布中的任意节点，即可在此编辑源码、查看实时 AST 签名或查阅节点运行日志。",
+      "save": "保存",
+      "saveSuccess": "节点修改已保存。",
+      "saveFailed": "保存节点修改失败。",
+      "codeTab": "源码与签名",
+      "logsTab": "运行日志",
+      "labelField": "节点显示名称",
+      "outputPathField": "输出图片路径",
+      "astSignature": "AST 函数签名解析",
+      "signatureValid": "签名有效",
+      "signatureInvalid": "签名有误",
+      "noRuns": "暂无运行记录",
+      "loadingLog": "正在加载日志…",
+      "emptyLog": "当前运行暂无该节点的执行日志。"
+    },
+    "tableDrawer": {
+      "title": "数据表预览",
+      "description": "惰性读取节点 Parquet 缓存并支持服务端分页、排序、筛选与列统计。",
+      "staleWarning": "该节点的代码、参数或上游依赖已发生变更，当前预览为上一次运行的缓存结果，建议重新运行节点以获取最新数据。"
+    },
+    "imageDialog": {
+      "staleWarning": "该绘图节点的上游、参数或源码已修改，当前展示的图表可能已过期。",
+      "downloadPng": "下载 PNG",
+      "downloadSvg": "下载 SVG"
+    },
+    "envDialog": {
+      "title": "工作空间依赖管理",
+      "description": "编辑 pyproject.toml 并通过 uv 同步共享虚拟环境（.venv）。",
+      "synced": "已同步",
+      "needsSync": "待同步",
+      "dependencies": "显式运行依赖",
+      "savePyproject": "保存 pyproject.toml",
+      "syncEnv": "同步 uv 环境",
+      "saveSuccess": "pyproject.toml 已保存，请点击同步环境生效。",
+      "saveFailed": "保存 pyproject.toml 失败。",
+      "syncSuccess": "Python 环境同步完成。",
+      "alreadySynced": "环境哈希一致，无需重新同步。",
+      "syncFailed": "环境同步失败。"
+    },
+    "outputsDrawer": {
+      "title": "Outputs 交付产物",
+      "description": "工作空间 outputs/ 目录下的所有用户交付图表与表格文件。",
+      "refresh": "刷新列表",
+      "loading": "正在加载产物目录…",
+      "emptyTitle": "暂无输出产物",
+      "emptyDescription": "运行包含 ds_plot、ds_export 或 ds_code 的工作流后，生成的图表和表格将显示在这里。",
+      "preview": "预览图片",
+      "download": "下载文件",
+      "previewDescription": "工作空间 outputs/ 目录中的图片产物"
+    }
+  }
+}

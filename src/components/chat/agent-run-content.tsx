@@ -3,6 +3,7 @@
 import {
   ArrowLeftRightIcon,
   ArrowUpRightIcon,
+  BarChart3Icon,
   BookOpenIcon,
   BrainIcon,
   CheckCircle2Icon,
@@ -1405,6 +1406,29 @@ function WorkflowArtifactCard({
   )
 }
 
+function DownstreamArtifactCard({
+  uid,
+  projectId,
+}: {
+  uid: string
+  projectId: number | null
+}) {
+  const t = useTranslations('Chat.artifact')
+
+  if (!projectId) return null
+
+  return (
+    <ArtifactLinkCard
+      href={`/project/${projectId}/downstream/${uid}`}
+      title={uid}
+      icon={BarChart3Icon}
+      eyebrow={t('downstream_created')}
+      name={t('downstream_fallback')}
+      action={t('open_downstream')}
+    />
+  )
+}
+
 export function AgentRunArtifacts({ run }: { run: AgentRun }) {
   const { data: fileArtifacts = [] } = useAgentRunArtifacts(
     run.uid,
@@ -1438,11 +1462,16 @@ export function AgentRunArtifacts({ run }: { run: AgentRun }) {
         (subgraphUid): subgraphUid is string => typeof subgraphUid === 'string',
       )
     : []
+  const downstreamWorkflowUid =
+    typeof payload.downstream_workflow_uid === 'string'
+      ? payload.downstream_workflow_uid
+      : null
 
   if (
     artifacts.length === 0 &&
     workflowUids.length === 0 &&
     subgraphUids.length === 0 &&
+    !downstreamWorkflowUid &&
     fileArtifacts.length === 0
   )
     return null
@@ -1457,6 +1486,12 @@ export function AgentRunArtifacts({ run }: { run: AgentRun }) {
       {subgraphUids.map((uid) => (
         <WorkflowArtifactCard key={uid} uid={uid} projectId={null} subgraph />
       ))}
+      {downstreamWorkflowUid && (
+        <DownstreamArtifactCard
+          uid={downstreamWorkflowUid}
+          projectId={run.project_id}
+        />
+      )}
       {fileArtifacts.map((file) => (
         <AgentArtifactCard key={file.id} file={file} compact />
       ))}

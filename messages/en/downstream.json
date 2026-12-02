@@ -1,0 +1,150 @@
+{
+  "Downstream": {
+    "list": {
+      "title": "Downstream Analysis & Visualization",
+      "description": "Build interactive Python, Polars, and Matplotlib workflows on top of materialized upstream sample collections and project marks.",
+      "newBlank": "New Blank Workflow",
+      "aiBuild": "Build with AI",
+      "aiBuildHint": "Opened the project AI sidebar. Describe the downstream statistics or charts you want to build.",
+      "loading": "Loading downstream workflows…",
+      "emptyTitle": "No downstream workflows yet",
+      "emptyDescription": "Ask the AI assistant to build a downstream workflow from upstream outputs, or create a blank canvas manually.",
+      "nodeCount": "{count} nodes",
+      "actions": "More actions",
+      "delete": "Delete workflow",
+      "createDialogTitle": "New Downstream Analysis Workflow",
+      "createDialogDescription": "Create a dedicated Python 3.13 uv workspace and interactive downstream canvas.",
+      "nameLabel": "Workflow name",
+      "namePlaceholder": "e.g. Differential Expression & Enrichment",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Briefly describe the statistical goals and target figures…",
+      "initEnvLabel": "Initialize Python environment now",
+      "initEnvHint": "Install polars, matplotlib, pyarrow, and loguru into the workspace .venv.",
+      "cancel": "Cancel",
+      "creating": "Creating…",
+      "createConfirm": "Create and Open",
+      "createSuccess": "Downstream workflow created.",
+      "createFailed": "Failed to create downstream workflow.",
+      "deleteDialogTitle": "Delete downstream workflow?",
+      "deleteDialogDescription": "“{name}” and its workspace source code, cache, and outputs will be permanently deleted. This cannot be undone.",
+      "deleting": "Deleting…",
+      "deleteConfirm": "Delete",
+      "deleteSuccess": "Downstream workflow deleted.",
+      "deleteFailed": "Failed to delete downstream workflow."
+    },
+    "runStatus": {
+      "pending": "Pending",
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "freshness": {
+      "fresh": "Fresh",
+      "stale": "Stale",
+      "missing": "Missing",
+      "failed": "Failed"
+    },
+    "live": {
+      "running": "Running",
+      "cancelled": "Cancelled"
+    },
+    "nodeTypes": {
+      "ds_sample_collection": "Sample Collection",
+      "ds_project_file": "Project File",
+      "ds_transform": "Transform",
+      "ds_plot": "Plot",
+      "ds_export": "Export",
+      "ds_code": "Code"
+    },
+    "node": {
+      "overridden": "Overridden",
+      "resetDefault": "Reset to default",
+      "runActions": "Run and node actions",
+      "runSingle": "Run this node only",
+      "runFromHere": "Run from this node",
+      "inspectCodeLog": "Code & logs",
+      "deleteNode": "Delete node",
+      "sampleCollection": "Upstream sample_mark collection",
+      "selectMark": "Select sample_mark…",
+      "projectFile": "Upstream project_mark / file",
+      "selectKeyword": "Select project file…",
+      "tableOutput": "Cached table",
+      "tableShape": "{rows} rows × {cols} cols",
+      "notExecuted": "Not run yet",
+      "cachedReady": "Cache ready",
+      "viewTable": "View table",
+      "zoom": "Zoom",
+      "browseOutputs": "Browse outputs",
+      "noOutputFile": "No output file recorded"
+    },
+    "editor": {
+      "projects": "Projects",
+      "addNode": "Add Node",
+      "autoLayout": "Auto Layout",
+      "env": "Environment",
+      "outputs": "Outputs",
+      "runAll": "Run All",
+      "codeAndLogs": "Code & Logs",
+      "aiAssistant": "AI Assistant",
+      "lockedBanner": "Workflow execution or AI agent editing is active. The canvas is locked read-only and updates live.",
+      "conflictNotice": "The workspace changed on disk. Reload the latest state before saving.",
+      "reload": "Reload",
+      "saveFailed": "Failed to save changes.",
+      "runDispatched": "Downstream execution queued.",
+      "runFailed": "Failed to dispatch downstream run.",
+      "incompatibleHandles": "Only matching handles (table -> table or path -> path) can connect, and image outputs cannot be wired as inputs."
+    },
+    "inspector": {
+      "selectNodeHint": "Select a node on the canvas to edit its Python code, inspect live AST signatures, or view execution logs.",
+      "save": "Save",
+      "saveSuccess": "Node changes saved.",
+      "saveFailed": "Failed to save node changes.",
+      "codeTab": "Code & Signature",
+      "logsTab": "Logs",
+      "labelField": "Node label",
+      "outputPathField": "Output image path",
+      "astSignature": "AST Signature Analysis",
+      "signatureValid": "Valid",
+      "signatureInvalid": "Invalid",
+      "noRuns": "No runs yet",
+      "loadingLog": "Loading log…",
+      "emptyLog": "No execution log recorded for this node in the selected run."
+    },
+    "tableDrawer": {
+      "title": "Table Preview",
+      "description": "Lazy Parquet table viewer with server-side paging, sorting, filtering, and column profiling.",
+      "staleWarning": "This node's code, parameters, or upstream inputs have changed. This preview reflects the previous cached run; re-run the node to refresh."
+    },
+    "imageDialog": {
+      "staleWarning": "Upstream inputs, parameters, or code for this plot changed. The displayed figure may be stale.",
+      "downloadPng": "Download PNG",
+      "downloadSvg": "Download SVG"
+    },
+    "envDialog": {
+      "title": "Workspace Environment",
+      "description": "Edit pyproject.toml and sync the shared uv virtual environment (.venv).",
+      "synced": "Synced",
+      "needsSync": "Needs sync",
+      "dependencies": "Explicit dependencies",
+      "savePyproject": "Save pyproject.toml",
+      "syncEnv": "Sync uv Environment",
+      "saveSuccess": "Saved pyproject.toml. Click Sync uv Environment to apply.",
+      "saveFailed": "Failed to save pyproject.toml.",
+      "syncSuccess": "Python environment synced.",
+      "alreadySynced": "Environment hash already matches lockfile.",
+      "syncFailed": "Failed to sync environment."
+    },
+    "outputsDrawer": {
+      "title": "Outputs Deliverables",
+      "description": "Figures and exported tables generated in the workspace outputs/ directory.",
+      "refresh": "Refresh",
+      "loading": "Loading outputs…",
+      "emptyTitle": "No outputs yet",
+      "emptyDescription": "Run ds_plot, ds_export, or ds_code nodes to generate deliverables under outputs/.",
+      "preview": "Preview image",
+      "download": "Download file",
+      "previewDescription": "Generated image in workspace outputs/"
+    }
+  }
+}

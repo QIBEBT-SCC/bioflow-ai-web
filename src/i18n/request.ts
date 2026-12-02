@@ -13,6 +13,7 @@ const namespaces = [
   'image',
   'tool',
   'code',
+  'downstream',
   'project',
   'task',
   'toast',
