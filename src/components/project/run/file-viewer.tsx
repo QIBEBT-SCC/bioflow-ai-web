@@ -48,8 +48,10 @@ interface FileViewerProps {
   fileName: string
   fileType: FileType
   path: string
-  runUid: string
-  generation: number
+  runUid?: string
+  generation?: number
+  viewUrl?: string
+  downloadUrl?: string
   active: boolean
   content?: string // text / json
   blobUrl?: string // image
@@ -72,7 +74,12 @@ export function FileViewer(props: FileViewerProps) {
   const [mode, setMode] = useState<ViewMode>('text')
   const [wrap, setWrap] = useState(true)
   const textPreview = usesRunTextPreview(props.fileName, props.fileType)
-  const canSwitch = textPreview && props.fileType !== 'text'
+  const hasServerPreview = Boolean(
+    props.runUid && SERVER_PREVIEWS[props.fileType],
+  )
+  const supportsVisual =
+    hasServerPreview || ['newick', 'msa', 'gfa'].includes(props.fileType)
+  const canSwitch = textPreview && props.fileType !== 'text' && supportsVisual
   const visualize = !textPreview || (canSwitch && mode === 'visual')
   const showingText = !visualize && props.content !== undefined
   const bypassTextStatus =
@@ -83,7 +90,12 @@ export function FileViewer(props: FileViewerProps) {
     () => (props.content === undefined ? 0 : countLines(props.content)),
     [props.content],
   )
-  const viewUrl = getRunFileViewUrl(props.runUid, props.generation, props.path)
+  const viewUrl =
+    props.viewUrl ??
+    (props.runUid
+      ? getRunFileViewUrl(props.runUid, props.generation ?? 0, props.path)
+      : '')
+  const downloadUrl = props.downloadUrl ?? props.blobUrl ?? viewUrl
   const Icon = RUN_FILE_ICONS[props.fileType]
 
   return (
@@ -152,16 +164,24 @@ export function FileViewer(props: FileViewerProps) {
               />
             </>
           )}
-          <IconTooltipButton label={t('openInNewTab')} variant='ghost' asChild>
-            <a href={viewUrl} target='_blank' rel='noopener noreferrer'>
-              <ExternalLink />
-            </a>
-          </IconTooltipButton>
-          <IconTooltipButton label={t('download')} variant='ghost' asChild>
-            <a href={props.blobUrl ?? viewUrl} download={props.fileName}>
-              <Download />
-            </a>
-          </IconTooltipButton>
+          {viewUrl && (
+            <IconTooltipButton
+              label={t('openInNewTab')}
+              variant='ghost'
+              asChild
+            >
+              <a href={viewUrl} target='_blank' rel='noopener noreferrer'>
+                <ExternalLink />
+              </a>
+            </IconTooltipButton>
+          )}
+          {downloadUrl && (
+            <IconTooltipButton label={t('download')} variant='ghost' asChild>
+              <a href={downloadUrl} download={props.fileName}>
+                <Download />
+              </a>
+            </IconTooltipButton>
+          )}
         </div>
       </header>
       <div className='min-h-0 flex-1 overflow-hidden'>
@@ -278,14 +298,22 @@ function VisualPreview({
     )
   }
 
-  const ServerPreview = SERVER_PREVIEWS[fileType]
-  if (ServerPreview) {
+  const ServerPreview = runUid ? SERVER_PREVIEWS[fileType] : undefined
+  if (ServerPreview && runUid) {
     return (
       <ServerPreview
         runUid={runUid}
-        generation={generation}
+        generation={generation ?? 0}
         path={path}
         active={active}
+      />
+    )
+  }
+  if (!runUid && SERVER_PREVIEWS[fileType]) {
+    return (
+      <PreviewEmpty
+        title={t('unsupported')}
+        description={t('unsupportedHint')}
       />
     )
   }

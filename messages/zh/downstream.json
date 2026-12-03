@@ -57,13 +57,18 @@
       "ds_export": "结果导出",
       "ds_code": "自定义代码"
     },
+    "menu": {
+      "io": "输入数据",
+      "analysis": "分析与绘图",
+      "programming": "代码与导出"
+    },
     "node": {
       "overridden": "已覆盖",
       "resetDefault": "恢复默认值",
       "runActions": "运行与节点操作",
       "runSingle": "仅运行此节点",
       "runFromHere": "从此节点起向后运行",
-      "inspectCodeLog": "查看代码与日志",
+      "inspectCodeLog": "编辑源码",
       "deleteNode": "删除节点",
       "sampleCollection": "上游 sample_mark 集合",
       "selectMark": "选择 sample_mark…",
@@ -74,6 +79,10 @@
       "notExecuted": "尚未运行",
       "cachedReady": "缓存就绪",
       "viewTable": "查看全表",
+      "moreColumns": "+{count}",
+      "moreRows": "仅预览前 {shown} 行（共 {total} 行）",
+      "emptyTable": "数据表为空",
+      "tableUnavailable": "暂无法预览该表格",
       "zoom": "放大查看",
       "browseOutputs": "浏览产物",
       "pickColumn": "从上游表选择列名",
@@ -82,14 +91,21 @@
     },
     "editor": {
       "projects": "项目",
+      "workspaceMenu": "工作空间",
       "addNode": "添加节点",
       "autoLayout": "自动排版",
       "env": "环境依赖",
       "outputs": "Outputs 产物",
       "export": "导出项目",
       "runAll": "运行全部",
-      "codeAndLogs": "代码与日志",
+      "running": "运行中…",
+      "codeAndLogs": "源码",
       "aiAssistant": "AI 下游助手",
+      "rightClickToAdd": "右键点击画布添加节点",
+      "nodeAdded": "节点已添加",
+      "layoutComplete": "工作流排版完成",
+      "noDirtyEdges": "未发现脏边",
+      "dirtyEdgesRemoved": "已清理 {count} 条脏边",
       "lockedBanner": "当前工作流正在运行或由 AI 助手编辑中，画布已自动切换为只读锁定状态，结果将实时同步刷新。",
       "conflictNotice": "工作空间已被 AI 或其他修改更新，请重新加载最新状态后再保存。",
       "reload": "重新加载",
@@ -99,20 +115,33 @@
       "incompatibleHandles": "只能连接类型匹配的句柄（table -> table 或 path -> path），且图片输出不可接入下游。"
     },
     "inspector": {
-      "selectNodeHint": "点击画布中的任意节点，即可在此编辑源码、查看实时 AST 签名或查阅节点运行日志。",
+      "title": "节点源码",
+      "closePanel": "隐藏源码面板",
+      "selectNodeHint": "点击画布中的任意节点，即可在此编辑源码、节点名称或查看实时 AST 签名。",
+      "entryNodeHint": "入口节点无需编写 Python 代码，请在画布节点卡片中直接选择上游样本集合或项目文件。",
       "save": "保存",
       "saveSuccess": "节点修改已保存。",
       "saveFailed": "保存节点修改失败。",
-      "codeTab": "源码与签名",
-      "logsTab": "运行日志",
       "labelField": "节点显示名称",
       "outputPathField": "输出图片路径",
       "astSignature": "AST 函数签名解析",
       "signatureValid": "签名有效",
-      "signatureInvalid": "签名有误",
+      "signatureInvalid": "签名有误"
+    },
+    "leftPanel": {
+      "totalNodes": "总节点数",
+      "runningNodes": "运行中节点",
+      "freshNodes": "最新节点",
+      "staleNodes": "已过期节点",
+      "failedNodes": "失败节点",
+      "emptyOutputs": "运行绘图或导出节点后，outputs/ 产物将显示在此处。"
+    },
+    "terminal": {
+      "selectNode": "终端 · 选择节点查看执行日志",
+      "nodeTitle": "终端 · {node}",
       "noRuns": "暂无运行记录",
       "loadingLog": "正在加载日志…",
-      "emptyLog": "当前运行暂无该节点的执行日志。"
+      "emptyLog": "该运行中暂无此节点的执行日志。"
     },
     "tableDrawer": {
       "title": "数据表预览",

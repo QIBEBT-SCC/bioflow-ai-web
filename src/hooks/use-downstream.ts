@@ -6,6 +6,7 @@ import {
   executeDownstreamWorkflow,
   getDownstreamAvailableInputs,
   getDownstreamNodeLog,
+  getDownstreamNodeTable,
   getDownstreamRun,
   getDownstreamWorkflow,
   listDownstreamOutputs,
@@ -23,6 +24,7 @@ import type {
   DownstreamNodePosition,
   DownstreamNodeRunStatus,
   DownstreamWorkflowCreate,
+  DownstreamWorkflowDetail,
   DownstreamWorkflowReplace,
 } from '@/types/downstream'
 
@@ -38,6 +40,8 @@ export const downstreamQueryKeys = {
     ['downstream', String(projectId), wfUid, 'runs'] as const,
   run: (projectId: string | number, wfUid: string, runUid: string) =>
     ['downstream', String(projectId), wfUid, 'runs', runUid] as const,
+  logsPrefix: (projectId: string | number, wfUid: string) =>
+    ['downstream', String(projectId), wfUid, 'log'] as const,
   nodeLog: (
     projectId: string | number,
     wfUid: string,
@@ -46,6 +50,20 @@ export const downstreamQueryKeys = {
   ) => ['downstream', String(projectId), wfUid, 'log', runUid, nodeId] as const,
   outputs: (projectId: string | number, wfUid: string) =>
     ['downstream', String(projectId), wfUid, 'outputs'] as const,
+  nodeTablePreview: (
+    projectId: string | number,
+    wfUid: string,
+    nodeId: string,
+    cacheKey: string,
+  ) =>
+    [
+      'downstream',
+      String(projectId),
+      wfUid,
+      'table-preview',
+      nodeId,
+      cacheKey,
+    ] as const,
 }
 
 export function useDownstreamWorkflows(
@@ -111,7 +129,10 @@ export function useDownstreamNodeLog(
   wfUid: string,
   runUid: string | null,
   nodeId: string | null,
+  options?: { enabled?: boolean; isStreaming?: boolean },
 ) {
+  const enabled = options?.enabled ?? true
+  const isStreaming = options?.isStreaming ?? false
   return useQuery({
     queryKey: downstreamQueryKeys.nodeLog(
       projectId,
@@ -121,7 +142,8 @@ export function useDownstreamNodeLog(
     ),
     queryFn: () =>
       getDownstreamNodeLog(projectId, wfUid, runUid ?? '', nodeId ?? ''),
-    enabled: Boolean(projectId && wfUid && runUid && nodeId),
+    enabled: Boolean(projectId && wfUid && runUid && nodeId) && enabled,
+    refetchInterval: isStreaming ? 1_500 : false,
   })
 }
 
@@ -134,6 +156,28 @@ export function useDownstreamOutputs(
     queryKey: downstreamQueryKeys.outputs(projectId, wfUid),
     queryFn: () => listDownstreamOutputs(projectId, wfUid),
     enabled: Boolean(projectId && wfUid) && enabled,
+  })
+}
+
+export function useDownstreamNodeTablePreview(
+  projectId: string | number,
+  wfUid: string,
+  nodeId: string,
+  cacheKey: string,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: downstreamQueryKeys.nodeTablePreview(
+      projectId,
+      wfUid,
+      nodeId,
+      cacheKey,
+    ),
+    queryFn: ({ signal }) =>
+      getDownstreamNodeTable(projectId, wfUid, nodeId, 0, 5, signal),
+    enabled: Boolean(projectId && wfUid && nodeId) && enabled,
+    staleTime: 60_000,
+    retry: false,
   })
 }
 
@@ -217,9 +261,16 @@ export function usePatchDownstreamLayout(
   projectId: string | number,
   wfUid: string,
 ) {
+  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (uiLayout: Record<string, DownstreamNodePosition>) =>
       patchDownstreamLayout(projectId, wfUid, uiLayout),
+    onSuccess: (savedLayout) => {
+      queryClient.setQueryData<DownstreamWorkflowDetail>(
+        downstreamQueryKeys.detail(projectId, wfUid),
+        (prev) => (prev ? { ...prev, ui_layout: savedLayout } : prev),
+      )
+    },
   })
 }
 
@@ -332,6 +383,9 @@ export function useDownstreamEvents(
         queryKey: downstreamQueryKeys.outputs(projectId, wfUid),
       })
       queryClient.invalidateQueries({
+        queryKey: downstreamQueryKeys.logsPrefix(projectId, wfUid),
+      })
+      queryClient.invalidateQueries({
         queryKey: downstreamQueryKeys.list(projectId),
       })
     }
@@ -385,6 +439,9 @@ export function useDownstreamEvents(
           })
           queryClient.invalidateQueries({
             queryKey: downstreamQueryKeys.outputs(projectId, wfUid),
+          })
+          queryClient.invalidateQueries({
+            queryKey: downstreamQueryKeys.logsPrefix(projectId, wfUid),
           })
         }
       }

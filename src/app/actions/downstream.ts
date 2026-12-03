@@ -288,17 +288,51 @@ export function getDownstreamNodeArtifactUrl(
   return `${API_BASE}${basePath(projectId)}/${wfUid}/nodes/${encodeURIComponent(nodeId)}/artifact?${params.toString()}`
 }
 
+function encodeOutputPath(relPath: string): string {
+  return relPath
+    .split('/')
+    .map((part) => encodeURIComponent(part))
+    .join('/')
+}
+
 export function getDownstreamOutputFileUrl(
   projectId: string | number,
   wfUid: string,
   relPath: string,
   download: boolean = false,
 ) {
-  const encodedPath = relPath
-    .split('/')
-    .map((part) => encodeURIComponent(part))
-    .join('/')
-  return `${API_BASE}${basePath(projectId)}/${wfUid}/outputs/${encodedPath}?download=${String(download)}`
+  return `${API_BASE}${basePath(projectId)}/${wfUid}/outputs/${encodeOutputPath(relPath)}?download=${String(download)}`
+}
+
+export async function getDownstreamOutputFileContent(
+  projectId: string | number,
+  wfUid: string,
+  relPath: string,
+): Promise<string> {
+  const response = await clientFetch(
+    `${basePath(projectId)}/${wfUid}/outputs/${encodeOutputPath(relPath)}`,
+    {
+      params: { download: 'false' },
+      raw: true,
+    },
+  )
+  return response.text()
+}
+
+export async function getDownstreamOutputFileBlobUrl(
+  projectId: string | number,
+  wfUid: string,
+  relPath: string,
+): Promise<string> {
+  const response = await clientFetch(
+    `${basePath(projectId)}/${wfUid}/outputs/${encodeOutputPath(relPath)}`,
+    {
+      params: { download: 'false' },
+      raw: true,
+    },
+  )
+  const blob = await response.blob()
+  return URL.createObjectURL(blob)
 }
 
 export async function downloadDownstreamExport(

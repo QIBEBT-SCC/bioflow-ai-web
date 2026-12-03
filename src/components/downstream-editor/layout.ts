@@ -1,4 +1,5 @@
 import { Graph, layout } from '@dagrejs/dagre'
+import type { WorkflowLayoutMode } from '@/lib/workflow-layout'
 import type {
   DownstreamEdge,
   DownstreamNode,
@@ -6,20 +7,32 @@ import type {
   DownstreamNodePosition,
 } from '@/types/downstream'
 
-const NODE_WIDTH = 320
+const NODE_WIDTH = 300
 const NODE_HEIGHT = 240
+
+const LAYOUT_SPACING: Record<
+  WorkflowLayoutMode,
+  { nodesep: number; ranksep: number }
+> = {
+  standard: { nodesep: 64, ranksep: 120 },
+  compact: { nodesep: 32, ranksep: 64 },
+}
 
 export function computeDagreLayout(
   nodes: DownstreamNode[],
   edges: DownstreamEdge[],
   existingLayout: Record<string, DownstreamNodePosition> = {},
-  { forceAll = false }: { forceAll?: boolean } = {},
+  {
+    forceAll = false,
+    mode = 'standard',
+  }: { forceAll?: boolean; mode?: WorkflowLayoutMode } = {},
 ): Record<string, DownstreamNodePosition> {
+  const spacing = LAYOUT_SPACING[mode]
   const graph = new Graph().setDefaultEdgeLabel(() => ({}))
   graph.setGraph({
     rankdir: 'LR',
-    nodesep: 56,
-    ranksep: 96,
+    nodesep: spacing.nodesep,
+    ranksep: spacing.ranksep,
     marginx: 32,
     marginy: 32,
   })
