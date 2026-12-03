@@ -127,15 +127,12 @@
     "envDialog": {
       "title": "Workspace Environment",
       "description": "Edit pyproject.toml and sync the shared uv virtual environment (.venv).",
-      "synced": "Synced",
-      "needsSync": "Needs sync",
       "dependencies": "Explicit dependencies",
       "savePyproject": "Save pyproject.toml",
       "syncEnv": "Sync uv Environment",
-      "saveSuccess": "Saved pyproject.toml. Click Sync uv Environment to apply.",
+      "saveSuccess": "Saved pyproject.toml. Changes sync automatically on the next run, or click Sync uv Environment now.",
       "saveFailed": "Failed to save pyproject.toml.",
       "syncSuccess": "Python environment synced.",
-      "alreadySynced": "Environment hash already matches lockfile.",
       "syncFailed": "Failed to sync environment."
     },
     "outputsDrawer": {

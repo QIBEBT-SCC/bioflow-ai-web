@@ -2,7 +2,6 @@
 
 import CodeMirror from '@uiw/react-codemirror'
 import {
-  CheckCircle2Icon,
   Loader2Icon,
   RefreshCwIcon,
   SaveIcon,
@@ -26,7 +25,6 @@ import {
   useReplaceDownstreamWorkflow,
   useSyncDownstreamEnv,
 } from '@/hooks/use-downstream'
-import { statusToneClasses } from '@/lib/status'
 import type { DownstreamWorkflowDetail } from '@/types/downstream'
 
 export function DownstreamEnvDialog({
@@ -76,7 +74,7 @@ export function DownstreamEnvDialog({
     try {
       const res = await syncMutation.mutateAsync(true)
       setSyncLog(res.log)
-      toast.success(res.synced ? t('syncSuccess') : t('alreadySynced'))
+      toast.success(t('syncSuccess'))
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('syncFailed'))
     }
@@ -86,20 +84,7 @@ export function DownstreamEnvDialog({
     <Dialog open={open} onOpenChange={onOpenChangeAction}>
       <DialogContent className='flex max-h-[90vh] flex-col sm:max-w-3xl'>
         <DialogHeader>
-          <DialogTitle className='flex flex-wrap items-center gap-2'>
-            <span>{t('title')}</span>
-            <Badge
-              variant='outline'
-              className={
-                workflow.env_synced
-                  ? statusToneClasses.success.badge
-                  : statusToneClasses.warning.badge
-              }
-            >
-              {workflow.env_synced && <CheckCircle2Icon className='size-3' />}
-              {workflow.env_synced ? t('synced') : t('needsSync')}
-            </Badge>
-          </DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
 

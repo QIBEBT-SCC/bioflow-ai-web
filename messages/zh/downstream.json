@@ -127,15 +127,12 @@
     "envDialog": {
       "title": "工作空间依赖管理",
       "description": "编辑 pyproject.toml 并通过 uv 同步共享虚拟环境（.venv）。",
-      "synced": "已同步",
-      "needsSync": "待同步",
       "dependencies": "显式运行依赖",
       "savePyproject": "保存 pyproject.toml",
       "syncEnv": "同步 uv 环境",
-      "saveSuccess": "pyproject.toml 已保存，请点击同步环境生效。",
+      "saveSuccess": "pyproject.toml 已保存，下次运行时将自动增量同步，也可点击同步立即生效。",
       "saveFailed": "保存 pyproject.toml 失败。",
       "syncSuccess": "Python 环境同步完成。",
-      "alreadySynced": "环境哈希一致，无需重新同步。",
       "syncFailed": "环境同步失败。"
     },
     "outputsDrawer": {

@@ -13,7 +13,6 @@ import {
 } from '@xyflow/react'
 import {
   BotIcon,
-  CheckCircle2Icon,
   Code2Icon,
   DownloadIcon,
   FileOutputIcon,
@@ -53,7 +52,6 @@ import {
 import { PageTopbar } from '@/components/layout/page-shell'
 import { ReadOnlyProvider } from '@/components/node-editor/read-only-context'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -75,7 +73,6 @@ import {
 } from '@/hooks/use-downstream'
 import { useProject } from '@/hooks/use-project'
 import { ClientApiError } from '@/lib/api-client'
-import { statusToneClasses } from '@/lib/status'
 import type {
   DownstreamNode,
   DownstreamNodePatch,
@@ -609,25 +606,9 @@ export function DownstreamEditorPageClient({
                 size='sm'
                 variant='outline'
                 onClick={() => setEnvOpen(true)}
-                className='gap-1.5'
               >
                 <PackageIcon />
-                <span>{t('editor.env')}</span>
-                <Badge
-                  variant='outline'
-                  className={
-                    workflow.env_synced
-                      ? statusToneClasses.success.badge
-                      : statusToneClasses.warning.badge
-                  }
-                >
-                  {workflow.env_synced && (
-                    <CheckCircle2Icon className='size-2.5' />
-                  )}
-                  {workflow.env_synced
-                    ? t('envDialog.synced')
-                    : t('envDialog.needsSync')}
-                </Badge>
+                {t('editor.env')}
               </Button>
 
               <Button

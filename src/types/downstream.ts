@@ -163,7 +163,6 @@ export interface DownstreamWorkflowDetail {
   dev_dependencies: string[]
   pyproject_toml: string
   env_hash: string
-  env_synced: boolean
   revision: string
   diagnostics: DownstreamDiagnostic[]
   latest_run: DownstreamRunPublic | null
