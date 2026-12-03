@@ -17,13 +17,11 @@ import {
   PackageIcon,
   PanelRightIcon,
   PlayIcon,
-  PlusIcon,
 } from 'lucide-react'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type React from 'react'
 import {
-  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -47,7 +45,7 @@ import {
 } from '@/components/downstream-editor/downstream-flow-canvas'
 import { DownstreamImageTab } from '@/components/downstream-editor/downstream-image-tab'
 import { DownstreamInspector } from '@/components/downstream-editor/downstream-inspector'
-import { DOWNSTREAM_MENU_GROUPS } from '@/components/downstream-editor/downstream-panel-menu'
+import type { DownstreamFlowNode } from '@/components/downstream-editor/downstream-node'
 import { DownstreamTableTab } from '@/components/downstream-editor/downstream-table-tab'
 import {
   computeDagreLayout,
@@ -82,7 +80,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -242,7 +239,6 @@ function DownstreamEditorToolbar({
   hasNodes,
   hasEdges,
   inspectorOpen,
-  onAddNode,
   onLayout,
   onCleanEdges,
   onOpenOutputs,
@@ -256,7 +252,6 @@ function DownstreamEditorToolbar({
   hasNodes: boolean
   hasEdges: boolean
   inspectorOpen: boolean
-  onAddNode: (nodeType: DownstreamNodeType) => void
   onLayout: (mode: WorkflowLayoutMode) => void
   onCleanEdges: () => void
   onOpenOutputs: () => void
@@ -291,38 +286,6 @@ function DownstreamEditorToolbar({
             <DownloadIcon />
             {t('editor.export')}
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button type='button' variant='ghost' size='sm' disabled={isLocked}>
-            <PlusIcon className='size-4' />
-            {t('editor.addNode')}
-            <ChevronDownIcon className='size-3.5 text-muted-foreground' />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align='start' className='w-52'>
-          {DOWNSTREAM_MENU_GROUPS.map((group, index) => (
-            <Fragment key={group.key}>
-              {index > 0 && <DropdownMenuSeparator />}
-              <DropdownMenuLabel className='text-xs font-normal text-muted-foreground'>
-                {t(`menu.${group.key}`)}
-              </DropdownMenuLabel>
-              {group.items.map((item) => {
-                const ItemIcon = item.Icon
-                return (
-                  <DropdownMenuItem
-                    key={item.type}
-                    onSelect={() => onAddNode(item.type)}
-                  >
-                    <ItemIcon />
-                    {t(`nodeTypes.${item.type}`)}
-                  </DropdownMenuItem>
-                )
-              })}
-            </Fragment>
-          ))}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -693,25 +656,17 @@ function DownstreamFlowContent({
   )
 
   const handleAddNode = useCallback(
-    async (nodeType: DownstreamNodeType, customPosition?: XYPosition) => {
+    async (nodeType: DownstreamNodeType, position: XYPosition) => {
       if (!workflow || isLocked) return
       const currentLayout = canvasRef.current?.getLayout() ?? workflow.ui_layout
       const newId = generateUniqueNodeId(nodeType, workflow.nodes)
       const starter = createStarterNodePayload(nodeType, newId)
-      const nextX =
-        Math.max(0, ...Object.values(currentLayout).map((p) => p.x)) + 360
-      const position = customPosition
-        ? {
-            x: Math.round(customPosition.x),
-            y: Math.round(customPosition.y),
-          }
-        : {
-            x: workflow.nodes.length === 0 ? 40 : nextX,
-            y: 120,
-          }
       const nextLayout = {
         ...currentLayout,
-        [newId]: position,
+        [newId]: {
+          x: Math.round(position.x),
+          y: Math.round(position.y),
+        },
       }
       try {
         await replaceMutation.mutateAsync({
@@ -742,18 +697,38 @@ function DownstreamFlowContent({
     [handleAddNode],
   )
 
-  const handleDeleteNode = useCallback(
-    async (nodeId: string) => {
-      if (!workflow || isLocked) return
-      const currentLayout = canvasRef.current?.getLayout() ?? workflow.ui_layout
+  const deleteGraphElements = useCallback(
+    async (nodeIds: string[], edgeIds: string[]) => {
+      if (!workflow || isLocked || replaceMutation.isPending) return
+      const deletedNodeIds = new Set(nodeIds)
+      const deletedEdgeKeys = new Set(edgeIds)
+      if (deletedNodeIds.size === 0 && deletedEdgeKeys.size === 0) return
+
       const nextNodes = workflow.nodes
-        .filter((n) => n.id !== nodeId)
+        .filter((n) => !deletedNodeIds.has(n.id))
         .map(toNodePayload)
       const nextEdges = workflow.edges.filter(
-        (e) => e.source_node !== nodeId && e.target_node !== nodeId,
+        (e) =>
+          !deletedNodeIds.has(e.source_node) &&
+          !deletedNodeIds.has(e.target_node) &&
+          !deletedEdgeKeys.has(
+            `${e.source_node}.${e.source_handle}->${e.target_node}.${e.target_handle}`,
+          ),
       )
+
+      if (
+        nextNodes.length === workflow.nodes.length &&
+        nextEdges.length === workflow.edges.length
+      ) {
+        return
+      }
+
+      const currentLayout = canvasRef.current?.getLayout() ?? workflow.ui_layout
       const nextLayout = { ...currentLayout }
-      delete nextLayout[nodeId]
+      for (const nodeId of deletedNodeIds) {
+        delete nextLayout[nodeId]
+      }
+
       try {
         await replaceMutation.mutateAsync({
           ifMatch: workflow.revision,
@@ -765,21 +740,35 @@ function DownstreamFlowContent({
             ui_layout: nextLayout,
           },
         })
-        if (selectedNodeId === nodeId) setSelectedNodeId(null)
-        dispatchTabs({ type: 'CLOSE_TAB', id: `table:${nodeId}` })
-        dispatchTabs({ type: 'CLOSE_TAB', id: `image:${nodeId}` })
+        setSelectedNodeId((current) =>
+          current && deletedNodeIds.has(current) ? null : current,
+        )
+        for (const nodeId of deletedNodeIds) {
+          dispatchTabs({ type: 'CLOSE_TAB', id: `table:${nodeId}` })
+          dispatchTabs({ type: 'CLOSE_TAB', id: `image:${nodeId}` })
+        }
       } catch (error) {
         notifyConflictOrError(error, t('editor.saveFailed'))
       }
     },
-    [
-      workflow,
-      isLocked,
-      replaceMutation,
-      selectedNodeId,
-      notifyConflictOrError,
-      t,
-    ],
+    [workflow, isLocked, replaceMutation, notifyConflictOrError, t],
+  )
+
+  const handleDeleteNode = useCallback(
+    (nodeId: string) => {
+      void deleteGraphElements([nodeId], [])
+    },
+    [deleteGraphElements],
+  )
+
+  const handleDeleteElements = useCallback(
+    ({ nodes, edges }: { nodes: DownstreamFlowNode[]; edges: Edge[] }) => {
+      void deleteGraphElements(
+        nodes.map((n) => n.id),
+        edges.map((e) => e.id),
+      )
+    },
+    [deleteGraphElements],
   )
 
   const handleConnect = useCallback(
@@ -832,47 +821,11 @@ function DownstreamFlowContent({
     [workflow, isLocked, replaceMutation, notifyConflictOrError, t],
   )
 
-  const handleEdgesDelete = useCallback(
-    async (deletedEdges: Edge[]) => {
-      if (!workflow || isLocked || deletedEdges.length === 0) return
-      const currentLayout = canvasRef.current?.getLayout() ?? workflow.ui_layout
-      const deletedKeys = new Set(deletedEdges.map((edge) => edge.id))
-      const nextEdges = workflow.edges.filter(
-        (e) =>
-          !deletedKeys.has(
-            `${e.source_node}.${e.source_handle}->${e.target_node}.${e.target_handle}`,
-          ),
-      )
-      try {
-        await replaceMutation.mutateAsync({
-          ifMatch: workflow.revision,
-          data: {
-            name: workflow.name,
-            description: workflow.description,
-            nodes: workflow.nodes.map(toNodePayload),
-            edges: nextEdges,
-            ui_layout: currentLayout,
-          },
-        })
-      } catch (error) {
-        notifyConflictOrError(error, t('editor.saveFailed'))
-      }
-    },
-    [workflow, isLocked, replaceMutation, notifyConflictOrError, t],
-  )
-
   const handleConnectCallback = useCallback(
     (connection: Connection) => {
       void handleConnect(connection)
     },
     [handleConnect],
-  )
-
-  const handleEdgesDeleteCallback = useCallback(
-    (edges: Edge[]) => {
-      void handleEdgesDelete(edges)
-    },
-    [handleEdgesDelete],
   )
 
   const handleAutoLayout = useCallback(
@@ -944,7 +897,7 @@ function DownstreamFlowContent({
     () => ({
       onPatchNode: handlePatchNode,
       onRunNode: (nodeId, mode) => void handleRunWorkflow(mode, nodeId),
-      onDeleteNode: (nodeId) => void handleDeleteNode(nodeId),
+      onDeleteNode: handleDeleteNode,
       onOpenTable: handleOpenNodeTable,
       onOpenImage: handleOpenNodeImage,
       onOpenInspector: (nodeId) => {
@@ -1138,7 +1091,6 @@ function DownstreamFlowContent({
             hasNodes={workflow.nodes.length > 0}
             hasEdges={workflow.edges.length > 0}
             inspectorOpen={inspectorOpen}
-            onAddNode={(nodeType) => void handleAddNode(nodeType)}
             onLayout={(mode) => void handleAutoLayout(mode)}
             onCleanEdges={() => void handleCleanDirtyEdges()}
             onOpenOutputs={handleOpenOutputsSidebar}
@@ -1201,11 +1153,12 @@ function DownstreamFlowContent({
                   liveNodeStatuses={liveNodeStatuses}
                   availableInputs={availableInputs}
                   isLocked={isLocked}
+                  isActive={activeTabId === CANVAS_TAB_ID}
                   onSelectNode={setSelectedNodeId}
                   onAddNodeAtPosition={handleAddNodeAtPosition}
                   onPersistLayout={handlePersistLayout}
                   onConnect={handleConnectCallback}
-                  onEdgesDelete={handleEdgesDeleteCallback}
+                  onDelete={handleDeleteElements}
                   nodeCallbacks={nodeCallbacks}
                 />
 

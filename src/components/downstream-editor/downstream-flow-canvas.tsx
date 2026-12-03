@@ -8,6 +8,7 @@ import {
   type Edge,
   MiniMap,
   type NodeTypes,
+  type OnDelete,
   ReactFlow,
   useReactFlow,
   type XYPosition,
@@ -54,6 +55,7 @@ interface DownstreamFlowCanvasProps {
   liveNodeStatuses: Record<string, DownstreamNodeRunStatus>
   availableInputs?: AvailableInputsResponse
   isLocked: boolean
+  isActive: boolean
   onSelectNode: (nodeId: string | null) => void
   onAddNodeAtPosition: (
     nodeType: DownstreamNodeType,
@@ -61,7 +63,7 @@ interface DownstreamFlowCanvasProps {
   ) => void
   onPersistLayout: (layout: Record<string, DownstreamNodePosition>) => void
   onConnect: (connection: Connection) => void
-  onEdgesDelete: (edges: Edge[]) => void
+  onDelete: OnDelete<DownstreamFlowNode, Edge>
   nodeCallbacks: DownstreamNodeCallbacks
 }
 
@@ -73,11 +75,12 @@ export const DownstreamFlowCanvas = memo(function DownstreamFlowCanvas({
   liveNodeStatuses,
   availableInputs,
   isLocked,
+  isActive,
   onSelectNode,
   onAddNodeAtPosition,
   onPersistLayout,
   onConnect,
-  onEdgesDelete,
+  onDelete,
   nodeCallbacks,
 }: DownstreamFlowCanvasProps) {
   const { fitView, screenToFlowPosition } = useReactFlow()
@@ -176,12 +179,12 @@ export const DownstreamFlowCanvas = memo(function DownstreamFlowCanvas({
           nodesDraggable={!isLocked}
           nodesConnectable={!isLocked}
           elementsSelectable
-          deleteKeyCode={isLocked ? null : DELETE_KEY_CODES}
+          deleteKeyCode={isLocked || !isActive ? null : DELETE_KEY_CODES}
           defaultEdgeOptions={DEFAULT_EDGE_OPTIONS}
           onNodesChange={handleNodesChange}
           onNodeDragStop={handleNodeDragStop}
           onConnect={onConnect}
-          onEdgesDelete={onEdgesDelete}
+          onDelete={onDelete}
           onNodeClick={handleNodeClick}
           onPaneContextMenu={handlePaneContextMenu}
           onNodeContextMenu={handlePaneContextMenu}

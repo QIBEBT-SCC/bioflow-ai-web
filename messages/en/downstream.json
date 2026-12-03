@@ -92,7 +92,6 @@
     "editor": {
       "projects": "Projects",
       "workspaceMenu": "Workspace",
-      "addNode": "Add Node",
       "autoLayout": "Auto Layout",
       "env": "Environment",
       "outputs": "Outputs",

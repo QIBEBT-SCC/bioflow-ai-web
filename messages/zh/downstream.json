@@ -92,7 +92,6 @@
     "editor": {
       "projects": "项目",
       "workspaceMenu": "工作空间",
-      "addNode": "添加节点",
       "autoLayout": "自动排版",
       "env": "环境依赖",
       "outputs": "Outputs 产物",
