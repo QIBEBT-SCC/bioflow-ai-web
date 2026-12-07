@@ -214,6 +214,7 @@ function ChatSidebarInner({
   scope,
   scopeKey,
   sourceRunUid,
+  downstreamWorkflowUid,
   width,
   onResizeStart,
   nodeAttachment,
@@ -225,6 +226,7 @@ function ChatSidebarInner({
   scope: AgentScope
   scopeKey: string
   sourceRunUid?: string
+  downstreamWorkflowUid?: string
   width: number
   onResizeStart: (event: React.MouseEvent) => void
 } & NodeAttachmentProps) {
@@ -312,12 +314,17 @@ function ChatSidebarInner({
                 name === 'workflow-fixer' ||
                 name === 'tool-generator',
             )
-          : AGENT_NAMES.filter(
-              (name) =>
-                name !== 'workflow-assistant' &&
-                name !== 'workflow-fixer' &&
-                (hasProjectPlan || name !== 'workflow-builder'),
-            )
+          : downstreamWorkflowUid
+            ? AGENT_NAMES.filter(
+                (name) =>
+                  name === 'downstream-builder' || name === 'tool-generator',
+              )
+            : AGENT_NAMES.filter(
+                (name) =>
+                  name !== 'workflow-assistant' &&
+                  name !== 'workflow-fixer' &&
+                  (hasProjectPlan || name !== 'workflow-builder'),
+              )
         : AGENT_NAMES.filter((name) => name === 'tool-generator')
     return names.map<AgentSlashCommand>((name) => ({
       key: name,
@@ -325,7 +332,7 @@ function ChatSidebarInner({
       label: t(`assistants.${name}.label`),
       description: t(`assistants.${name}.description`),
     }))
-  }, [hasProjectPlan, scope.scope, sourceRunUid, t])
+  }, [downstreamWorkflowUid, hasProjectPlan, scope.scope, sourceRunUid, t])
   const slashCommand = useSlashCommand({
     commands: availableCommands,
     value: text,
@@ -496,6 +503,12 @@ function ChatSidebarInner({
       requiresSourceRun || (agentName === 'auto' && Boolean(sourceRunUid))
         ? sourceRunUid
         : undefined
+    const passDownstreamWorkflowUid =
+      !passSourceRunUid &&
+      Boolean(downstreamWorkflowUid) &&
+      (agentName === 'downstream-builder' || agentName === 'auto')
+        ? downstreamWorkflowUid
+        : undefined
     setLocalError(null)
     try {
       let targetSessionId = sessionId
@@ -512,6 +525,7 @@ function ChatSidebarInner({
         node: nodeAttachment ?? undefined,
         language,
         sourceRunUid: passSourceRunUid,
+        downstreamWorkflowUid: passDownstreamWorkflowUid,
       })
       if (nodeAttachment) onNodeSentAction?.(nodeAttachment)
       if (!sessionId) {
@@ -1043,17 +1057,20 @@ function ChatSidebarInner({
 export function ChatSidebar({
   projectId,
   runUid,
+  downstreamWorkflowUid,
   width,
   onResizeStartAction,
   ...nodeProps
 }: {
   projectId?: string
   runUid?: string
+  downstreamWorkflowUid?: string
   width: number
   onResizeStartAction: (event: React.MouseEvent) => void
 } & NodeAttachmentProps) {
-  const params = useParams<{ runUid?: string }>()
+  const params = useParams<{ runUid?: string; wfUid?: string }>()
   const sourceRunUid = runUid ?? params.runUid
+  const targetDownstreamWorkflowUid = downstreamWorkflowUid ?? params.wfUid
   const scope: AgentScope = projectId
     ? { scope: 'project', projectId }
     : { scope: 'global' }
@@ -1062,10 +1079,11 @@ export function ChatSidebar({
   const sessionId = sessions[scopeKey] ?? null
   return (
     <ChatSidebarInner
-      key={`${sessionId || 'new'}:${sourceRunUid ?? 'no-run'}`}
+      key={`${sessionId || 'new'}:${sourceRunUid ?? 'no-run'}:${targetDownstreamWorkflowUid ?? 'no-ds'}`}
       scope={scope}
       scopeKey={scopeKey}
       sourceRunUid={sourceRunUid}
+      downstreamWorkflowUid={targetDownstreamWorkflowUid}
       width={width}
       onResizeStart={onResizeStartAction}
       {...nodeProps}

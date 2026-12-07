@@ -135,6 +135,7 @@
         "samples": "Samples",
         "fileMappings": "Global Files",
         "workflows": "Workflows",
+        "downstream": "Downstream Analysis",
         "agentArtifacts": "Agent Documents"
       },
       "card": {
@@ -446,6 +447,7 @@
         "noMatches": "No rows match the active filter.",
         "commaDelimiter": "comma-delimited",
         "tabDelimiter": "tab-delimited",
+        "parquetFormat": "Parquet cache",
         "filterColumn": "Filter column",
         "filterValue": "Filter value",
         "apply": "Apply",

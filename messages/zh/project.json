@@ -135,6 +135,7 @@
         "samples": "样本",
         "fileMappings": "全局文件",
         "workflows": "工作流",
+        "downstream": "下游分析",
         "agentArtifacts": "智能体文档"
       },
       "card": {
@@ -446,6 +447,7 @@
         "noMatches": "没有数据满足当前筛选条件。",
         "commaDelimiter": "逗号分隔",
         "tabDelimiter": "制表符分隔",
+        "parquetFormat": "Parquet 列式缓存",
         "filterColumn": "筛选列",
         "filterValue": "筛选值",
         "apply": "应用",

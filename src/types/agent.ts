@@ -2,6 +2,7 @@ export type SelectableAgentName =
   | 'workflow-builder'
   | 'workflow-assistant'
   | 'workflow-fixer'
+  | 'downstream-builder'
   | 'project-planner'
   | 'tool-generator'
 
@@ -122,6 +123,8 @@ export interface AgentResult {
   workflow_changed?: boolean
   diagnosis_run_uid?: string | null
   update_path?: string | null
+  downstream_workflow_uid?: string | null
+  downstream_run_uid?: string | null
   [key: string]: unknown
 }
 

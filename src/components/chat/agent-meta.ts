@@ -1,4 +1,5 @@
 import {
+  BarChart3Icon,
   ClipboardListIcon,
   FlaskConicalIcon,
   HammerIcon,
@@ -13,6 +14,7 @@ import type { AgentName, SelectableAgentName } from '@/types/agent'
 export const AGENT_NAMES: SelectableAgentName[] = [
   'project-planner',
   'workflow-builder',
+  'downstream-builder',
   'workflow-assistant',
   'workflow-fixer',
   'tool-generator',
@@ -23,6 +25,7 @@ export const AGENT_ICONS: Record<AgentName, LucideIcon> = {
   'workflow-builder': FlaskConicalIcon,
   'workflow-assistant': MessageSquareTextIcon,
   'workflow-fixer': HammerIcon,
+  'downstream-builder': BarChart3Icon,
   'project-planner': ClipboardListIcon,
   'tool-generator': WrenchIcon,
 }
