@@ -1,6 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -12,7 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { RunStatusBadge, RunStatusIcon } from '@/components/workflow/run-status'
 import { clientFetchV2 } from '@/lib/api-client'
+import { RUN_STATUS_APPEARANCE, statusToneClasses } from '@/lib/status'
 
 interface ChildPage {
   total: number
@@ -26,6 +29,19 @@ interface ChildPage {
     settled?: boolean
   }[]
 }
+
+const PROGRESS_SEGMENTS = [
+  { key: 'succeeded', pulse: false },
+  { key: 'failed', pulse: false },
+  { key: 'running', pulse: true },
+] as const
+
+const BREAKDOWN_STATUSES = [
+  'succeeded',
+  'running',
+  'pending',
+  'failed',
+] as const
 
 export function BatchItems({
   runUid,
@@ -49,17 +65,100 @@ export function BatchItems({
     enabled: open,
     refetchInterval: open ? 3000 : false,
   })
+
+  const total = Math.max(0, counts?.total ?? 0)
+  const succeeded = Math.max(0, counts?.succeeded ?? 0)
+  const running = Math.max(0, counts?.running ?? 0)
+  const pending = Math.max(0, counts?.pending ?? 0)
+  const failed = Math.max(0, counts?.failed ?? 0)
+  const statusCounts = { succeeded, running, pending, failed }
+  const percent = total > 0 ? Math.round((succeeded / total) * 100) : 0
+
   return (
     <>
       {counts && (
-        <div className='text-xs'>
-          {t('stats', {
-            total: counts.total,
-            pending: counts.pending,
-            running: counts.running,
-            succeeded: counts.succeeded,
-            failed: counts.failed,
-          })}
+        <div className='space-y-2 rounded-md border bg-muted/30 p-2.5'>
+          <div className='flex items-center justify-between gap-2 text-xs'>
+            <span className='font-medium text-foreground'>{t('progress')}</span>
+            <span className='flex items-center gap-1.5 tabular-nums'>
+              <span className='font-medium text-foreground'>
+                {succeeded}/{total}
+              </span>
+              <span className='text-muted-foreground'>{percent}%</span>
+            </span>
+          </div>
+
+          <div
+            role='progressbar'
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={succeeded}
+            aria-label={t('stats', {
+              total,
+              pending,
+              running,
+              succeeded,
+              failed,
+            })}
+            className='flex h-2 w-full overflow-hidden rounded-full bg-muted'
+          >
+            {PROGRESS_SEGMENTS.map(({ key, pulse }) => {
+              const count = statusCounts[key]
+              if (count <= 0 || total <= 0) return null
+              const width = `${(count / total) * 100}%`
+              return (
+                <div
+                  key={key}
+                  style={{ width }}
+                  className={cn(
+                    'h-full transition-all duration-300',
+                    statusToneClasses[RUN_STATUS_APPEARANCE[key].tone].dot,
+                    pulse && 'animate-pulse motion-reduce:animate-none',
+                  )}
+                />
+              )
+            })}
+          </div>
+
+          <div className='grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]'>
+            {BREAKDOWN_STATUSES.map((status) => {
+              const count = statusCounts[status]
+              const isEmpty = count === 0
+              const tone = statusToneClasses[RUN_STATUS_APPEARANCE[status].tone]
+              return (
+                <div
+                  key={status}
+                  className='flex items-center justify-between gap-1.5'
+                >
+                  <span
+                    className={cn(
+                      'flex min-w-0 items-center gap-1',
+                      isEmpty
+                        ? 'text-muted-foreground/60'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    <RunStatusIcon
+                      status={status}
+                      className={cn(
+                        'size-3',
+                        isEmpty && 'animate-none text-muted-foreground/60',
+                      )}
+                    />
+                    <span className='truncate'>{t(`status.${status}`)}</span>
+                  </span>
+                  <span
+                    className={cn(
+                      'font-medium tabular-nums',
+                      isEmpty ? 'text-muted-foreground/60' : tone.text,
+                    )}
+                  >
+                    {count}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
         </div>
       )}
       <Button
@@ -77,24 +176,26 @@ export function BatchItems({
           {items.isPending && <p>{t('loading')}</p>}
           {items.error && <p role='alert'>{items.error.message}</p>}
           {items.data?.data.map((item) => {
-            const itemStatus =
+            const rawStatus =
               item.settled === false && item.status === 'failed'
                 ? 'running'
-                : item.status
+                : (item.status as
+                    | 'pending'
+                    | 'running'
+                    | 'succeeded'
+                    | 'failed')
+            const badgeStatus = item.started ? rawStatus : 'pending'
             return (
               <Link
                 key={item.key}
                 href={runLink(item.run_uid)}
-                className='flex justify-between rounded border p-2 hover:bg-accent'
+                className='flex items-center justify-between gap-2 rounded border p-2 hover:bg-accent'
               >
-                <span>{item.name}</span>
-                <span>
-                  {item.started
-                    ? t(
-                        `status.${itemStatus as 'pending' | 'running' | 'succeeded' | 'failed'}`,
-                      )
-                    : t('waiting')}
-                </span>
+                <span className='truncate'>{item.name}</span>
+                <RunStatusBadge
+                  status={badgeStatus}
+                  label={item.started ? t(`status.${rawStatus}`) : t('waiting')}
+                />
               </Link>
             )
           })}
