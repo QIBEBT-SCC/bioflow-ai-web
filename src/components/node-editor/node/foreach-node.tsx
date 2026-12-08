@@ -20,6 +20,7 @@ export const ForeachNode = memo(function ForeachNode({ id, data }: NodeProps) {
   const t = useTranslations('editor.foreach')
   const graph = data.workflow as WorkflowDefinition
   const ports = graph.interface?.inputs ?? []
+  const outputPorts = graph.interface?.outputs ?? []
   const pattern = typeof data.pattern === 'string' ? data.pattern : ''
   const readOnly = useReadOnly()
   const { updateNodeData } = useReactFlow()
@@ -34,7 +35,7 @@ export const ForeachNode = memo(function ForeachNode({ id, data }: NodeProps) {
     | undefined
   const nodeUid = runData?.uid
   const parentUid = runData?.run_uid
-  const portKey = JSON.stringify(ports)
+  const portKey = JSON.stringify([ports, outputPorts])
   // biome-ignore lint/correctness/useExhaustiveDependencies: React Flow must remeasure when ports change.
   useEffect(() => updateInternals(id), [id, portKey, updateInternals])
 
@@ -56,15 +57,29 @@ export const ForeachNode = memo(function ForeachNode({ id, data }: NodeProps) {
           description: port.description,
         })),
       ],
-      outputs: [
-        {
-          name: 'results_folder',
-          label: resultsLabel,
-          description: resultsDescription,
-        },
-      ],
+      outputs:
+        outputPorts.length > 0
+          ? outputPorts.map((port) => ({
+              name: port.id,
+              label: port.name,
+              description: port.description || resultsDescription,
+            }))
+          : [
+              {
+                name: 'results_folder',
+                label: resultsLabel,
+                description: resultsDescription,
+              },
+            ],
     }),
-    [ports, folderLabel, folderDescription, resultsLabel, resultsDescription],
+    [
+      ports,
+      outputPorts,
+      folderLabel,
+      folderDescription,
+      resultsLabel,
+      resultsDescription,
+    ],
   )
 
   const itemStatistics = runData?.item_statistics

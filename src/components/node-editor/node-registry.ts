@@ -24,7 +24,6 @@ import {
   GroupIcon,
   ImageIcon,
   PenToolIcon,
-  RepeatIcon,
   StickyNoteIcon,
   TagIcon,
   WorkflowIcon,
@@ -36,7 +35,6 @@ import {
   PythonCodeNode,
   RCodeNode,
 } from '@/components/node-editor/node/code-node'
-import { CollectionNode } from '@/components/node-editor/node/collection-node'
 import {
   BindParamNode,
   CollectMountDirNode,
@@ -78,7 +76,6 @@ export const nodeTypes: Record<string, React.ComponentType<any>> = {
   subgraph: SubgraphNode,
   foreach: ForeachNode,
   resource_frozen_path: ForeachInputNode,
-  collect_file_collection: CollectionNode,
   subgraph_interface: SubgraphInterfaceNode,
   // resource / input
   value_string: StringInputNode,
@@ -119,7 +116,6 @@ export const nodeTypes: Record<string, React.ComponentType<any>> = {
 // ─────────────────────────────────────────────
 export const nodeDefaultData: Record<string, Record<string, unknown>> = {
   tool: { tool_uid: '' },
-  collect_file_collection: { pattern: '', subfolder_prefix: 'item' },
   value_string: { value: '' },
   resource_file: { file_path: '' },
   resource_sample_mark_collection: { mark_name: '' },
@@ -264,14 +260,7 @@ export const menuData: Record<string, MenuGroup> = {
     labelKey: 'orchestration',
     Icon: WorkflowIcon,
     submenuType: 'inline',
-    items: [
-      { type: '__subgraph__', labelKey: 'subgraphs', Icon: GroupIcon },
-      {
-        type: 'collect_file_collection',
-        labelKey: 'foreach',
-        Icon: RepeatIcon,
-      },
-    ],
+    items: [{ type: '__subgraph__', labelKey: 'subgraphs', Icon: GroupIcon }],
   },
   other: {
     labelKey: 'other',

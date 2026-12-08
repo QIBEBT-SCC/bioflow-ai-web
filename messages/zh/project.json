@@ -797,7 +797,9 @@
         "viewDetails": "查看详情",
         "rerun": "重新运行",
         "run": "运行",
-        "waitingActiveTasks": "仍有节点运行中，请等待全部节点结束后再重新运行"
+        "waitingActiveTasks": "仍有节点运行中，请等待全部节点结束后再重新运行",
+        "loadFailed": "加载运行记录失败，请重试",
+        "retry": "重试"
       }
     }
   }
