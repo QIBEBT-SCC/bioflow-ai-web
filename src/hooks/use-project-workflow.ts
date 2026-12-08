@@ -23,6 +23,7 @@ import type {
 import type {
   ProjectWorkflowRunRequestV2,
   WorkflowRunStatisticsV2,
+  WorkflowRunSummaryV2,
   WorkflowRunV2,
 } from '@/types/workflow-v2'
 
@@ -48,11 +49,19 @@ export function useProjectRuns(
   offset: number = 0,
   limit: number = 100,
   refetchInterval?: number | false,
+  workflowUid?: string,
 ) {
-  return useQuery<WorkflowRunV2[]>({
-    queryKey: ['projects', projectId, 'runs', offset, limit],
+  return useQuery<WorkflowRunSummaryV2[]>({
+    queryKey: [
+      'projects',
+      projectId,
+      'runs',
+      workflowUid ?? null,
+      offset,
+      limit,
+    ],
     queryFn: async () => {
-      const page = await getProjectRuns(projectId, offset, limit)
+      const page = await getProjectRuns(projectId, offset, limit, workflowUid)
       return page.data
     },
     enabled: !!projectId,

@@ -49,7 +49,7 @@ export interface NodeRunDataV2 {
   end_time?: string | null
 }
 
-export interface WorkflowRunV2 {
+export interface WorkflowRunSummaryV2 {
   uid: string
   generation: number
   name: string
@@ -69,11 +69,14 @@ export interface WorkflowRunV2 {
   create_time: string | null
   start_time: string | null
   end_time: string | null
+  node_statistics: NodeRunStatisticsV2
+  reused_duration_seconds?: number
+}
+
+export interface WorkflowRunV2 extends WorkflowRunSummaryV2 {
   nodes: WorkflowNode[]
   edges: Edge[]
   interface?: WorkflowInterface | null
-  node_statistics: NodeRunStatisticsV2
-  reused_duration_seconds?: number
 }
 
 export interface PaginatedWorkflowRunsV2 {
@@ -81,7 +84,7 @@ export interface PaginatedWorkflowRunsV2 {
   offset: number
   limit: number
   has_more: boolean
-  data: WorkflowRunV2[]
+  data: WorkflowRunSummaryV2[]
 }
 
 export interface ProjectWorkflowRunRequestV2 {

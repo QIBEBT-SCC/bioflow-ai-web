@@ -797,7 +797,9 @@
         "viewDetails": "View Details",
         "rerun": "Rerun",
         "run": "Run",
-        "waitingActiveTasks": "Nodes are still active. Wait for all nodes to finish before rerunning."
+        "waitingActiveTasks": "Nodes are still active. Wait for all nodes to finish before rerunning.",
+        "loadFailed": "Failed to load run records. Please try again.",
+        "retry": "Retry"
       }
     }
   }

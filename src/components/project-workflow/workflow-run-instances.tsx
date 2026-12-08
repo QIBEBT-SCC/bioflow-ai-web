@@ -1,6 +1,12 @@
 'use client'
 
-import { ActivityIcon, ExternalLink, Loader2, PlayIcon } from 'lucide-react'
+import {
+  ActivityIcon,
+  AlertCircle,
+  ExternalLink,
+  Loader2,
+  PlayIcon,
+} from 'lucide-react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo } from 'react'
@@ -32,7 +38,10 @@ import {
   RUN_STATUS_APPEARANCE,
 } from '@/lib/status'
 import { ExecutionScope } from '@/types/workflow'
-import type { NodeRunStatisticsV2, WorkflowRunV2 } from '@/types/workflow-v2'
+import type {
+  NodeRunStatisticsV2,
+  WorkflowRunSummaryV2,
+} from '@/types/workflow-v2'
 
 interface WorkflowRunInstancesProps {
   projectId: string
@@ -79,30 +88,30 @@ export function WorkflowRunInstances({
   const runWorkflowMutation = useRunWorkflow()
   const isProjectLevel = executionScope === ExecutionScope.PROJECT_LEVEL
 
-  const { data: samples, isLoading: samplesLoading } = useSamples(
-    projectId,
-    0,
-    100,
-  )
+  const {
+    data: samples,
+    isLoading: samplesLoading,
+    isError: samplesError,
+    refetch: refetchSamples,
+  } = useSamples(projectId, 0, 100)
 
   // 有运行中的实例时自动轮询
-  const { data: allRuns, isLoading: runsLoading } = useProjectRuns(
-    projectId,
-    0,
-    100,
-    5000,
-  )
+  const {
+    data: allRuns,
+    isLoading: runsLoading,
+    isError: runsError,
+    refetch: refetchRuns,
+  } = useProjectRuns(projectId, 0, 100, 5000, workflowUid)
 
   const isLoading = samplesLoading || runsLoading
 
   // 按此工作流过滤运行实例，并以 sample_uid 为 key
-  const runMap = (allRuns ?? []).reduce<Map<string | null, WorkflowRunV2>>(
-    (acc, r) => {
-      if (r.workflow_uid === workflowUid) acc.set(r.sample_uid, r)
-      return acc
-    },
-    new Map(),
-  )
+  const runMap = (allRuns ?? []).reduce<
+    Map<string | null, WorkflowRunSummaryV2>
+  >((acc, r) => {
+    if (r.workflow_uid === workflowUid) acc.set(r.sample_uid, r)
+    return acc
+  }, new Map())
 
   // 项目级：筛选 sample_uid 为 null 的运行实例
   const projectRuns = isProjectLevel
@@ -135,6 +144,29 @@ export function WorkflowRunInstances({
           {['sk-0', 'sk-1', 'sk-2'].map((key) => (
             <Skeleton key={key} className='h-10 w-full' />
           ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (runsError || samplesError) {
+    return (
+      <div className='p-4'>
+        <div className='flex items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive'>
+          <div className='flex items-center gap-2'>
+            <AlertCircle className='size-4 shrink-0' />
+            <span>{t('loadFailed')}</span>
+          </div>
+          <Button
+            variant='outline'
+            size='sm'
+            onClick={() => {
+              void refetchRuns()
+              void refetchSamples()
+            }}
+          >
+            {t('retry')}
+          </Button>
         </div>
       </div>
     )
