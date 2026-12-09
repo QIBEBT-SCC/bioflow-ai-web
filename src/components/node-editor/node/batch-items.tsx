@@ -166,7 +166,7 @@ export function BatchItems({
         className='w-full'
         onClick={() => setOpen(true)}
       >
-        {t('viewItems')}
+        {t('viewDetails')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className='max-h-[80vh] overflow-y-auto'>

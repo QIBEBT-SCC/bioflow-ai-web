@@ -161,6 +161,8 @@ export const SubgraphNode = memo(function SubgraphNode({
   const runUid = runData?.run_uid
   const itemStatistics = runData?.item_statistics
   const enterLabel = t('enter')
+  const viewDetailsLabel = t('view_details')
+  const isBatchRun = Boolean(isBatch && nodeUid && runUid)
   const foreachToggleLabel = t('foreach_toggle')
   const foreachInputLabel = t('foreach_input')
   const foreachPatternLabel = t('foreach_pattern')
@@ -262,16 +264,23 @@ export const SubgraphNode = memo(function SubgraphNode({
             </code>
           </div>
         )}
-        {isBatch && nodeUid && runUid && (
+        {isBatchRun && nodeUid && runUid ? (
           <BatchItems
             nodeUid={nodeUid}
             runUid={runUid}
             counts={itemStatistics}
           />
+        ) : (
+          <Button
+            variant='outline'
+            className='w-full'
+            onClick={() => enter(id)}
+          >
+            {readOnly
+              ? viewDetailsLabel
+              : `${enterLabel} · ${graph.nodes.length}`}
+          </Button>
         )}
-        <Button variant='outline' className='w-full' onClick={() => enter(id)}>
-          {enterLabel} · {graph.nodes.length}
-        </Button>
       </div>
     ),
     [
@@ -284,12 +293,13 @@ export const SubgraphNode = memo(function SubgraphNode({
       foreachInputLabel,
       foreachPatternLabel,
       foreachPatternPlaceholder,
-      isBatch,
+      isBatchRun,
       nodeUid,
       runUid,
       itemStatistics,
       enter,
       enterLabel,
+      viewDetailsLabel,
       graph.nodes.length,
     ],
   )
