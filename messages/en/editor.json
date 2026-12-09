@@ -83,6 +83,7 @@
       "previous": "Previous",
       "next": "Next",
       "collect_mount_dirs": "Collect Mount Directories",
+      "optional_file": "Optional File",
       "downstream_summary": "Downstream Summary",
       "reference_genome": "Reference Genome",
       "ncbi_genome": "NCBI Genome",

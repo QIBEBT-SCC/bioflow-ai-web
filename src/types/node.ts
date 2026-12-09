@@ -6,6 +6,7 @@ export interface HandleDefine {
   name: string
   description: string
   shared_writable?: boolean
+  optional?: boolean
 }
 
 export interface ToolArgPublic {
