@@ -83,6 +83,7 @@
       "previous": "上一页",
       "next": "下一页",
       "collect_mount_dirs": "整合运行目录",
+      "optional_file": "可选文件",
       "downstream_summary": "下游汇总",
       "reference_genome": "参考基因组",
       "ncbi_genome": "NCBI 基因组",

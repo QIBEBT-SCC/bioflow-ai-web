@@ -696,6 +696,34 @@ const CollectMountDirNode = memo(function CollectMountDirNode() {
   )
 })
 
+const OPTIONAL_FILE_HANDLES = {
+  inputs: [
+    {
+      name: 'file',
+      description: 'Optional output from an upstream tool node',
+    },
+  ] as HandleDefine[],
+  outputs: [
+    {
+      name: 'file_path',
+      description: 'Existing file path, or omitted when absent',
+    },
+  ] as HandleDefine[],
+}
+
+const OptionalFileNode = memo(function OptionalFileNode() {
+  const nodeComponent = useMemo(() => <div />, [])
+  return (
+    <BaseNode
+      title='Optional File'
+      description='Adapt an optional tool output for Copy to Folder or Mark nodes, ignoring it if absent.'
+      handles={OPTIONAL_FILE_HANDLES}
+      color={colorSchemes.orange}
+      nodeComponent={nodeComponent}
+    />
+  )
+})
+
 export {
   Copy2FolderNode,
   CompressNode,
@@ -708,4 +736,5 @@ export {
   JoinPathNode,
   BindParamNode,
   CollectMountDirNode,
+  OptionalFileNode,
 }
