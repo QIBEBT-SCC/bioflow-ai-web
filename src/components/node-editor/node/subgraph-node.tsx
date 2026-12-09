@@ -122,22 +122,17 @@ export const SubgraphNode = memo(function SubgraphNode({
     [iface, itemPortId, isBatch],
   )
 
-  const batchItemLabel = t('batch_item')
-  const batchSharedLabel = t('batch_shared')
-  const batchOutputLabel = t('batch_output')
   const batchOutputDescription = t('batch_output_description')
   const handles = useMemo(
     () => ({
       inputs: iface.inputs.map((port) => ({
         name: port.id,
-        label: isBatch
-          ? `${port.name} · ${port.id === itemPortId ? batchItemLabel : batchSharedLabel}`
-          : port.name,
+        label: port.name,
         description: port.description,
       })),
       outputs: iface.outputs.map((port) => ({
         name: port.id,
-        label: isBatch ? `${port.name} · ${batchOutputLabel}` : port.name,
+        label: port.name,
         description: isBatch
           ? port.description
             ? `${port.description} (${batchOutputDescription})`
@@ -145,16 +140,7 @@ export const SubgraphNode = memo(function SubgraphNode({
           : port.description,
       })),
     }),
-    [
-      iface.inputs,
-      iface.outputs,
-      isBatch,
-      itemPortId,
-      batchItemLabel,
-      batchSharedLabel,
-      batchOutputLabel,
-      batchOutputDescription,
-    ],
+    [iface.inputs, iface.outputs, isBatch, batchOutputDescription],
   )
 
   const nodeUid = runData?.uid
