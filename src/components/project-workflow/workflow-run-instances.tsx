@@ -1,6 +1,12 @@
 'use client'
 
-import { ActivityIcon, ExternalLink, Loader2, PlayIcon } from 'lucide-react'
+import {
+  ActivityIcon,
+  AlertCircle,
+  ExternalLink,
+  Loader2,
+  PlayIcon,
+} from 'lucide-react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo } from 'react'
@@ -22,6 +28,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { RunDurationDisplay } from '@/components/workflow/run-duration'
 import { RunStatusBadge } from '@/components/workflow/run-status'
 import { useProjectRuns, useRunWorkflow } from '@/hooks/use-project-workflow'
 import { useSamples } from '@/hooks/use-sample'
@@ -31,7 +38,10 @@ import {
   RUN_STATUS_APPEARANCE,
 } from '@/lib/status'
 import { ExecutionScope } from '@/types/workflow'
-import type { NodeRunStatisticsV2, WorkflowRunV2 } from '@/types/workflow-v2'
+import type {
+  NodeRunStatisticsV2,
+  WorkflowRunSummaryV2,
+} from '@/types/workflow-v2'
 
 interface WorkflowRunInstancesProps {
   projectId: string
@@ -49,18 +59,6 @@ function formatDateTime(
   } catch {
     return '-'
   }
-}
-
-function calculateDuration(startTime?: string | null, endTime?: string | null) {
-  if (!startTime) return '-'
-  const start = new Date(startTime).getTime()
-  const end = endTime ? new Date(endTime).getTime() : Date.now()
-  const duration = Math.floor((end - start) / 1000)
-  if (duration < 60) return `${duration}s`
-  if (duration < 3600) return `${Math.floor(duration / 60)}m`
-  const hours = Math.floor(duration / 3600)
-  const mins = Math.floor((duration % 3600) / 60)
-  return `${hours}h ${mins}m`
 }
 
 function calculateProgress(taskStats?: NodeRunStatisticsV2) {
@@ -90,30 +88,30 @@ export function WorkflowRunInstances({
   const runWorkflowMutation = useRunWorkflow()
   const isProjectLevel = executionScope === ExecutionScope.PROJECT_LEVEL
 
-  const { data: samples, isLoading: samplesLoading } = useSamples(
-    projectId,
-    0,
-    100,
-  )
+  const {
+    data: samples,
+    isLoading: samplesLoading,
+    isError: samplesError,
+    refetch: refetchSamples,
+  } = useSamples(projectId, 0, 100)
 
   // 有运行中的实例时自动轮询
-  const { data: allRuns, isLoading: runsLoading } = useProjectRuns(
-    projectId,
-    0,
-    100,
-    5000,
-  )
+  const {
+    data: allRuns,
+    isLoading: runsLoading,
+    isError: runsError,
+    refetch: refetchRuns,
+  } = useProjectRuns(projectId, 0, 100, 5000, workflowUid)
 
   const isLoading = samplesLoading || runsLoading
 
   // 按此工作流过滤运行实例，并以 sample_uid 为 key
-  const runMap = (allRuns ?? []).reduce<Map<string | null, WorkflowRunV2>>(
-    (acc, r) => {
-      if (r.workflow_uid === workflowUid) acc.set(r.sample_uid, r)
-      return acc
-    },
-    new Map(),
-  )
+  const runMap = (allRuns ?? []).reduce<
+    Map<string | null, WorkflowRunSummaryV2>
+  >((acc, r) => {
+    if (r.workflow_uid === workflowUid) acc.set(r.sample_uid, r)
+    return acc
+  }, new Map())
 
   // 项目级：筛选 sample_uid 为 null 的运行实例
   const projectRuns = isProjectLevel
@@ -146,6 +144,29 @@ export function WorkflowRunInstances({
           {['sk-0', 'sk-1', 'sk-2'].map((key) => (
             <Skeleton key={key} className='h-10 w-full' />
           ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (runsError || samplesError) {
+    return (
+      <div className='p-4'>
+        <div className='flex items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive'>
+          <div className='flex items-center gap-2'>
+            <AlertCircle className='size-4 shrink-0' />
+            <span>{t('loadFailed')}</span>
+          </div>
+          <Button
+            variant='outline'
+            size='sm'
+            onClick={() => {
+              void refetchRuns()
+              void refetchSamples()
+            }}
+          >
+            {t('retry')}
+          </Button>
         </div>
       </div>
     )
@@ -184,7 +205,7 @@ export function WorkflowRunInstances({
                 <TableHead className='w-[140px] px-4'>
                   {t('startTime')}
                 </TableHead>
-                <TableHead className='w-[100px] px-4'>
+                <TableHead className='w-[150px] px-4'>
                   {t('duration')}
                 </TableHead>
                 <TableHead className='w-[100px] text-right'>
@@ -243,7 +264,7 @@ export function WorkflowRunInstances({
                     </TableCell>
 
                     <TableCell className='px-4 text-sm text-muted-foreground'>
-                      {calculateDuration(run.start_time, run.end_time)}
+                      <RunDurationDisplay run={run} />
                     </TableCell>
 
                     <TableCell className='text-right'>
@@ -325,7 +346,7 @@ export function WorkflowRunInstances({
               <TableHead className='w-[160px]'>{t('status')}</TableHead>
               <TableHead className='w-[220px] pr-8'>{t('progress')}</TableHead>
               <TableHead className='w-[140px] px-4'>{t('startTime')}</TableHead>
-              <TableHead className='w-[100px] px-4'>{t('duration')}</TableHead>
+              <TableHead className='w-[150px] px-4'>{t('duration')}</TableHead>
               <TableHead className='w-[100px] text-right'>
                 {t('actions')}
               </TableHead>
@@ -399,9 +420,7 @@ export function WorkflowRunInstances({
                   </TableCell>
 
                   <TableCell className='px-4 text-sm text-muted-foreground'>
-                    {run
-                      ? calculateDuration(run.start_time, run.end_time)
-                      : '-'}
+                    {run ? <RunDurationDisplay run={run} /> : '-'}
                   </TableCell>
 
                   <TableCell className='text-right'>

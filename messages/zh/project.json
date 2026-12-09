@@ -135,6 +135,7 @@
         "samples": "样本",
         "fileMappings": "全局文件",
         "workflows": "工作流",
+        "downstream": "下游分析",
         "agentArtifacts": "智能体文档"
       },
       "card": {
@@ -258,7 +259,11 @@
         "expandPanel": "展开面板",
         "refreshFiles": "刷新文件树",
         "blockedTasks": "已阻断",
-        "readyQueued": "就绪 / 队列"
+        "readyQueued": "就绪 / 队列",
+        "reusedTasks": "复用任务",
+        "duration": "运行时长",
+        "currentDuration": "本次耗时",
+        "cumulativeDuration": "累计耗时"
       },
       "view": {
         "list": "列表视图",
@@ -442,6 +447,7 @@
         "noMatches": "没有数据满足当前筛选条件。",
         "commaDelimiter": "逗号分隔",
         "tabDelimiter": "制表符分隔",
+        "parquetFormat": "Parquet 列式缓存",
         "filterColumn": "筛选列",
         "filterValue": "筛选值",
         "apply": "应用",
@@ -791,7 +797,9 @@
         "viewDetails": "查看详情",
         "rerun": "重新运行",
         "run": "运行",
-        "waitingActiveTasks": "仍有节点运行中，请等待全部节点结束后再重新运行"
+        "waitingActiveTasks": "仍有节点运行中，请等待全部节点结束后再重新运行",
+        "loadFailed": "加载运行记录失败，请重试",
+        "retry": "重试"
       }
     }
   }

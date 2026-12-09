@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  BarChart3,
   FileCode,
   FilesIcon,
   FlaskConical,
@@ -11,6 +12,7 @@ import { useTranslations } from 'next-intl'
 import { ProjectAgentArtifacts } from '@/components/agent-artifact/project-agent-artifacts'
 import { ChatSidebar } from '@/components/chat/chat-sidebar'
 import { ChatSidebarToggle } from '@/components/chat/chat-sidebar-toggle'
+import { DownstreamWorkflowList } from '@/components/downstream-editor/downstream-workflow-list'
 import { PageTopbar } from '@/components/layout/page-shell'
 import { ProjectDetailCard } from '@/components/project/project-detail-card'
 import { ProjectFileMappings } from '@/components/project/project-file-mappings'
@@ -62,7 +64,7 @@ export default function ProjectDetailPageClient({
     <SidebarInset className='flex h-screen flex-row overflow-hidden'>
       <div className='flex min-h-0 min-w-0 flex-1 flex-col'>
         <PageTopbar breadcrumbs={breadcrumbs} actions={<ChatSidebarToggle />} />
-        <div className='mx-auto min-h-0 w-full max-w-7xl flex-1 space-y-6 overflow-y-auto px-4 py-6 sm:px-6 lg:flex lg:flex-col lg:gap-6 lg:space-y-0 lg:overflow-hidden lg:py-8'>
+        <div className='mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-6 sm:px-6 lg:overflow-hidden lg:py-8'>
           {/* 返回和项目标题 */}
           <div className='shrink-0'>
             <ProjectDetailCard />
@@ -82,6 +84,10 @@ export default function ProjectDetailPageClient({
               <TabsTrigger value='workflows'>
                 <FlaskConical className='size-4' />
                 {t('tabs.workflows')}
+              </TabsTrigger>
+              <TabsTrigger value='downstream'>
+                <BarChart3 className='size-4' />
+                {t('tabs.downstream')}
               </TabsTrigger>
               <TabsTrigger value='agent-files'>
                 <FilesIcon className='size-4' />
@@ -111,6 +117,14 @@ export default function ProjectDetailPageClient({
               className='mt-4 lg:min-h-0 lg:overflow-y-auto lg:pr-2 lg:overscroll-contain lg:[scrollbar-gutter:stable]'
             >
               <ProjectWorkflowList projectId={projectId} />
+            </TabsContent>
+
+            {/* 下游分析标签页内容 */}
+            <TabsContent
+              value='downstream'
+              className='mt-4 lg:min-h-0 lg:overflow-y-auto lg:pr-2 lg:overscroll-contain lg:[scrollbar-gutter:stable]'
+            >
+              <DownstreamWorkflowList projectId={projectId} />
             </TabsContent>
 
             <TabsContent

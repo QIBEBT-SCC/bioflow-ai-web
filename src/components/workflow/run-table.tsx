@@ -28,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { RunDurationDisplay } from '@/components/workflow/run-duration'
 import { RunStatusBadge } from '@/components/workflow/run-status'
 import { RunTaskList } from '@/components/workflow/run-task-list'
 import { useWorkflowMonitorRuns } from '@/hooks/use-workflow-monitor'
@@ -43,7 +44,6 @@ export function RunTables({
   refetchInterval?: number | false
 }) {
   const t = useTranslations('workflowMonitor')
-  const taskT = useTranslations('task')
   const locale = useLocale()
   const [page, setPage] = useState(0)
   const [statusFilter, setStatusFilter] = useState<WorkflowRunStatusV2 | 'all'>(
@@ -128,7 +128,7 @@ export function RunTables({
               <TableHead className='hidden w-32 lg:table-cell'>
                 {t('table.startedAt')}
               </TableHead>
-              <TableHead className='w-28'>{t('table.duration')}</TableHead>
+              <TableHead className='w-36'>{t('table.duration')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -259,8 +259,8 @@ export function RunTables({
                           ? dateFormatter.format(new Date(run.start_time))
                           : '-'}
                       </TableCell>
-                      <TableCell className='text-sm tabular-nums text-muted-foreground'>
-                        {formatDuration(run.start_time, run.end_time, taskT)}
+                      <TableCell className='whitespace-normal text-sm tabular-nums text-muted-foreground'>
+                        <RunDurationDisplay run={run} />
                       </TableCell>
                     </TableRow>
                     {expanded ? (
@@ -323,27 +323,4 @@ export function RunTables({
       ) : null}
     </div>
   )
-}
-
-function formatDuration(
-  startTime: string | null,
-  endTime: string | null,
-  t: ReturnType<typeof useTranslations>,
-) {
-  if (!startTime) return '-'
-  const start = new Date(startTime).getTime()
-  const end = endTime ? new Date(endTime).getTime() : Date.now()
-  const seconds = Math.max(0, Math.floor((end - start) / 1000))
-
-  if (seconds < 60) return t('duration.seconds', { seconds })
-  if (seconds < 3600) {
-    return t('duration.minutesSeconds', {
-      minutes: Math.floor(seconds / 60),
-      seconds: seconds % 60,
-    })
-  }
-  return t('duration.hoursMinutes', {
-    hours: Math.floor(seconds / 3600),
-    minutes: Math.floor((seconds % 3600) / 60),
-  })
 }

@@ -34,6 +34,10 @@
       "workflow-builder": {
         "description": "根据项目规划助手确认的样本信息和分析计划构建工作流",
         "label": "工作流构建助手"
+      },
+      "downstream-builder": {
+        "description": "基于上游结果在 Python/Polars 工作空间构建并验证下游统计分析与图表",
+        "label": "下游分析助手"
       }
     },
     "auto_empty_description": "直接描述你的分析或处理需求，或输入 / 指定助手。",
@@ -45,7 +49,8 @@
     "default_requests": {
       "workflow-assistant": "请诊断本次工作流运行，分析错误、日志和相关输出，并给出修复建议。",
       "workflow-fixer": "请检查本次运行关联的当前工作流，修复能够确认的问题；如果信息不足，请说明需要补充哪些错误细节。",
-      "workflow-builder": "请根据已确认的样本信息和分析计划构建工作流。"
+      "workflow-builder": "请根据已确认的样本信息和分析计划构建工作流。",
+      "downstream-builder": "请基于已产出的上游结果构建并验证下游统计分析与可视化工作流。"
     },
     "run_context_required": "工作流助手和修复助手只能从具体运行详情页发起，请重新打开该运行后再试。",
     "delete": "删除",
@@ -73,7 +78,10 @@
       "tool_fallback": "新工具节点",
       "workflow_created": "已创建并导入工作流",
       "subgraph_created": "已创建子图",
-      "workflow_fallback": "新工作流"
+      "workflow_fallback": "新工作流",
+      "downstream_created": "下游分析工作流",
+      "open_downstream": "打开下游画布",
+      "downstream_fallback": "下游分析工作流"
     },
     "progress": {
       "answer": "回答",

@@ -157,6 +157,16 @@ function invalidateResource(
         queryKey: ['database', Number(event.payload.id)],
       })
       break
+    case 'downstream_workflow':
+      queryClient.invalidateQueries({
+        queryKey: ['downstream', projectId],
+      })
+      if (event.payload.uid) {
+        queryClient.invalidateQueries({
+          queryKey: ['downstream', projectId, String(event.payload.uid)],
+        })
+      }
+      break
     default:
       break
   }
@@ -462,6 +472,7 @@ export function useCreateAgentRun() {
       images,
       pdfs,
       node,
+      downstreamWorkflowUid,
     }: {
       sessionId: string
       agentName: AgentName
@@ -471,6 +482,7 @@ export function useCreateAgentRun() {
       images?: AgentImagePart[]
       pdfs?: AgentPDFPart[]
       node?: AgentWorkflowNodeReference
+      downstreamWorkflowUid?: string
     }) =>
       createAgentRun(
         sessionId,
@@ -481,6 +493,7 @@ export function useCreateAgentRun() {
         images,
         pdfs,
         node,
+        downstreamWorkflowUid,
       ),
     onSuccess: (run) => syncRunStarted(queryClient, run),
   })

@@ -97,6 +97,7 @@ export async function getProjectRuns(
   projectId: string,
   offset: number = 0,
   limit: number = 20,
+  workflowUid?: string,
 ): Promise<PaginatedWorkflowRunsV2> {
   return await clientFetchV2<PaginatedWorkflowRunsV2>(
     `/projects/${projectId}/runs`,
@@ -104,6 +105,7 @@ export async function getProjectRuns(
       params: {
         offset: String(offset),
         limit: String(limit),
+        ...(workflowUid ? { workflow_uid: workflowUid } : {}),
       },
     },
   )

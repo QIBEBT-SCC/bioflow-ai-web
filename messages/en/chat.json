@@ -34,6 +34,10 @@
       "workflow-builder": {
         "description": "Build project workflows from the samples and analysis plan approved with the Project Planner",
         "label": "Workflow Builder"
+      },
+      "downstream-builder": {
+        "description": "Build and verify Python/Polars downstream statistical analysis and figures from upstream outputs",
+        "label": "Downstream Builder"
       }
     },
     "auto_empty_description": "Describe what you want to do, or type / to choose a specific assistant.",
@@ -45,7 +49,8 @@
     "default_requests": {
       "workflow-assistant": "Diagnose this workflow run by examining its errors, logs, and relevant outputs, then recommend a repair.",
       "workflow-fixer": "Inspect the current workflow linked to this run and repair issues you can confirm. If there is not enough information, explain which error details are needed.",
-      "workflow-builder": "Build the workflow(s) from the approved sample information and analysis plan."
+      "workflow-builder": "Build the workflow(s) from the approved sample information and analysis plan.",
+      "downstream-builder": "Build, run, and verify the downstream statistical analysis and visualization workflow from materialized upstream outputs."
     },
     "run_context_required": "The workflow assistant and repair assistant must be started from a specific run detail page. Reopen the run and try again.",
     "delete": "Delete",
@@ -73,7 +78,10 @@
       "tool_fallback": "New tool node",
       "workflow_created": "Workflow created and imported",
       "subgraph_created": "Subgraph created",
-      "workflow_fallback": "New workflow"
+      "workflow_fallback": "New workflow",
+      "downstream_created": "Downstream workflow",
+      "open_downstream": "Open downstream canvas",
+      "downstream_fallback": "Downstream analysis workflow"
     },
     "progress": {
       "answer": "Answer",

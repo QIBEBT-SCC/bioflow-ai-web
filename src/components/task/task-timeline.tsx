@@ -34,16 +34,19 @@ const RANGE_OPTIONS = [
   { minutes: 10, labelKey: 'last10Minutes' },
 ] as const
 
+type TimelineNodeStatus = Exclude<NodeRunStatusV2, NodeRunStatusV2.BLOCKED>
+
 // Filter order for the status chips.
-const STATUS_OPTIONS = [
-  NodeRunStatusV2.RUNNING,
-  NodeRunStatusV2.QUEUED,
-  NodeRunStatusV2.READY,
-  NodeRunStatusV2.PENDING,
-  NodeRunStatusV2.SUCCEEDED,
-  NodeRunStatusV2.FAILED,
-  NodeRunStatusV2.BLOCKED,
-].map((value) => ({ value, ...RUN_STATUS_APPEARANCE[value] }))
+const STATUS_OPTIONS = (
+  [
+    NodeRunStatusV2.RUNNING,
+    NodeRunStatusV2.QUEUED,
+    NodeRunStatusV2.READY,
+    NodeRunStatusV2.PENDING,
+    NodeRunStatusV2.SUCCEEDED,
+    NodeRunStatusV2.FAILED,
+  ] satisfies TimelineNodeStatus[]
+).map((value) => ({ value, ...RUN_STATUS_APPEARANCE[value] }))
 
 const ACTIVE_NODE_RUN_STATUSES = new Set<NodeRunStatusV2>([
   NodeRunStatusV2.PENDING,
@@ -53,7 +56,7 @@ const ACTIVE_NODE_RUN_STATUSES = new Set<NodeRunStatusV2>([
 ])
 
 type RangeMinutes = (typeof RANGE_OPTIONS)[number]['minutes']
-type StatusFilter = NodeRunStatusV2 | 'all'
+type StatusFilter = TimelineNodeStatus | 'all'
 
 interface TimelineItem {
   task: NodeRunRecordV2
@@ -98,6 +101,7 @@ export function TaskTimeline({
   // The API takes whole hours; short ranges are trimmed client-side below.
   const {
     data: tasks = [],
+    dataUpdatedAt,
     isFetching,
     isLoading,
   } = useRecentTasks(Math.ceil(rangeMinutes / 60), refetchInterval)
@@ -111,8 +115,15 @@ export function TaskTimeline({
     return () => window.clearInterval(timer)
   }, [rangeMinutes])
 
+  const handleRangeChange = (minutes: RangeMinutes) => {
+    setNow(Date.now())
+    setRangeMinutes(minutes)
+  }
+
+  const effectiveNow = Math.max(now, dataUpdatedAt)
+
   const timeline = useMemo(() => {
-    const rangeEnd = now
+    const rangeEnd = effectiveNow
     const rangeStart = rangeEnd - rangeMinutes * 60 * 1000
     const duration = rangeEnd - rangeStart
     const ticks = Array.from({ length: 6 }, (_, index) => {
@@ -125,7 +136,7 @@ export function TaskTimeline({
 
     const items = tasks
       .map((task): TimelineItem | null => {
-        const interval = getTaskInterval(task, now)
+        const interval = getTaskInterval(task, effectiveNow)
         if (!interval) return null
         if (interval.endTime < rangeStart || interval.startTime > rangeEnd) {
           return null
@@ -146,10 +157,10 @@ export function TaskTimeline({
       .sort((a, b) => b.startTime - a.startTime)
 
     return { items, ticks }
-  }, [now, rangeMinutes, tasks])
+  }, [effectiveNow, rangeMinutes, tasks])
 
   const counts = useMemo(() => {
-    const result = {
+    const result: Record<TimelineNodeStatus | 'all', number> = {
       all: timeline.items.length,
       [NodeRunStatusV2.PENDING]: 0,
       [NodeRunStatusV2.READY]: 0,
@@ -157,10 +168,13 @@ export function TaskTimeline({
       [NodeRunStatusV2.RUNNING]: 0,
       [NodeRunStatusV2.SUCCEEDED]: 0,
       [NodeRunStatusV2.FAILED]: 0,
-      [NodeRunStatusV2.BLOCKED]: 0,
     }
 
-    for (const item of timeline.items) result[item.task.status]++
+    for (const item of timeline.items) {
+      if (item.task.status !== NodeRunStatusV2.BLOCKED) {
+        result[item.task.status]++
+      }
+    }
     return result
   }, [timeline.items])
 
@@ -177,7 +191,7 @@ export function TaskTimeline({
       <TimelineHeader
         rangeMinutes={rangeMinutes}
         isRefreshing={isFetching && !isLoading}
-        onRangeChange={setRangeMinutes}
+        onRangeChange={handleRangeChange}
       />
       <TimelineStatusFilters
         counts={counts}
@@ -261,7 +275,7 @@ function TimelineHeader({
 }
 
 interface TimelineStatusFiltersProps {
-  counts: Record<NodeRunStatusV2 | 'all', number>
+  counts: Record<TimelineNodeStatus | 'all', number>
   statusFilter: StatusFilter
   visibleCount: number
   onStatusChange: (status: StatusFilter) => void

@@ -16,6 +16,7 @@ import {
   DatabaseIcon,
   DnaIcon,
   FileArchiveIcon,
+  FileCheck2Icon,
   FileInputIcon,
   FilePenIcon,
   FileTextIcon,
@@ -24,7 +25,6 @@ import {
   GroupIcon,
   ImageIcon,
   PenToolIcon,
-  RepeatIcon,
   StickyNoteIcon,
   TagIcon,
   WorkflowIcon,
@@ -36,7 +36,6 @@ import {
   PythonCodeNode,
   RCodeNode,
 } from '@/components/node-editor/node/code-node'
-import { CollectionNode } from '@/components/node-editor/node/collection-node'
 import {
   BindParamNode,
   CollectMountDirNode,
@@ -44,6 +43,7 @@ import {
   Copy2FolderNode,
   DecompressNode,
   JoinPathNode,
+  OptionalFileNode,
   ProjectMarkNode,
   ReadFileContentNode,
   RenameFileNode,
@@ -78,7 +78,6 @@ export const nodeTypes: Record<string, React.ComponentType<any>> = {
   subgraph: SubgraphNode,
   foreach: ForeachNode,
   resource_frozen_path: ForeachInputNode,
-  collect_file_collection: CollectionNode,
   subgraph_interface: SubgraphInterfaceNode,
   // resource / input
   value_string: StringInputNode,
@@ -102,6 +101,7 @@ export const nodeTypes: Record<string, React.ComponentType<any>> = {
   join_path: JoinPathNode,
   bind_param: BindParamNode,
   collect_mount_dirs: CollectMountDirNode,
+  optional_file: OptionalFileNode,
   // code
   code_R: RCodeNode,
   code_python: PythonCodeNode,
@@ -119,10 +119,9 @@ export const nodeTypes: Record<string, React.ComponentType<any>> = {
 // ─────────────────────────────────────────────
 export const nodeDefaultData: Record<string, Record<string, unknown>> = {
   tool: { tool_uid: '' },
-  collect_file_collection: { pattern: '', subfolder_prefix: 'item' },
   value_string: { value: '' },
   resource_file: { file_path: '' },
-  resource_sample_mark_collection: { mark_names: [] },
+  resource_sample_mark_collection: { mark_name: '' },
   resource_text_file: { file_name: '', content: '' },
   resource_sequence: { r1: '', r2: '' },
   resource_db: { db_id: '', db_name: '' },
@@ -140,6 +139,7 @@ export const nodeDefaultData: Record<string, Record<string, unknown>> = {
   join_path: { relative_path: '' },
   bind_param: { parameter: '' },
   collect_mount_dirs: {},
+  optional_file: {},
   code_R: { code: '' },
   code_python: { code: '', dependencies: [] },
   code_bash: { code: '' },
@@ -258,20 +258,18 @@ export const menuData: Record<string, MenuGroup> = {
         labelKey: 'collect_mount_dirs',
         Icon: GroupIcon,
       },
+      {
+        type: 'optional_file',
+        labelKey: 'optional_file',
+        Icon: FileCheck2Icon,
+      },
     ],
   },
   orchestration: {
     labelKey: 'orchestration',
     Icon: WorkflowIcon,
     submenuType: 'inline',
-    items: [
-      { type: '__subgraph__', labelKey: 'subgraphs', Icon: GroupIcon },
-      {
-        type: 'collect_file_collection',
-        labelKey: 'foreach',
-        Icon: RepeatIcon,
-      },
-    ],
+    items: [{ type: '__subgraph__', labelKey: 'subgraphs', Icon: GroupIcon }],
   },
   other: {
     labelKey: 'other',

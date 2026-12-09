@@ -1,15 +1,34 @@
 'use client'
 
-import { type NodeProps, useStore, useUpdateNodeInternals } from '@xyflow/react'
+import {
+  type NodeProps,
+  useReactFlow,
+  useUpdateNodeInternals,
+} from '@xyflow/react'
 import { useTranslations } from 'next-intl'
-import { memo, useCallback, useEffect, useMemo } from 'react'
+import { memo, useEffect, useMemo } from 'react'
 import { BaseNode } from '@/components/node-editor/node/base-node'
 import { BatchItems } from '@/components/node-editor/node/batch-items'
 import { colorSchemes } from '@/components/node-editor/node/color'
+import { useReadOnly } from '@/components/node-editor/read-only-context'
 import { useSubgraphNavigation } from '@/components/node-editor/subgraph-context'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { emptyInterface } from '@/lib/subgraph'
-import type { WorkflowDefinition, WorkflowInterface } from '@/types/workflow'
+import type {
+  SubgraphForeachConfig,
+  WorkflowDefinition,
+  WorkflowInterface,
+} from '@/types/workflow'
 
 function SubgraphInterfaceDetails({
   value,
@@ -26,41 +45,32 @@ function SubgraphInterfaceDetails({
       {(['inputs', 'outputs'] as const).map((kind) => (
         <section key={kind} className='space-y-3'>
           <h3 className='font-semibold text-sm'>{t(kind)}</h3>
-          {(kind === 'outputs' && batch
-            ? [
-                {
-                  id: 'results_folder',
-                  name: t('batch_results'),
-                  description: t('batch_results_description'),
-                },
-              ]
-            : value[kind]
-          ).length > 0 ? (
+          {value[kind].length > 0 ? (
             <div className='space-y-2'>
-              {(kind === 'outputs' && batch
-                ? [
-                    {
-                      id: 'results_folder',
-                      name: t('batch_results'),
-                      description: t('batch_results_description'),
-                    },
-                  ]
-                : value[kind]
-              ).map((port) => (
-                <div key={port.id} className='rounded-lg border p-3'>
-                  <div className='font-medium text-sm'>
-                    {port.name}
-                    {kind === 'inputs' &&
-                      batch &&
-                      ` · ${t(port.id === itemPortId ? 'batch_item' : 'batch_shared')}`}
+              {value[kind].map((port) => {
+                const portDescription =
+                  kind === 'outputs' && batch
+                    ? port.description
+                      ? `${port.description} (${t('batch_output_description')})`
+                      : t('batch_output_description')
+                    : port.description
+                return (
+                  <div key={port.id} className='rounded-lg border p-3'>
+                    <div className='font-medium text-sm'>
+                      {port.name}
+                      {kind === 'inputs' &&
+                        batch &&
+                        ` · ${t(port.id === itemPortId ? 'batch_item' : 'batch_shared')}`}
+                      {kind === 'outputs' && batch && ` · ${t('batch_output')}`}
+                    </div>
+                    {portDescription && (
+                      <p className='mt-1 text-xs leading-relaxed text-muted-foreground'>
+                        {portDescription}
+                      </p>
+                    )}
                   </div>
-                  {port.description && (
-                    <p className='mt-1 text-xs leading-relaxed text-muted-foreground'>
-                      {port.description}
-                    </p>
-                  )}
-                </div>
-              ))}
+                )
+              })}
             </div>
           ) : (
             <p className='rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground'>
@@ -81,21 +91,10 @@ export const SubgraphNode = memo(function SubgraphNode({
   const graph = data.workflow as WorkflowDefinition
   const iface = graph.interface ?? emptyInterface()
   const enter = useSubgraphNavigation()
+  const readOnly = useReadOnly()
+  const { updateNodeData } = useReactFlow()
   const updateInternals = useUpdateNodeInternals()
-  const batchTargetHandle = useStore(
-    useCallback(
-      (s) => {
-        const batchEdge = s.edges.find(
-          (edge) =>
-            edge.target === id &&
-            edge.sourceHandle === `${edge.source}-out-collection` &&
-            s.nodeLookup.get(edge.source)?.type === 'collect_file_collection',
-        )
-        return batchEdge?.targetHandle ?? null
-      },
-      [id],
-    ),
-  )
+  const foreachConfig = data.foreach as SubgraphForeachConfig | undefined
   const runData = data.run_data as
     | {
         uid?: string
@@ -103,11 +102,9 @@ export const SubgraphNode = memo(function SubgraphNode({
         item_statistics?: Record<string, number>
       }
     | undefined
-  const isBatch = batchTargetHandle !== null || !!runData?.uid
-  const itemPortId = batchTargetHandle?.startsWith(`${id}-in-`)
-    ? batchTargetHandle.slice(`${id}-in-`.length)
-    : undefined
-  const portKey = JSON.stringify([iface, isBatch])
+  const isBatch = Boolean(foreachConfig) || !!runData?.uid
+  const itemPortId = foreachConfig?.input_port_id
+  const portKey = JSON.stringify([iface, isBatch, itemPortId])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: React Flow must remeasure when the port schema changes.
   useEffect(() => {
@@ -125,72 +122,170 @@ export const SubgraphNode = memo(function SubgraphNode({
     [iface, itemPortId, isBatch],
   )
 
-  const batchItemLabel = t('batch_item')
-  const batchSharedLabel = t('batch_shared')
-  const batchResultsLabel = t('batch_results')
-  const batchResultsDescription = t('batch_results_description')
+  const batchOutputDescription = t('batch_output_description')
   const handles = useMemo(
     () => ({
       inputs: iface.inputs.map((port) => ({
         name: port.id,
-        label: isBatch
-          ? `${port.name} · ${port.id === itemPortId ? batchItemLabel : batchSharedLabel}`
-          : port.name,
+        label: port.name,
         description: port.description,
       })),
-      outputs: isBatch
-        ? [
-            {
-              name: 'results_folder',
-              label: batchResultsLabel,
-              description: batchResultsDescription,
-            },
-          ]
-        : iface.outputs.map((port) => ({
-            name: port.id,
-            label: port.name,
-            description: port.description,
-          })),
+      outputs: iface.outputs.map((port) => ({
+        name: port.id,
+        label: port.name,
+        description: isBatch
+          ? port.description
+            ? `${port.description} (${batchOutputDescription})`
+            : batchOutputDescription
+          : port.description,
+      })),
     }),
-    [
-      iface.inputs,
-      iface.outputs,
-      isBatch,
-      itemPortId,
-      batchItemLabel,
-      batchSharedLabel,
-      batchResultsLabel,
-      batchResultsDescription,
-    ],
+    [iface.inputs, iface.outputs, isBatch, batchOutputDescription],
   )
 
   const nodeUid = runData?.uid
   const runUid = runData?.run_uid
   const itemStatistics = runData?.item_statistics
   const enterLabel = t('enter')
+  const viewDetailsLabel = t('view_details')
+  const isBatchRun = Boolean(isBatch && nodeUid && runUid)
+  const foreachToggleLabel = t('foreach_toggle')
+  const foreachInputLabel = t('foreach_input')
+  const foreachPatternLabel = t('foreach_pattern')
+  const foreachPatternPlaceholder = t('foreach_pattern_placeholder')
   const nodeComponent = useMemo(
     () => (
       <div className='nodrag nowheel space-y-2 px-3'>
-        {isBatch && nodeUid && runUid && (
+        {!readOnly && iface.inputs.length > 0 && (
+          <div className='space-y-2 rounded-md border bg-muted/30 p-2'>
+            <div className='flex items-center justify-between gap-2'>
+              <Label
+                htmlFor={`${id}-foreach-toggle`}
+                className='text-xs font-medium'
+              >
+                {foreachToggleLabel}
+              </Label>
+              <Switch
+                id={`${id}-foreach-toggle`}
+                size='sm'
+                checked={Boolean(foreachConfig)}
+                onCheckedChange={(checked) =>
+                  updateNodeData(id, {
+                    foreach: checked
+                      ? { input_port_id: iface.inputs[0].id, pattern: '' }
+                      : undefined,
+                  })
+                }
+              />
+            </div>
+            {foreachConfig && (
+              <div className='space-y-2'>
+                {iface.inputs.length > 1 && (
+                  <div className='space-y-1'>
+                    <Label
+                      htmlFor={`${id}-foreach-port`}
+                      className='text-xs text-muted-foreground'
+                    >
+                      {foreachInputLabel}
+                    </Label>
+                    <Select
+                      value={foreachConfig.input_port_id}
+                      onValueChange={(value) =>
+                        updateNodeData(id, {
+                          foreach: { ...foreachConfig, input_port_id: value },
+                        })
+                      }
+                    >
+                      <SelectTrigger
+                        id={`${id}-foreach-port`}
+                        className='h-8 w-full text-xs'
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {iface.inputs.map((port) => (
+                          <SelectItem
+                            key={port.id}
+                            value={port.id}
+                            className='text-xs'
+                          >
+                            {port.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+                <div className='space-y-1'>
+                  <Label
+                    htmlFor={`${id}-foreach-pattern`}
+                    className='text-xs text-muted-foreground'
+                  >
+                    {foreachPatternLabel}
+                  </Label>
+                  <Input
+                    id={`${id}-foreach-pattern`}
+                    className='h-8 text-xs'
+                    value={foreachConfig.pattern}
+                    placeholder={foreachPatternPlaceholder}
+                    onChange={(event) =>
+                      updateNodeData(id, {
+                        foreach: {
+                          ...foreachConfig,
+                          pattern: event.target.value,
+                        },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        {readOnly && foreachConfig?.pattern && (
+          <div className='text-xs text-muted-foreground'>
+            {foreachPatternLabel}:{' '}
+            <code className='rounded bg-muted px-1'>
+              {foreachConfig.pattern}
+            </code>
+          </div>
+        )}
+        {isBatchRun && nodeUid && runUid ? (
           <BatchItems
             nodeUid={nodeUid}
             runUid={runUid}
             counts={itemStatistics}
           />
+        ) : (
+          <Button
+            variant='outline'
+            className='w-full'
+            onClick={() => enter(id)}
+          >
+            {readOnly
+              ? viewDetailsLabel
+              : `${enterLabel} · ${graph.nodes.length}`}
+          </Button>
         )}
-        <Button variant='outline' className='w-full' onClick={() => enter(id)}>
-          {enterLabel} · {graph.nodes.length}
-        </Button>
       </div>
     ),
     [
-      isBatch,
+      readOnly,
+      iface.inputs,
+      id,
+      foreachToggleLabel,
+      foreachConfig,
+      updateNodeData,
+      foreachInputLabel,
+      foreachPatternLabel,
+      foreachPatternPlaceholder,
+      isBatchRun,
       nodeUid,
       runUid,
       itemStatistics,
       enter,
-      id,
       enterLabel,
+      viewDetailsLabel,
       graph.nodes.length,
     ],
   )

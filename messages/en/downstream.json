@@ -1,0 +1,193 @@
+{
+  "Downstream": {
+    "list": {
+      "title": "Downstream Analysis & Visualization",
+      "description": "Build interactive Python, Polars, and Matplotlib workflows on top of materialized upstream sample collections and project marks.",
+      "newBlank": "New Blank Workflow",
+      "aiBuild": "Build with AI",
+      "aiBuildHint": "Opened the project AI sidebar. Describe the downstream statistics or charts you want to build.",
+      "loading": "Loading downstream workflows…",
+      "emptyTitle": "No downstream workflows yet",
+      "emptyDescription": "Ask the AI assistant to build a downstream workflow from upstream outputs, or create a blank canvas manually.",
+      "nodeCount": "{count} nodes",
+      "actions": "More actions",
+      "delete": "Delete workflow",
+      "createDialogTitle": "New Downstream Analysis Workflow",
+      "createDialogDescription": "Create a dedicated Python 3.13 uv workspace and interactive downstream canvas.",
+      "nameLabel": "Workflow name",
+      "namePlaceholder": "e.g. Differential Expression & Enrichment",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Briefly describe the statistical goals and target figures…",
+      "initEnvLabel": "Initialize Python environment now",
+      "initEnvHint": "Install polars, matplotlib, pyarrow, and loguru into the workspace .venv.",
+      "cancel": "Cancel",
+      "creating": "Creating…",
+      "createConfirm": "Create and Open",
+      "createSuccess": "Downstream workflow created.",
+      "createFailed": "Failed to create downstream workflow.",
+      "deleteDialogTitle": "Delete downstream workflow?",
+      "deleteDialogDescription": "“{name}” and its workspace source code, cache, and outputs will be permanently deleted. This cannot be undone.",
+      "deleting": "Deleting…",
+      "deleteConfirm": "Delete",
+      "deleteSuccess": "Downstream workflow deleted.",
+      "deleteFailed": "Failed to delete downstream workflow."
+    },
+    "runStatus": {
+      "pending": "Pending",
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "freshness": {
+      "fresh": "Fresh",
+      "stale": "Stale",
+      "missing": "Missing",
+      "failed": "Failed"
+    },
+    "live": {
+      "running": "Running",
+      "cancelled": "Cancelled"
+    },
+    "nodeTypes": {
+      "ds_sample_collection": "Sample Collection",
+      "ds_project_file": "Project File",
+      "ds_transform": "Transform",
+      "ds_plot": "Plot",
+      "ds_export": "Export",
+      "ds_code": "Code"
+    },
+    "menu": {
+      "io": "Inputs",
+      "analysis": "Analysis & Plotting",
+      "programming": "Code & Export"
+    },
+    "node": {
+      "overridden": "Overridden",
+      "resetDefault": "Reset to default",
+      "runActions": "Run and node actions",
+      "runSingle": "Run this node only",
+      "runFromHere": "Run from this node",
+      "inspectCodeLog": "Edit code",
+      "deleteNode": "Delete node",
+      "sampleCollection": "Upstream sample_mark collection",
+      "selectMark": "Select sample_mark…",
+      "projectFile": "Upstream project_mark / file",
+      "selectKeyword": "Select project file…",
+      "tableOutput": "Cached table",
+      "tableShape": "{rows} rows × {cols} cols",
+      "notExecuted": "Not run yet",
+      "cachedReady": "Cache ready",
+      "viewTable": "View table",
+      "moreColumns": "+{count}",
+      "moreRows": "Showing first {shown} of {total} rows",
+      "emptyTable": "Table is empty",
+      "tableUnavailable": "Table preview unavailable",
+      "zoom": "Zoom",
+      "browseOutputs": "Browse outputs",
+      "pickColumn": "Pick upstream column",
+      "upstreamColumns": "Upstream table columns",
+      "noOutputFile": "No output file recorded"
+    },
+    "editor": {
+      "projects": "Projects",
+      "workspaceMenu": "Workspace",
+      "autoLayout": "Auto Layout",
+      "env": "Environment",
+      "outputs": "Outputs",
+      "export": "Export Project",
+      "runAll": "Run All",
+      "running": "Running…",
+      "codeAndLogs": "Code",
+      "aiAssistant": "AI Assistant",
+      "rightClickToAdd": "Right-click canvas to add nodes",
+      "nodeAdded": "Node added",
+      "layoutComplete": "Workflow layout complete",
+      "noDirtyEdges": "No invalid edges found",
+      "dirtyEdgesRemoved": "Removed {count} invalid edges",
+      "lockedBanner": "Workflow execution or AI agent editing is active. The canvas is locked read-only and updates live.",
+      "conflictNotice": "The workspace changed on disk. Reload the latest state before saving.",
+      "reload": "Reload",
+      "saveFailed": "Failed to save changes.",
+      "runDispatched": "Downstream execution queued.",
+      "runFailed": "Failed to dispatch downstream run.",
+      "incompatibleHandles": "Only matching handles (table -> table or path -> path) can connect, and image outputs cannot be wired as inputs."
+    },
+    "inspector": {
+      "title": "Node Code",
+      "closePanel": "Hide code panel",
+      "selectNodeHint": "Select a node on the canvas to edit its label, Python code, or inspect live AST signatures.",
+      "entryNodeHint": "Entry nodes have no Python source code. Select the upstream sample collection or project file directly on the canvas card.",
+      "save": "Save",
+      "saveSuccess": "Node changes saved.",
+      "saveFailed": "Failed to save node changes.",
+      "labelField": "Node label",
+      "outputPathField": "Output image path",
+      "astSignature": "AST Signature Analysis",
+      "signatureValid": "Valid",
+      "signatureInvalid": "Invalid"
+    },
+    "leftPanel": {
+      "totalNodes": "Total nodes",
+      "runningNodes": "Running nodes",
+      "freshNodes": "Fresh nodes",
+      "staleNodes": "Stale nodes",
+      "failedNodes": "Failed nodes",
+      "emptyOutputs": "Run plot, export, or code nodes to browse deliverables under outputs/."
+    },
+    "terminal": {
+      "selectNode": "Terminal · Select a node to inspect logs",
+      "nodeTitle": "Terminal · {node}",
+      "noRuns": "No runs yet",
+      "loadingLog": "Loading log…",
+      "emptyLog": "No execution log recorded for this node in the selected run."
+    },
+    "tableDrawer": {
+      "title": "Table Preview",
+      "description": "Lazy Parquet table viewer with server-side paging, sorting, filtering, and column profiling.",
+      "staleWarning": "This node's code, parameters, or upstream inputs have changed. This preview reflects the previous cached run; re-run the node to refresh."
+    },
+    "imageDialog": {
+      "staleWarning": "Upstream inputs, parameters, or code for this plot changed. The displayed figure may be stale.",
+      "downloadPng": "Download PNG",
+      "downloadSvg": "Download SVG"
+    },
+    "envDialog": {
+      "title": "Workspace Environment",
+      "description": "Edit pyproject.toml and sync the shared uv virtual environment (.venv).",
+      "dependencies": "Explicit dependencies",
+      "savePyproject": "Save pyproject.toml",
+      "syncEnv": "Sync uv Environment",
+      "saveSuccess": "Saved pyproject.toml. Changes sync automatically on the next run, or click Sync uv Environment now.",
+      "saveFailed": "Failed to save pyproject.toml.",
+      "syncSuccess": "Python environment synced.",
+      "syncFailed": "Failed to sync environment."
+    },
+    "outputsDrawer": {
+      "title": "Outputs Deliverables",
+      "description": "Figures and exported tables generated in the workspace outputs/ directory.",
+      "refresh": "Refresh",
+      "loading": "Loading outputs…",
+      "emptyTitle": "No outputs yet",
+      "emptyDescription": "Run ds_plot, ds_export, or ds_code nodes to generate deliverables under outputs/.",
+      "preview": "Preview image",
+      "download": "Download file",
+      "previewDescription": "Generated image in workspace outputs/"
+    },
+    "exportDialog": {
+      "title": "Export Standalone Python Project",
+      "description": "Bundle graph.toml, src/*.py, pyproject.toml, uv.lock, data/MANIFEST.json, and a pure in-memory run_pipeline.py runner as a reproducible local uv project ZIP.",
+      "includeDataLabel": "Bundle referenced input data",
+      "includeDataHint": "Include referenced upstream sample collections and project files within the size cap.",
+      "maxDataMbLabel": "Data bundle limit (MiB)",
+      "maxDataMbHint": "Inputs exceeding this budget are omitted from the ZIP and documented in data/MANIFEST.json (0–500 MiB).",
+      "reproduceTitle": "Reproduce locally",
+      "contentsNote": "Exports pure in-memory execution without server-side .cache/ or .logs/ artifacts.",
+      "cancel": "Cancel",
+      "exporting": "Exporting…",
+      "downloadZip": "Download ZIP",
+      "downloadSuccess": "Downstream project ZIP download started.",
+      "downloadFailed": "Failed to export downstream project."
+    }
+  }
+}

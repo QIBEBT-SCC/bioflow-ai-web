@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { RunStatusBadge } from '@/components/workflow/run-status'
@@ -115,7 +116,17 @@ export function RunTaskList({
                 className='grid min-h-14 grid-cols-[minmax(220px,1.7fr)_140px_170px_150px] items-center border-b px-4 py-2.5 text-sm transition-colors last:border-b-0 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
               >
                 <div className='min-w-0 pr-4'>
-                  <p className='truncate font-medium'>{task.name}</p>
+                  <div className='flex min-w-0 items-center gap-1.5'>
+                    <p className='truncate font-medium'>{task.name}</p>
+                    {task.reused ? (
+                      <Badge
+                        variant='secondary'
+                        className='shrink-0 px-1.5 py-0 text-[10px] font-normal'
+                      >
+                        {t('reused')}
+                      </Badge>
+                    ) : null}
+                  </div>
                   <p className='mt-0.5 truncate text-xs text-muted-foreground'>
                     {task.item_name ? `${task.item_name} · ` : ''}
                     {task.node_type} · {task.definition_node_id}

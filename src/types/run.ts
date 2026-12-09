@@ -75,11 +75,11 @@ export type TablePreviewColumn = {
 }
 
 export type TablePreviewMeta = {
-  kind: 'csv' | 'tsv'
+  kind: 'csv' | 'tsv' | 'parquet'
   supported: true
   file_size: number
   row_count: number
-  delimiter: ',' | '\t'
+  delimiter?: ',' | '\t' | null
   columns: TablePreviewColumn[]
 }
 

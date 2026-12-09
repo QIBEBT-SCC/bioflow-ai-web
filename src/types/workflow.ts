@@ -36,6 +36,11 @@ export interface WorkflowInterface {
   outputs: InterfaceOutput[]
 }
 
+export interface SubgraphForeachConfig {
+  input_port_id: string
+  pattern: string
+}
+
 export interface WorkflowDefinition {
   interface?: WorkflowInterface | null
   nodes: WorkflowNode[]

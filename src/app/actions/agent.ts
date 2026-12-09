@@ -73,6 +73,7 @@ export async function createAgentRun(
   images: AgentImagePart[] = [],
   pdfs: AgentPDFPart[] = [],
   node?: AgentWorkflowNodeReference,
+  downstreamWorkflowUid?: string,
 ) {
   return await clientFetch<AgentRun>(`/agent-sessions/${sessionId}/runs`, {
     method: 'POST',
@@ -81,6 +82,7 @@ export async function createAgentRun(
       text,
       language: language ?? null,
       source_run_uid: sourceRunUid ?? null,
+      downstream_workflow_uid: downstreamWorkflowUid ?? null,
       images,
       pdfs,
       node: node ?? null,

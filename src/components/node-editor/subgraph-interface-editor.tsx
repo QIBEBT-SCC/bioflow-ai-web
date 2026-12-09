@@ -53,7 +53,11 @@ import {
 import { generateLetterId } from '@/lib/id-generator'
 import { emptyInterface } from '@/lib/subgraph'
 import { useNodeEditorStore } from '@/stores/nodeviewStore'
-import type { InterfaceInput, InterfaceOutput } from '@/types/workflow'
+import type {
+  InterfaceInput,
+  InterfaceOutput,
+  SubgraphForeachConfig,
+} from '@/types/workflow'
 
 type InterfaceKind = 'inputs' | 'outputs'
 type InterfacePort = InterfaceInput | InterfaceOutput
@@ -258,6 +262,10 @@ export function SubgraphInterfaceEditor({ onClose }: { onClose?: () => void }) {
         return
       }
       const handle = `${parent.id}-${kind === 'inputs' ? 'in' : 'out'}-${id}`
+      const remainingInputs =
+        kind === 'inputs'
+          ? iface.inputs.filter((port) => port.id !== id)
+          : iface.inputs
       useNodeEditorStore.setState({
         parents: store.parents.map((frame) =>
           frame === parent
@@ -265,6 +273,28 @@ export function SubgraphInterfaceEditor({ onClose }: { onClose?: () => void }) {
                 ...frame,
                 graph: {
                   ...frame.graph,
+                  nodes: frame.graph.nodes.map((node) => {
+                    if (node.id !== parent.id || kind !== 'inputs') return node
+                    const foreachCfg = node.data?.foreach as
+                      | SubgraphForeachConfig
+                      | undefined
+                    if (!foreachCfg || foreachCfg.input_port_id !== id)
+                      return node
+                    const nextPort = remainingInputs[0]
+                    const { foreach: _removed, ...restData } = node.data
+                    return {
+                      ...node,
+                      data: nextPort
+                        ? {
+                            ...restData,
+                            foreach: {
+                              ...foreachCfg,
+                              input_port_id: nextPort.id,
+                            },
+                          }
+                        : restData,
+                    }
+                  }),
                   edges: frame.graph.edges.filter(
                     (edge) =>
                       edge.sourceHandle !== handle &&

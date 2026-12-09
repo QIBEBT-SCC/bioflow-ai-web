@@ -23,6 +23,8 @@ Among these, parts 2 and 3 only check the files affected by the current change.
 
 Follow the shared branch, pull request, and release workflow in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
+- **Do not commit unit tests to remote branches**: you may write and run temporary unit tests locally on a development branch to verify changes, but delete all temporary test files before opening/merging a PR into `dev`. Remote branches must not keep unit test files.
+
 When asked to open or submit a pull request targeting `dev` (unless the user explicitly asks to pause before merging), complete the full PR lifecycle in one pass:
 
 - After creating the PR (`gh pr create --base dev`), wait for required CI checks to finish (`gh pr checks <pr> --watch`).

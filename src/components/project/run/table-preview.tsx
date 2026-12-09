@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import {
   getRunTablePreviewMeta,
   getRunTablePreviewPage,
@@ -91,16 +91,34 @@ function requestError(error: unknown) {
   return error instanceof Error ? error.message : String(error)
 }
 
-export function TablePreview({
-  runUid,
-  generation,
-  path,
+export interface TablePreviewSource {
+  key: string
+  getMeta: (signal: AbortSignal) => Promise<TablePreviewMeta>
+  getPage: (
+    query: {
+      offset: number
+      limit: number
+      columns: string[]
+      sort: TablePreviewSort | null
+      filters: TablePreviewFilter[]
+    },
+    signal: AbortSignal,
+  ) => Promise<TablePreviewPage>
+  getProfile: (
+    column: string,
+    filters: TablePreviewFilter[],
+    signal: AbortSignal,
+  ) => Promise<TablePreviewProfile>
+}
+
+export function GenericTablePreview({
+  source,
   active,
+  staleNotice,
 }: {
-  runUid: string
-  generation: number
-  path: string
+  source: TablePreviewSource
   active: boolean
+  staleNotice?: ReactNode
 }) {
   const t = useTranslations('Project.runDetail.tablePreview')
   const [meta, setMeta] = useState<TablePreviewMeta | null>(null)
@@ -119,26 +137,32 @@ export function TablePreview({
   const [dataLoading, setDataLoading] = useState(false)
   const [profileLoading, setProfileLoading] = useState(false)
   const [error, setError] = useState('')
+  const [loadedSourceKey, setLoadedSourceKey] = useState<string | null>(null)
+
+  const effectiveMeta = loadedSourceKey === source.key ? meta : null
 
   const columnsByName = useMemo(
-    () => new Map(meta?.columns.map((column) => [column.name, column])),
-    [meta],
+    () =>
+      new Map(effectiveMeta?.columns.map((column) => [column.name, column])),
+    [effectiveMeta],
   )
   const currentFilterColumn = columnsByName.get(filterColumn)
   const filterNeedsValue = !['is_null', 'is_not_null'].includes(filterOperator)
 
   useEffect(() => {
-    if (!active || meta) return
+    if (!active || loadedSourceKey === source.key) return
     const controller = new AbortController()
     setMetaLoading(true)
     setError('')
-    getRunTablePreviewMeta(runUid, generation, path, controller.signal)
+    source
+      .getMeta(controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return
         const initial = result.columns
           .slice(0, INITIAL_COLUMNS)
           .map((column) => column.name)
         setMeta(result)
+        setLoadedSourceKey(source.key)
         setVisibleColumns(initial)
         setPage(0)
         setSort(null)
@@ -157,26 +181,24 @@ export function TablePreview({
     return () => {
       controller.abort()
     }
-  }, [active, runUid, generation, path, meta])
+  }, [active, source, loadedSourceKey])
 
   useEffect(() => {
-    if (!active || !meta || visibleColumns.length === 0) return
+    if (!active || !effectiveMeta || visibleColumns.length === 0) return
     const controller = new AbortController()
     setDataLoading(true)
     setError('')
-    getRunTablePreviewPage(
-      runUid,
-      generation,
-      path,
-      {
-        offset: page * PAGE_SIZE,
-        limit: PAGE_SIZE,
-        columns: visibleColumns,
-        sort,
-        filters,
-      },
-      controller.signal,
-    )
+    source
+      .getPage(
+        {
+          offset: page * PAGE_SIZE,
+          limit: PAGE_SIZE,
+          columns: visibleColumns,
+          sort,
+          filters,
+        },
+        controller.signal,
+      )
       .then((result) => {
         if (controller.signal.aborted) return
         setData(result)
@@ -191,31 +213,15 @@ export function TablePreview({
     return () => {
       controller.abort()
     }
-  }, [
-    active,
-    runUid,
-    generation,
-    path,
-    meta,
-    visibleColumns,
-    page,
-    sort,
-    filters,
-  ])
+  }, [active, source, effectiveMeta, visibleColumns, page, sort, filters])
 
   useEffect(() => {
-    if (!active || !meta || !selectedColumn) return
+    if (!active || !effectiveMeta || !selectedColumn) return
     const controller = new AbortController()
     setProfileLoading(true)
     setProfile(null)
-    getRunTablePreviewProfile(
-      runUid,
-      generation,
-      path,
-      selectedColumn,
-      filters,
-      controller.signal,
-    )
+    source
+      .getProfile(selectedColumn, filters, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return
         setProfile(result)
@@ -228,7 +234,7 @@ export function TablePreview({
     return () => {
       controller.abort()
     }
-  }, [active, runUid, generation, path, meta, selectedColumn, filters])
+  }, [active, source, effectiveMeta, selectedColumn, filters])
 
   const changeFilterColumn = (name: string) => {
     setFilterColumn(name)
@@ -276,16 +282,17 @@ export function TablePreview({
     if (selectedColumn === name) setSelectedColumn(next[0] ?? '')
   }
 
-  if (metaLoading && !meta) return <PreviewLoading label={t('loading')} />
-  if (error && !meta) return <PreviewError message={error} />
-  if (!meta || meta.columns.length === 0)
+  if (metaLoading && !effectiveMeta)
+    return <PreviewLoading label={t('loading')} />
+  if (error && !effectiveMeta) return <PreviewError message={error} />
+  if (!effectiveMeta || effectiveMeta.columns.length === 0)
     return <PreviewEmpty title={t('empty')} />
 
   const rowStart = data && data.rows.length > 0 ? data.offset + 1 : 0
   const rowEnd = data ? data.offset + data.rows.length : 0
   const pageCount = Math.max(
     1,
-    Math.ceil((data?.total ?? meta.row_count) / PAGE_SIZE),
+    Math.ceil((data?.total ?? effectiveMeta.row_count) / PAGE_SIZE),
   )
   const displayRows =
     data?.rows.map((cells, index) => ({
@@ -296,21 +303,31 @@ export function TablePreview({
   return (
     <div className='flex size-full min-h-0 flex-col bg-background'>
       <div className='shrink-0 space-y-2 border-b bg-muted/20 px-3 py-2'>
+        {staleNotice}
         <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs'>
           <Badge variant='secondary' className='font-normal'>
-            {meta.kind.toUpperCase()}
+            {effectiveMeta.kind.toUpperCase()}
           </Badge>
           <PreviewStat
             label={t('rows')}
-            value={meta.row_count.toLocaleString()}
+            value={effectiveMeta.row_count.toLocaleString()}
           />
           <PreviewStat
             label={t('columns')}
-            value={meta.columns.length.toLocaleString()}
+            value={effectiveMeta.columns.length.toLocaleString()}
           />
-          <PreviewStat label={t('size')} value={formatBytes(meta.file_size)} />
+          <PreviewStat
+            label={t('size')}
+            value={formatBytes(effectiveMeta.file_size)}
+          />
           <span className='text-muted-foreground'>
-            {t(meta.kind === 'csv' ? 'commaDelimiter' : 'tabDelimiter')}
+            {t(
+              effectiveMeta.kind === 'parquet'
+                ? 'parquetFormat'
+                : effectiveMeta.kind === 'csv'
+                  ? 'commaDelimiter'
+                  : 'tabDelimiter',
+            )}
           </span>
           {filters.map((filter) => (
             <Badge
@@ -347,7 +364,7 @@ export function TablePreview({
               <SelectValue placeholder={t('filterColumn')} />
             </SelectTrigger>
             <SelectContent>
-              {meta.columns.map((column) => (
+              {effectiveMeta.columns.map((column) => (
                 <SelectItem key={column.name} value={column.name}>
                   {column.name}
                 </SelectItem>
@@ -419,13 +436,13 @@ export function TablePreview({
                 <Columns3 />
                 {t('visibleColumns', {
                   visible: visibleColumns.length,
-                  total: meta.columns.length,
+                  total: effectiveMeta.columns.length,
                 })}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align='end' className='max-h-80 w-64'>
               <DropdownMenuLabel>{t('chooseColumns')}</DropdownMenuLabel>
-              {meta.columns.map((column) => {
+              {effectiveMeta.columns.map((column) => {
                 const checked = visibleColumns.includes(column.name)
                 return (
                   <DropdownMenuCheckboxItem
@@ -588,7 +605,7 @@ export function TablePreview({
           {t('rowRange', {
             start: rowStart,
             end: rowEnd,
-            total: data?.total ?? meta.row_count,
+            total: data?.total ?? effectiveMeta.row_count,
           })}
         </span>
         <div className='flex items-center gap-2'>
@@ -619,4 +636,38 @@ export function TablePreview({
       </PreviewFooter>
     </div>
   )
+}
+
+export function TablePreview({
+  runUid,
+  generation,
+  path,
+  active,
+}: {
+  runUid: string
+  generation: number
+  path: string
+  active: boolean
+}) {
+  const source = useMemo<TablePreviewSource>(
+    () => ({
+      key: `${runUid}:${generation}:${path}`,
+      getMeta: (signal) =>
+        getRunTablePreviewMeta(runUid, generation, path, signal),
+      getPage: (query, signal) =>
+        getRunTablePreviewPage(runUid, generation, path, query, signal),
+      getProfile: (column, filters, signal) =>
+        getRunTablePreviewProfile(
+          runUid,
+          generation,
+          path,
+          column,
+          filters,
+          signal,
+        ),
+    }),
+    [runUid, generation, path],
+  )
+
+  return <GenericTablePreview source={source} active={active} />
 }

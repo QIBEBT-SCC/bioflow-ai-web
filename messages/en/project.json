@@ -135,6 +135,7 @@
         "samples": "Samples",
         "fileMappings": "Global Files",
         "workflows": "Workflows",
+        "downstream": "Downstream Analysis",
         "agentArtifacts": "Agent Documents"
       },
       "card": {
@@ -258,7 +259,11 @@
         "expandPanel": "Expand panel",
         "refreshFiles": "Refresh file tree",
         "blockedTasks": "Blocked",
-        "readyQueued": "Ready / Queued"
+        "readyQueued": "Ready / Queued",
+        "reusedTasks": "Reused Tasks",
+        "duration": "Duration",
+        "currentDuration": "Current Run",
+        "cumulativeDuration": "Total Duration"
       },
       "view": {
         "list": "List view",
@@ -442,6 +447,7 @@
         "noMatches": "No rows match the active filter.",
         "commaDelimiter": "comma-delimited",
         "tabDelimiter": "tab-delimited",
+        "parquetFormat": "Parquet cache",
         "filterColumn": "Filter column",
         "filterValue": "Filter value",
         "apply": "Apply",
@@ -791,7 +797,9 @@
         "viewDetails": "View Details",
         "rerun": "Rerun",
         "run": "Run",
-        "waitingActiveTasks": "Nodes are still active. Wait for all nodes to finish before rerunning."
+        "waitingActiveTasks": "Nodes are still active. Wait for all nodes to finish before rerunning.",
+        "loadFailed": "Failed to load run records. Please try again.",
+        "retry": "Retry"
       }
     }
   }
