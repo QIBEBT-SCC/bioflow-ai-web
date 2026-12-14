@@ -14,9 +14,9 @@ import {
   getToolMemorySummaries,
   updateToolMemory,
 } from '@/app/actions/tool-memory'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import { libraryQueryKeys, toolMemoryQueryKeys } from '@/lib/query-keys'
 import type { ToolMemoryCreate, ToolMemoryUpdate } from '@/types/tool-memory'
-
-const TOOL_MEMORIES_KEY = 'tool-memories'
 
 export function useToolMemories(
   toolUid: string | undefined,
@@ -24,7 +24,7 @@ export function useToolMemories(
   limit: number,
 ) {
   return useQuery({
-    queryKey: [TOOL_MEMORIES_KEY, 'list', toolUid, offset, limit],
+    queryKey: toolMemoryQueryKeys.list(toolUid, offset, limit),
     queryFn: () => getToolMemories(toolUid, offset, limit),
     placeholderData: keepPreviousData,
   })
@@ -32,7 +32,7 @@ export function useToolMemories(
 
 export function useToolMemorySummaries(toolUid: string) {
   return useQuery({
-    queryKey: [TOOL_MEMORIES_KEY, 'tool', toolUid],
+    queryKey: toolMemoryQueryKeys.byTool(toolUid),
     queryFn: () => getToolMemorySummaries(toolUid),
     enabled: !!toolUid,
   })
@@ -40,7 +40,7 @@ export function useToolMemorySummaries(toolUid: string) {
 
 export function useToolMemory(uid: string | null) {
   return useQuery({
-    queryKey: [TOOL_MEMORIES_KEY, 'detail', uid],
+    queryKey: toolMemoryQueryKeys.detail(uid),
     queryFn: () => getToolMemory(uid as string),
     enabled: !!uid,
   })
@@ -51,7 +51,10 @@ export function useCreateToolMemory() {
   return useMutation({
     mutationFn: (data: ToolMemoryCreate) => createToolMemory(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [TOOL_MEMORIES_KEY] })
+      void invalidateAndBroadcast(queryClient, [
+        toolMemoryQueryKeys.all,
+        libraryQueryKeys.all,
+      ])
     },
   })
 }
@@ -62,7 +65,10 @@ export function useUpdateToolMemory() {
     mutationFn: ({ uid, data }: { uid: string; data: ToolMemoryUpdate }) =>
       updateToolMemory(uid, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [TOOL_MEMORIES_KEY] })
+      void invalidateAndBroadcast(queryClient, [
+        toolMemoryQueryKeys.all,
+        libraryQueryKeys.all,
+      ])
     },
   })
 }
@@ -72,7 +78,10 @@ export function useDeleteToolMemory() {
   return useMutation({
     mutationFn: (uid: string) => deleteToolMemory(uid),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [TOOL_MEMORIES_KEY] })
+      void invalidateAndBroadcast(queryClient, [
+        toolMemoryQueryKeys.all,
+        libraryQueryKeys.all,
+      ])
     },
   })
 }

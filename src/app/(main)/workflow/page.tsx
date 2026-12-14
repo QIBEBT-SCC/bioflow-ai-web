@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/select'
 import { RunTables } from '@/components/workflow/run-table'
 import { useRunStats } from '@/hooks/use-run'
+import { nodeRunQueryKeys, runQueryKeys } from '@/lib/query-keys'
 import { useWorkflowStore } from '@/stores/workflowStore'
 import type { WorkflowRunStatisticsV2 } from '@/types/workflow-v2'
 
@@ -70,9 +71,9 @@ export default function WorkflowPage() {
 
   const handleForceRefresh = useCallback(() => {
     setLastRefreshTime(new Date())
-    queryClient.invalidateQueries({ queryKey: ['runs'] }).then()
-    queryClient.invalidateQueries({ queryKey: ['runStats'] }).then()
-    queryClient.invalidateQueries({ queryKey: ['node-runs'] }).then()
+    queryClient.invalidateQueries({ queryKey: runQueryKeys.all }).then()
+    queryClient.invalidateQueries({ queryKey: runQueryKeys.stats() }).then()
+    queryClient.invalidateQueries({ queryKey: nodeRunQueryKeys.all }).then()
   }, [queryClient])
 
   return (

@@ -9,11 +9,12 @@ import {
   updateUserRole,
   updateUserStatus,
 } from '@/app/actions/user'
+import { authQueryKeys, userQueryKeys } from '@/lib/query-keys'
 import type { UserRole } from '@/types/auth'
 
 export function useUsers() {
   return useQuery({
-    queryKey: ['users'],
+    queryKey: userQueryKeys.all,
     queryFn: getUsers,
     staleTime: 60 * 1000,
   })
@@ -26,8 +27,8 @@ export function useUpdateUserProfile() {
     mutationFn: ({ userId, username }: { userId: number; username: string }) =>
       updateUserProfile(userId, { username }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
-      queryClient.invalidateQueries({ queryKey: ['auth', 'me'] })
+      queryClient.invalidateQueries({ queryKey: userQueryKeys.all })
+      queryClient.invalidateQueries({ queryKey: authQueryKeys.me() })
     },
   })
 }
@@ -39,15 +40,15 @@ export function useUpdateUserRole() {
     mutationFn: ({ userId, role }: { userId: number; role: UserRole }) =>
       updateUserRole(userId, { role }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
-      queryClient.invalidateQueries({ queryKey: ['auth', 'me'] })
+      queryClient.invalidateQueries({ queryKey: userQueryKeys.all })
+      queryClient.invalidateQueries({ queryKey: authQueryKeys.me() })
     },
   })
 }
 
 function useInvalidateUsers() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: ['users'] })
+  return () => queryClient.invalidateQueries({ queryKey: userQueryKeys.all })
 }
 
 export function useCreateUser() {

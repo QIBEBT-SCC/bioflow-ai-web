@@ -55,6 +55,7 @@ import { useNewRunInstance } from '@/hooks/use-run'
 import { useSubgraphInterface } from '@/hooks/use-subgraph-interface'
 import { useUpdateWorkflow, useWorkflow } from '@/hooks/use-workflow'
 import { generateLetterId } from '@/lib/id-generator'
+import { toolQueryKeys } from '@/lib/query-keys'
 import { emptyInterface } from '@/lib/subgraph'
 import { layoutSubgraph } from '@/lib/subgraph-interface'
 import {
@@ -365,7 +366,7 @@ function FlowContent() {
 
   const toolQueries = useQueries({
     queries: toolUids.map((uid) => ({
-      queryKey: ['toolArg', uid],
+      queryKey: toolQueryKeys.arg(uid),
       queryFn: () => getToolArg(uid),
       staleTime: 10 * 60 * 1000,
     })),

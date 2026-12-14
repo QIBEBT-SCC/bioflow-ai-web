@@ -11,6 +11,8 @@ import {
   searchDB,
   updateDB,
 } from '@/app/actions/resource'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import { databaseQueryKeys, libraryQueryKeys } from '@/lib/query-keys'
 import type {
   BioDbCreate,
   BioDbUpdate,
@@ -31,7 +33,7 @@ export const useDBList = (
   enabled: boolean = true,
 ) => {
   return useQuery({
-    queryKey: ['databases', 'list', offset, limit],
+    queryKey: databaseQueryKeys.list(offset, limit),
     queryFn: () => getDBList(offset, limit),
     enabled,
     staleTime: 5 * 60 * 1000, // 5分钟缓存
@@ -43,7 +45,7 @@ export const useDBList = (
  */
 export const useDB = (id: number) => {
   return useQuery({
-    queryKey: ['database', id],
+    queryKey: databaseQueryKeys.detail(id),
     queryFn: () => getDB(id),
     staleTime: 5 * 60 * 1000,
   })
@@ -58,7 +60,7 @@ export const useSearchDB = (
   limit: number = 10,
 ) => {
   return useQuery({
-    queryKey: ['databases', 'search', name, offset, limit],
+    queryKey: databaseQueryKeys.search(name, offset, limit),
     queryFn: () => searchDB(name, offset, limit),
     enabled: !!name && name.trim().length > 0, // 只有有搜索词时才查询
     staleTime: 2 * 60 * 1000, // 搜索结果缓存2分钟
@@ -80,8 +82,11 @@ export const useCreateDB = () => {
     mutationFn: (data: BioDbCreate) => createDB(data),
     onSuccess: () => {
       toast.success(t('createSuccess'))
-      queryClient.invalidateQueries({ queryKey: ['databases', 'list'] })
-      queryClient.invalidateQueries({ queryKey: ['databases', 'search'] })
+      void invalidateAndBroadcast(queryClient, [
+        databaseQueryKeys.listAll,
+        databaseQueryKeys.searchAll,
+        libraryQueryKeys.all,
+      ])
     },
     onError: (error: Error & { status?: number }) => {
       // 错误由组件处理，这里只记录
@@ -102,9 +107,13 @@ export const useUpdateDB = () => {
       updateDB(id, data),
     onSuccess: (database) => {
       toast.success(t('updateSuccess'))
-      queryClient.setQueryData(['database', database.id], database)
-      queryClient.invalidateQueries({ queryKey: ['databases', 'list'] })
-      queryClient.invalidateQueries({ queryKey: ['databases', 'search'] })
+      queryClient.setQueryData(databaseQueryKeys.detail(database.id), database)
+      void invalidateAndBroadcast(queryClient, [
+        databaseQueryKeys.detail(database.id),
+        databaseQueryKeys.listAll,
+        databaseQueryKeys.searchAll,
+        libraryQueryKeys.all,
+      ])
     },
     onError: (error: Error & { status?: number }) => {
       // 错误由组件处理，这里只记录
@@ -125,10 +134,13 @@ export const useDeleteDB = () => {
     mutationFn: (id: number) => deleteDB(id),
     onSuccess: (_, id) => {
       toast.success(t('deleteSuccess'))
-      queryClient.invalidateQueries({ queryKey: ['databases', 'list'] })
-      queryClient.invalidateQueries({ queryKey: ['databases', 'search'] })
       // 删除详情缓存
-      queryClient.removeQueries({ queryKey: ['database', id] })
+      queryClient.removeQueries({ queryKey: databaseQueryKeys.detail(id) })
+      void invalidateAndBroadcast(queryClient, [
+        databaseQueryKeys.listAll,
+        databaseQueryKeys.searchAll,
+        libraryQueryKeys.all,
+      ])
     },
     onError: (error: Error) => {
       toast.error(
@@ -152,7 +164,7 @@ export const usePrefetchDB = () => {
 
   return (id: number) => {
     queryClient.prefetchQuery({
-      queryKey: ['database', id],
+      queryKey: databaseQueryKeys.detail(id),
       queryFn: () => getDB(id),
       staleTime: 5 * 60 * 1000,
     })
@@ -170,16 +182,16 @@ export const useOptimisticDeleteDB = () => {
     mutationFn: (id: number) => deleteDB(id),
     onMutate: async (id) => {
       // 取消所有相关查询
-      await queryClient.cancelQueries({ queryKey: ['databases', 'list'] })
+      await queryClient.cancelQueries({ queryKey: databaseQueryKeys.listAll })
 
       // 保存之前的数据（用于回滚）
       const previousData = queryClient.getQueriesData({
-        queryKey: ['databases', 'list'],
+        queryKey: databaseQueryKeys.listAll,
       })
 
       // 乐观更新：从所有列表中移除该数据库
       queryClient.setQueriesData<PaginatedBioDbSimple>(
-        { queryKey: ['databases', 'list'] },
+        { queryKey: databaseQueryKeys.listAll },
         (old) =>
           old
             ? {
@@ -190,7 +202,7 @@ export const useOptimisticDeleteDB = () => {
             : old,
       )
       queryClient.setQueriesData<PaginatedBioDbs>(
-        { queryKey: ['databases', 'search'] },
+        { queryKey: databaseQueryKeys.searchAll },
         (old) =>
           old
             ? {
@@ -214,9 +226,12 @@ export const useOptimisticDeleteDB = () => {
     },
     onSuccess: (_, id) => {
       toast.success(t('deleteSuccess'))
-      queryClient.removeQueries({ queryKey: ['database', id] })
-      queryClient.invalidateQueries({ queryKey: ['databases', 'list'] })
-      queryClient.invalidateQueries({ queryKey: ['databases', 'search'] })
+      queryClient.removeQueries({ queryKey: databaseQueryKeys.detail(id) })
+      void invalidateAndBroadcast(queryClient, [
+        databaseQueryKeys.listAll,
+        databaseQueryKeys.searchAll,
+        libraryQueryKeys.all,
+      ])
     },
   })
 }

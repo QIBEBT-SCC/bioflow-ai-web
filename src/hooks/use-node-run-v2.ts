@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { getNodeRunLog } from '@/app/actions/node-run-v2'
+import { nodeRunQueryKeys } from '@/lib/query-keys'
 
 export function useNodeRunLogStream(
   uid: string,
@@ -10,7 +11,7 @@ export function useNodeRunLogStream(
   enabled = true,
 ) {
   const { data: initial } = useQuery({
-    queryKey: ['node-run-log', uid],
+    queryKey: nodeRunQueryKeys.logStream(uid),
     queryFn: () => getNodeRunLog(uid),
     enabled: enabled && !!uid,
     staleTime: 5_000,
@@ -26,10 +27,17 @@ export function useNodeRunLogStream(
 
   useEffect(() => {
     if (!enabled || !uid || !isRunning || initialOffset === undefined) return
+    let hasOpenedOnce = false
     const source = new EventSource(
       `/api/v2/node-runs/${uid}/log/stream?offset=${initialOffset}`,
       { withCredentials: true },
     )
+    source.onopen = () => {
+      if (hasOpenedOnce) {
+        setStreamed({ uid, content: initialContentRef.current })
+      }
+      hasOpenedOnce = true
+    }
     source.onmessage = (event) => {
       try {
         const chunk = (JSON.parse(event.data) as { content: string }).content

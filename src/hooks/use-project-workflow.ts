@@ -21,6 +21,14 @@ import {
   resetProjectWorkflowRuns,
   runWorkflow,
 } from '@/app/actions/project-workflow'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import {
+  downstreamQueryKeys,
+  nodeRunQueryKeys,
+  projectQueryKeys,
+  runQueryKeys,
+  sampleQueryKeys,
+} from '@/lib/query-keys'
 import type {
   AddWorkflowRequest,
   ProjectWorkflow,
@@ -48,7 +56,7 @@ export function useProjectWorkflows(
     | ((query: Query<ProjectWorkflow[]>) => number | false | undefined),
 ) {
   return useQuery<ProjectWorkflow[]>({
-    queryKey: ['projects', projectId, 'workflows', offset, limit],
+    queryKey: projectQueryKeys.workflows(projectId, offset, limit),
     queryFn: () => getProjectWorkflows(projectId, offset, limit),
     enabled: !!projectId,
     staleTime: 30 * 1000,
@@ -64,45 +72,46 @@ export function useProjectRuns(
   workflowUid?: string,
 ) {
   return useQuery<WorkflowRunSummaryV2[]>({
-    queryKey: [
-      'projects',
+    queryKey: projectQueryKeys.runs(
       projectId,
-      'runs',
       workflowUid ?? null,
       offset,
       limit,
-    ],
+    ),
     queryFn: async () => {
       const page = await getProjectRuns(projectId, offset, limit, workflowUid)
       return page.data
     },
     enabled: !!projectId,
     staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     refetchInterval,
   })
 }
 
 export function useProjectRunCount(projectId: string) {
   return useQuery<number>({
-    queryKey: ['projects', projectId, 'runs', 'count'],
+    queryKey: projectQueryKeys.runCount(projectId),
     queryFn: () => getProjectRunCount(projectId),
     enabled: !!projectId,
     staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
   })
 }
 
 export function useProjectRunStats(projectId: string) {
   return useQuery<WorkflowRunStatisticsV2>({
-    queryKey: ['projects', projectId, 'runs', 'stats'],
+    queryKey: projectQueryKeys.runStats(projectId),
     queryFn: () => getProjectRunStats(projectId),
     enabled: !!projectId,
     staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
   })
 }
 
 export function useProjectRun(projectId: string, runUid: string) {
   return useQuery<WorkflowRunV2>({
-    queryKey: ['projects', projectId, 'runs', runUid],
+    queryKey: projectQueryKeys.runDetail(projectId, runUid),
     queryFn: () => getProjectRun(projectId, runUid),
     enabled: !!projectId && !!runUid,
     staleTime: 30 * 1000,
@@ -124,9 +133,9 @@ export function useAddWorkflowToProject() {
       data: AddWorkflowRequest
     }) => addWorkflowToProject(projectId, data),
     onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({
-        queryKey: ['projects', projectId, 'workflows'],
-      })
+      void invalidateAndBroadcast(queryClient, [
+        projectQueryKeys.workflowsAll(projectId),
+      ])
     },
   })
 }
@@ -142,9 +151,9 @@ export function useRemoveWorkflowFromProject() {
       workflowUid: string
     }) => removeWorkflowFromProject(projectId, workflowUid),
     onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({
-        queryKey: ['projects', projectId, 'workflows'],
-      })
+      void invalidateAndBroadcast(queryClient, [
+        projectQueryKeys.workflowsAll(projectId),
+      ])
     },
   })
 }
@@ -160,18 +169,15 @@ export function useResetProjectWorkflowRuns() {
       workflowUid: string
     }) => resetProjectWorkflowRuns(projectId, workflowUid),
     onSuccess: async (_, { projectId }) => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ['projects', projectId, 'runs'],
-        }),
-        queryClient.invalidateQueries({ queryKey: ['runs'] }),
-        queryClient.invalidateQueries({ queryKey: ['runCount'] }),
-        queryClient.invalidateQueries({ queryKey: ['runStats'] }),
-        queryClient.invalidateQueries({ queryKey: ['node-runs'] }),
-        queryClient.invalidateQueries({ queryKey: ['samples', projectId] }),
-        queryClient.invalidateQueries({
-          queryKey: ['projectFileMappings', projectId],
-        }),
+      await invalidateAndBroadcast(queryClient, [
+        projectQueryKeys.runsAll(projectId),
+        runQueryKeys.all,
+        runQueryKeys.count(),
+        runQueryKeys.stats(),
+        nodeRunQueryKeys.all,
+        sampleQueryKeys.project(projectId),
+        sampleQueryKeys.fileMappingsAll(projectId),
+        downstreamQueryKeys.availableInputs(projectId),
       ])
     },
   })
@@ -218,15 +224,11 @@ export function useRunWorkflow() {
     mutationFn: ({ projectId, workflowUid, data }) =>
       runWorkflow(projectId, workflowUid, data),
     onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({
-        queryKey: ['projects', projectId, 'runs'],
-      })
-      queryClient.invalidateQueries({
-        queryKey: ['projects', projectId, 'runs', 'stats'],
-      })
-      queryClient.invalidateQueries({
-        queryKey: ['projects', projectId, 'workflows'],
-      })
+      void invalidateAndBroadcast(queryClient, [
+        projectQueryKeys.runsAll(projectId),
+        projectQueryKeys.runStats(projectId),
+        projectQueryKeys.workflowsAll(projectId),
+      ])
     },
   })
 }
@@ -244,18 +246,14 @@ export function useCancelProjectWorkflowRuns() {
     mutationFn: ({ projectId, workflowUid }) =>
       cancelProjectWorkflowRuns(projectId, workflowUid),
     onSuccess: async (_, { projectId }) => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ['projects', projectId, 'workflows'],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ['projects', projectId, 'runs'],
-        }),
-        queryClient.invalidateQueries({ queryKey: ['runs'] }),
-        queryClient.invalidateQueries({ queryKey: ['runCount'] }),
-        queryClient.invalidateQueries({ queryKey: ['runStats'] }),
-        queryClient.invalidateQueries({ queryKey: ['node-runs'] }),
-        queryClient.invalidateQueries({ queryKey: ['foreach-items'] }),
+      await invalidateAndBroadcast(queryClient, [
+        projectQueryKeys.workflowsAll(projectId),
+        projectQueryKeys.runsAll(projectId),
+        runQueryKeys.all,
+        runQueryKeys.count(),
+        runQueryKeys.stats(),
+        nodeRunQueryKeys.all,
+        runQueryKeys.foreachItemsAll,
       ])
     },
   })

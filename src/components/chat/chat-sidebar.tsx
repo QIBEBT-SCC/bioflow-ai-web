@@ -1,5 +1,6 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { cn } from 'cn'
 import {
   ArrowDownIcon,
@@ -13,7 +14,7 @@ import {
 import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type React from 'react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AgentScope } from '@/app/actions/agent'
 import { AgentImage } from '@/components/chat/agent-image'
 import { AGENT_ICONS, AGENT_NAMES } from '@/components/chat/agent-meta'
@@ -62,6 +63,7 @@ import {
 } from '@/components/ui/message-scroller'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
+  agentQueryKeys,
   useAgentMessages,
   useAgentRun,
   useAgentRunEventHistory,
@@ -71,6 +73,7 @@ import {
   useCancelAgentRun,
   useCreateAgentRun,
   useCreateAgentSession,
+  useInfiniteAgentSessions,
   useResumeAgentRun,
   useRetryAgentRun,
   useSubmitAgentInput,
@@ -87,6 +90,7 @@ import {
   agentInputStatuses,
 } from '@/lib/agent-inputs'
 import { parseAgentQuestionAnswers } from '@/lib/agent-questions'
+import { ClientApiError } from '@/lib/api-client'
 import {
   getSuggestedWorkflowAgent,
   shouldSuggestBuild,
@@ -234,10 +238,40 @@ function ChatSidebarInner({
 } & NodeAttachmentProps) {
   const t = useTranslations('Chat')
   const language = useLocale() as Locale
-  const { sessions, setSessionId, clearSession } = useChatSidebarStore()
-  const sessionId = sessions[scopeKey] ?? null
-  const { data: session, isLoading: isSessionLoading } =
-    useAgentSession(sessionId)
+  const queryClient = useQueryClient()
+  const sessionId = useChatSidebarStore(
+    (state) => state.sessions[scopeKey] ?? null,
+  )
+  const setSessionId = useChatSidebarStore((state) => state.setSessionId)
+  const clearSession = useChatSidebarStore((state) => state.clearSession)
+  const { data: sessionsData } = useInfiniteAgentSessions(scope)
+  const activeOtherSession = useMemo(() => {
+    const chats = sessionsData?.pages.flatMap((page) => page.data) ?? []
+    return (
+      chats.find(
+        (chat) =>
+          chat.uid !== sessionId &&
+          chat.latest_run !== null &&
+          ACTIVE_AGENT_STATUSES.includes(chat.latest_run.status),
+      ) ?? null
+    )
+  }, [sessionId, sessionsData])
+  const {
+    data: session,
+    error: sessionError,
+    isLoading: isSessionLoading,
+  } = useAgentSession(sessionId)
+
+  useEffect(() => {
+    if (
+      sessionId &&
+      sessionError instanceof ClientApiError &&
+      (sessionError.status === 404 || sessionError.status === 403)
+    ) {
+      clearSession(scopeKey)
+      void queryClient.invalidateQueries({ queryKey: agentQueryKeys.lists() })
+    }
+  }, [clearSession, queryClient, scopeKey, sessionError, sessionId])
   const { data: messages = [], isLoading: isMessagesLoading } =
     useAgentMessages(sessionId)
   const { data: storedRuns = [], isLoading: isRunsLoading } =
@@ -664,6 +698,31 @@ function ChatSidebarInner({
             />
           </div>
         </header>
+
+        {activeOtherSession && (
+          <div className='flex shrink-0 items-center gap-2 border-b border-primary/20 bg-primary/5 px-3 py-1.5 text-xs'>
+            <span
+              className='size-2 shrink-0 animate-pulse rounded-full bg-primary'
+              aria-hidden='true'
+            />
+            <span
+              className='min-w-0 flex-1 truncate text-foreground'
+              title={activeOtherSession.title || t('new_conversation')}
+            >
+              {t('background_running', {
+                title: activeOtherSession.title || t('new_conversation'),
+              })}
+            </span>
+            <Button
+              variant='ghost'
+              size='xs'
+              className='h-6 shrink-0 px-2 text-primary hover:bg-primary/10 hover:text-primary'
+              onClick={() => setSessionId(scopeKey, activeOtherSession.uid)}
+            >
+              {t('view_running')}
+            </Button>
+          </div>
+        )}
 
         <MessageScrollerProvider
           // Remount per thread so it opens at the latest turn once loaded.
@@ -1097,8 +1156,9 @@ export function ChatSidebar({
     ? { scope: 'project', projectId }
     : { scope: 'global' }
   const scopeKey = projectId ? `project:${projectId}` : 'global'
-  const { sessions } = useChatSidebarStore()
-  const sessionId = sessions[scopeKey] ?? null
+  const sessionId = useChatSidebarStore(
+    (state) => state.sessions[scopeKey] ?? null,
+  )
   return (
     <ChatSidebarInner
       key={`${sessionId || 'new'}:${sourceRunUid ?? 'no-run'}:${targetDownstreamWorkflowUid ?? 'no-ds'}`}

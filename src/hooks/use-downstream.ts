@@ -18,6 +18,8 @@ import {
   streamDownstreamEvents,
   syncDownstreamEnv,
 } from '@/app/actions/downstream'
+import { broadcastInvalidate, invalidateAndBroadcast } from '@/lib/cache-sync'
+import { downstreamQueryKeys } from '@/lib/query-keys'
 import type {
   DownstreamExecuteRequest,
   DownstreamNodePatch,
@@ -28,43 +30,7 @@ import type {
   DownstreamWorkflowReplace,
 } from '@/types/downstream'
 
-export const downstreamQueryKeys = {
-  all: ['downstream'] as const,
-  list: (projectId: string | number) =>
-    ['downstream', String(projectId)] as const,
-  detail: (projectId: string | number, wfUid: string) =>
-    ['downstream', String(projectId), wfUid] as const,
-  availableInputs: (projectId: string | number) =>
-    ['downstream', String(projectId), 'available-inputs'] as const,
-  runs: (projectId: string | number, wfUid: string) =>
-    ['downstream', String(projectId), wfUid, 'runs'] as const,
-  run: (projectId: string | number, wfUid: string, runUid: string) =>
-    ['downstream', String(projectId), wfUid, 'runs', runUid] as const,
-  logsPrefix: (projectId: string | number, wfUid: string) =>
-    ['downstream', String(projectId), wfUid, 'log'] as const,
-  nodeLog: (
-    projectId: string | number,
-    wfUid: string,
-    runUid: string,
-    nodeId: string,
-  ) => ['downstream', String(projectId), wfUid, 'log', runUid, nodeId] as const,
-  outputs: (projectId: string | number, wfUid: string) =>
-    ['downstream', String(projectId), wfUid, 'outputs'] as const,
-  nodeTablePreview: (
-    projectId: string | number,
-    wfUid: string,
-    nodeId: string,
-    cacheKey: string,
-  ) =>
-    [
-      'downstream',
-      String(projectId),
-      wfUid,
-      'table-preview',
-      nodeId,
-      cacheKey,
-    ] as const,
-}
+export { downstreamQueryKeys }
 
 export function useDownstreamWorkflows(
   projectId: string | number,
@@ -74,6 +40,8 @@ export function useDownstreamWorkflows(
     queryKey: downstreamQueryKeys.list(projectId),
     queryFn: () => listDownstreamWorkflows(projectId),
     enabled: Boolean(projectId) && enabled,
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -86,6 +54,8 @@ export function useDownstreamWorkflow(
     queryKey: downstreamQueryKeys.detail(projectId, wfUid),
     queryFn: () => getDownstreamWorkflow(projectId, wfUid),
     enabled: Boolean(projectId && wfUid) && enabled,
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -97,6 +67,8 @@ export function useDownstreamAvailableInputs(
     queryKey: downstreamQueryKeys.availableInputs(projectId),
     queryFn: () => getDownstreamAvailableInputs(projectId),
     enabled: Boolean(projectId) && enabled,
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -109,6 +81,8 @@ export function useDownstreamRuns(
     queryKey: downstreamQueryKeys.runs(projectId, wfUid),
     queryFn: () => listDownstreamRuns(projectId, wfUid),
     enabled: Boolean(projectId && wfUid) && enabled,
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -121,6 +95,8 @@ export function useDownstreamRun(
     queryKey: downstreamQueryKeys.run(projectId, wfUid, runUid ?? ''),
     queryFn: () => getDownstreamRun(projectId, wfUid, runUid ?? ''),
     enabled: Boolean(projectId && wfUid && runUid),
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -156,6 +132,8 @@ export function useDownstreamOutputs(
     queryKey: downstreamQueryKeys.outputs(projectId, wfUid),
     queryFn: () => listDownstreamOutputs(projectId, wfUid),
     enabled: Boolean(projectId && wfUid) && enabled,
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -187,9 +165,9 @@ export function useCreateDownstreamWorkflow(projectId: string | number) {
     mutationFn: (data: DownstreamWorkflowCreate) =>
       createDownstreamWorkflow(projectId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.list(projectId),
-      })
+      void invalidateAndBroadcast(queryClient, [
+        downstreamQueryKeys.list(projectId),
+      ])
     },
   })
 }
@@ -199,12 +177,12 @@ export function useDeleteDownstreamWorkflow(projectId: string | number) {
   return useMutation({
     mutationFn: (wfUid: string) => deleteDownstreamWorkflow(projectId, wfUid),
     onSuccess: (_data, wfUid) => {
-      queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.list(projectId),
-      })
       queryClient.removeQueries({
         queryKey: downstreamQueryKeys.detail(projectId, wfUid),
       })
+      void invalidateAndBroadcast(queryClient, [
+        downstreamQueryKeys.list(projectId),
+      ])
     },
   })
 }
@@ -227,9 +205,10 @@ export function useReplaceDownstreamWorkflow(
         downstreamQueryKeys.detail(projectId, wfUid),
         updated,
       )
-      queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.list(projectId),
-      })
+      void invalidateAndBroadcast(queryClient, [
+        downstreamQueryKeys.list(projectId),
+        downstreamQueryKeys.detail(projectId, wfUid),
+      ])
     },
   })
 }
@@ -250,9 +229,9 @@ export function usePatchDownstreamNode(
       ifMatch: string
     }) => patchDownstreamNode(projectId, wfUid, nodeId, patch, ifMatch),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.detail(projectId, wfUid),
-      })
+      void invalidateAndBroadcast(queryClient, [
+        downstreamQueryKeys.detail(projectId, wfUid),
+      ])
     },
   })
 }
@@ -299,12 +278,11 @@ export function useExecuteDownstreamWorkflow(
     mutationFn: (request: DownstreamExecuteRequest) =>
       executeDownstreamWorkflow(projectId, wfUid, request),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.detail(projectId, wfUid),
-      })
-      queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.runs(projectId, wfUid),
-      })
+      void invalidateAndBroadcast(queryClient, [
+        downstreamQueryKeys.detail(projectId, wfUid),
+        downstreamQueryKeys.runs(projectId, wfUid),
+        downstreamQueryKeys.list(projectId),
+      ])
     },
   })
 }
@@ -369,25 +347,51 @@ export function useDownstreamEvents(
 
     const controller = new AbortController()
     let cancelRetry: () => void = () => {}
+    let nodeDebounceTimer: ReturnType<typeof setTimeout> | null = null
+    let hasConnectedOnce = false
     let lastId = '$'
     let retryDelayMs = 1_500
 
+    const clearPendingNodeInvalidation = () => {
+      if (nodeDebounceTimer !== null) {
+        clearTimeout(nodeDebounceTimer)
+        nodeDebounceTimer = null
+      }
+    }
+
     const invalidateAll = () => {
-      queryClient.invalidateQueries({
+      clearPendingNodeInvalidation()
+      void queryClient.invalidateQueries({
         queryKey: downstreamQueryKeys.detail(projectId, wfUid),
       })
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: downstreamQueryKeys.runs(projectId, wfUid),
       })
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: downstreamQueryKeys.outputs(projectId, wfUid),
       })
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: downstreamQueryKeys.logsPrefix(projectId, wfUid),
       })
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: downstreamQueryKeys.list(projectId),
       })
+    }
+
+    const scheduleNodeInvalidation = () => {
+      if (nodeDebounceTimer !== null) return
+      nodeDebounceTimer = setTimeout(() => {
+        nodeDebounceTimer = null
+        void queryClient.invalidateQueries({
+          queryKey: downstreamQueryKeys.detail(projectId, wfUid),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: downstreamQueryKeys.outputs(projectId, wfUid),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: downstreamQueryKeys.logsPrefix(projectId, wfUid),
+        })
+      }, 350)
     }
 
     const handleFrame = (frame: ParsedSseFrame) => {
@@ -414,6 +418,12 @@ export function useDownstreamEvents(
         setLiveRunning(false)
         setLiveNodeStatuses({})
         invalidateAll()
+        broadcastInvalidate(
+          downstreamQueryKeys.list(projectId),
+          downstreamQueryKeys.detail(projectId, wfUid),
+          downstreamQueryKeys.runs(projectId, wfUid),
+          downstreamQueryKeys.outputs(projectId, wfUid),
+        )
         return
       }
 
@@ -422,6 +432,14 @@ export function useDownstreamEvents(
         frame.event === 'agent_step_updated'
       ) {
         invalidateAll()
+        if (frame.event === 'workspace_changed') {
+          broadcastInvalidate(
+            downstreamQueryKeys.list(projectId),
+            downstreamQueryKeys.detail(projectId, wfUid),
+            downstreamQueryKeys.runs(projectId, wfUid),
+            downstreamQueryKeys.outputs(projectId, wfUid),
+          )
+        }
         return
       }
 
@@ -434,15 +452,7 @@ export function useDownstreamEvents(
           [nodeId]: nodeStatus,
         }))
         if (nodeStatus !== 'running') {
-          queryClient.invalidateQueries({
-            queryKey: downstreamQueryKeys.detail(projectId, wfUid),
-          })
-          queryClient.invalidateQueries({
-            queryKey: downstreamQueryKeys.outputs(projectId, wfUid),
-          })
-          queryClient.invalidateQueries({
-            queryKey: downstreamQueryKeys.logsPrefix(projectId, wfUid),
-          })
+          scheduleNodeInvalidation()
         }
       }
     }
@@ -469,6 +479,10 @@ export function useDownstreamEvents(
           scheduleReconnect()
           return
         }
+        if (hasConnectedOnce) {
+          invalidateAll()
+        }
+        hasConnectedOnce = true
         retryDelayMs = 1_500
         const decoder = new TextDecoder()
         let buffer = ''
@@ -491,6 +505,7 @@ export function useDownstreamEvents(
     return () => {
       controller.abort()
       cancelRetry()
+      clearPendingNodeInvalidation()
     }
   }, [projectId, wfUid, enabled, queryClient])
 

@@ -12,6 +12,8 @@ import {
   getGenomeList,
   searchGenome,
 } from '@/app/actions/genome'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import { genomeQueryKeys, libraryQueryKeys } from '@/lib/query-keys'
 import type {
   ReferenceGenomeBuildIndexRequest,
   ReferenceGenomeDownloadRequest,
@@ -26,7 +28,7 @@ import type {
  */
 export const useGenomeList = (offset: number = 0, enabled: boolean = true) => {
   return useQuery({
-    queryKey: ['genomes', 'list', offset],
+    queryKey: genomeQueryKeys.list(offset),
     queryFn: () => getGenomeList(offset, 10),
     enabled,
     staleTime: 30 * 1000, // 30s，因为 building 状态会变化
@@ -38,7 +40,7 @@ export const useGenomeList = (offset: number = 0, enabled: boolean = true) => {
  */
 export const useGenomeCount = () => {
   return useQuery({
-    queryKey: ['genomes', 'count'],
+    queryKey: genomeQueryKeys.count(),
     queryFn: () => getGenomeCount(),
     staleTime: 30 * 1000,
   })
@@ -49,7 +51,7 @@ export const useGenomeCount = () => {
  */
 export const useSearchGenome = (q: string) => {
   return useQuery({
-    queryKey: ['genomes', 'search', q],
+    queryKey: genomeQueryKeys.search(q),
     queryFn: () => searchGenome(q),
     enabled: q.trim().length > 0,
     staleTime: 15 * 1000,
@@ -61,7 +63,7 @@ export const useSearchGenome = (q: string) => {
  */
 export const useGenome = (id: number | null) => {
   return useQuery({
-    queryKey: ['genome', id],
+    queryKey: genomeQueryKeys.detail(id),
     queryFn: () => getGenome(id ?? -1),
     enabled: id !== null,
     staleTime: 15 * 1000,
@@ -84,9 +86,12 @@ export const useDeleteGenome = () => {
     mutationFn: (id: number) => deleteGenome(id),
     onSuccess: (_, id) => {
       toast.success(t('deleteSuccess'))
-      queryClient.invalidateQueries({ queryKey: ['genomes', 'list'] })
-      queryClient.invalidateQueries({ queryKey: ['genomes', 'count'] })
-      queryClient.removeQueries({ queryKey: ['genome', id] })
+      queryClient.removeQueries({ queryKey: genomeQueryKeys.detail(id) })
+      void invalidateAndBroadcast(queryClient, [
+        genomeQueryKeys.listAll,
+        genomeQueryKeys.count(),
+        libraryQueryKeys.all,
+      ])
     },
     onError: (error: Error) => {
       toast.error(
@@ -119,8 +124,11 @@ export const useDownloadGenome = () => {
       } else {
         toast.info(t('alreadyExists', { species: resp.species_name }))
       }
-      queryClient.invalidateQueries({ queryKey: ['genomes', 'list'] })
-      queryClient.invalidateQueries({ queryKey: ['genomes', 'count'] })
+      void invalidateAndBroadcast(queryClient, [
+        genomeQueryKeys.listAll,
+        genomeQueryKeys.count(),
+        libraryQueryKeys.all,
+      ])
     },
     onError: (error: Error & { status?: number }) => {
       if (error.status === 404) {
@@ -155,8 +163,10 @@ export const useBuildGenomeIndex = () => {
     onSuccess: (resp, { id }) => {
       toast.success(t('buildSubmitted', { message: resp.message }))
       // 刷新详情缓存（状态会变 building）
-      queryClient.invalidateQueries({ queryKey: ['genome', id] })
-      queryClient.invalidateQueries({ queryKey: ['genomes', 'list'] })
+      void invalidateAndBroadcast(queryClient, [
+        genomeQueryKeys.detail(id),
+        genomeQueryKeys.listAll,
+      ])
     },
     onError: (error: Error) => {
       toast.error(
