@@ -17,7 +17,6 @@ export function useWorkflowMonitorRuns(
   return useQuery<PaginatedWorkflowRunsV2>({
     queryKey: runQueryKeys.monitor(offset, limit, status),
     queryFn: () => getWorkflowMonitorRuns(offset, limit, status),
-    staleTime: 30 * 1000,
     refetchOnWindowFocus: true,
     refetchInterval,
   })

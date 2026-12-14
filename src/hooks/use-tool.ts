@@ -26,7 +26,7 @@ import {
   searchTools,
   updateTool,
 } from '@/app/actions/tool'
-import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import { broadcastInvalidate, invalidateAndBroadcast } from '@/lib/cache-sync'
 import { libraryQueryKeys, toolQueryKeys } from '@/lib/query-keys'
 import type { ToolArgPublic } from '@/types/node'
 import type {
@@ -138,7 +138,6 @@ export const useToolUsage = (
     queryKey: toolQueryKeys.usage(uid, workflowOffset, runOffset, limit),
     queryFn: () => getToolUsage(uid, workflowOffset, runOffset, limit),
     enabled: enabled && !!uid,
-    staleTime: 30 * 1000,
   })
 }
 
@@ -237,9 +236,8 @@ export const useMarkToolAIChecked = () => {
       queryClient.setQueryData<ToolArgPublic>(toolQueryKeys.arg(uid), (tool) =>
         tool ? { ...tool, tags: data.tags } : tool,
       )
+      broadcastInvalidate(toolQueryKeys.detail(uid), toolQueryKeys.arg(uid))
       void invalidateAndBroadcast(queryClient, [
-        toolQueryKeys.detail(uid),
-        toolQueryKeys.arg(uid),
         toolQueryKeys.listAll,
         toolQueryKeys.groupToolsAll,
         toolQueryKeys.searchAll,

@@ -9,11 +9,9 @@ import {
   deleteProjectFileMapping,
   deleteSample,
   deleteSampleFile,
-  getProjectFileMapping,
   getProjectFileMappings,
   getSample,
   getSampleCount,
-  getSampleFiles,
   getSamples,
   updateProjectFileMapping,
   updateSample,
@@ -27,7 +25,6 @@ import type {
   PaginatedSamples,
   ProjectFileMapping,
   Sample,
-  SampleFile,
   SampleListItem,
   UpdateProjectFileMappingRequest,
   UpdateSampleRequest,
@@ -52,7 +49,6 @@ export function useSamples(
       return page.data
     },
     enabled: !!projectId,
-    staleTime: 30 * 1000,
   })
 }
 
@@ -68,7 +64,6 @@ export function useSamplesPage(
     queryKey: sampleQueryKeys.page(projectId, offset, limit),
     queryFn: () => getSamples(projectId, offset, limit),
     enabled: !!projectId,
-    staleTime: 30 * 1000,
   })
 }
 
@@ -80,7 +75,6 @@ export function useSampleCount(projectId: string) {
     queryKey: sampleQueryKeys.count(projectId),
     queryFn: () => getSampleCount(projectId),
     enabled: !!projectId,
-    staleTime: 30 * 1000,
   })
 }
 
@@ -92,19 +86,6 @@ export function useSample(projectId: string, sampleUid: string) {
     queryKey: sampleQueryKeys.detail(projectId, sampleUid),
     queryFn: () => getSample(projectId, sampleUid),
     enabled: !!projectId && !!sampleUid,
-    staleTime: 30 * 1000,
-  })
-}
-
-/**
- * 获取样本的文件列表
- */
-export function useSampleFiles(projectId: string, sampleUid: string) {
-  return useQuery<SampleFile[]>({
-    queryKey: sampleQueryKeys.files(projectId, sampleUid),
-    queryFn: () => getSampleFiles(projectId, sampleUid),
-    enabled: !!projectId && !!sampleUid,
-    staleTime: 30 * 1000,
   })
 }
 
@@ -148,10 +129,9 @@ export function useUpdateSample() {
       sampleUid: string
       data: UpdateSampleRequest
     }) => updateSample(projectId, sampleUid, data),
-    onSuccess: (_, { projectId, sampleUid }) => {
+    onSuccess: (_, { projectId }) => {
       void invalidateAndBroadcast(queryClient, [
         sampleQueryKeys.project(projectId),
-        sampleQueryKeys.detail(projectId, sampleUid),
       ])
     },
   })
@@ -196,7 +176,6 @@ export function useAddSampleFile() {
     onSuccess: (_, { projectId, sampleUid }) => {
       void invalidateAndBroadcast(queryClient, [
         sampleQueryKeys.detail(projectId, sampleUid),
-        sampleQueryKeys.files(projectId, sampleUid),
       ])
     },
   })
@@ -220,7 +199,6 @@ export function useDeleteSampleFile() {
     onSuccess: (_, { projectId, sampleUid }) => {
       void invalidateAndBroadcast(queryClient, [
         sampleQueryKeys.detail(projectId, sampleUid),
-        sampleQueryKeys.files(projectId, sampleUid),
       ])
     },
   })
@@ -244,7 +222,6 @@ export function useCalculateSampleFileMd5() {
     onSuccess: (_, { projectId, sampleUid }) => {
       void invalidateAndBroadcast(queryClient, [
         sampleQueryKeys.detail(projectId, sampleUid),
-        sampleQueryKeys.files(projectId, sampleUid),
       ])
     },
   })
@@ -262,19 +239,6 @@ export function useProjectFileMappings(projectId: string) {
     queryKey: sampleQueryKeys.fileMappingsAll(projectId),
     queryFn: () => getProjectFileMappings(projectId),
     enabled: !!projectId,
-    staleTime: 30 * 1000,
-  })
-}
-
-/**
- * 获取特定的文件映射
- */
-export function useProjectFileMapping(projectId: string, keyword: string) {
-  return useQuery<ProjectFileMapping>({
-    queryKey: sampleQueryKeys.fileMapping(projectId, keyword),
-    queryFn: () => getProjectFileMapping(projectId, keyword),
-    enabled: !!projectId && !!keyword,
-    staleTime: 30 * 1000,
   })
 }
 

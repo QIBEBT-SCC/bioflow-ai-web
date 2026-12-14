@@ -2,7 +2,7 @@ import { ChevronDownIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, type ReactNode } from 'react'
 import { LogViewer } from '@/components/workflow/log-viewer'
-import { useNodeRunLogStream } from '@/hooks/use-node-run-v2'
+import { useNodeRunLogStream } from '@/hooks/use-task'
 
 export interface TerminalPanelProps {
   title?: ReactNode

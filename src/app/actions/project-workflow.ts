@@ -9,7 +9,6 @@ import type {
   PaginatedWorkflowRunsV2,
   ProjectWorkflowRunRequestV2,
   WorkflowRunStatisticsV2,
-  WorkflowRunV2,
 } from '@/types/workflow-v2'
 
 /**
@@ -128,13 +127,6 @@ export async function getProjectRuns(
 }
 
 /**
- * 获取项目运行实例数量
- */
-export async function getProjectRunCount(projectId: string): Promise<number> {
-  return (await getProjectRunStats(projectId)).total
-}
-
-/**
  * 获取项目运行实例统计信息
  */
 export async function getProjectRunStats(
@@ -162,14 +154,4 @@ export async function downloadWorkflowPackage(
   const match = disposition.match(/filename="?([^"]+)"?/)
   const filename = match?.[1] ?? `${workflowUid}_results.zip`
   return { blob, filename }
-}
-
-/**
- * 获取运行实例详情
- */
-export async function getProjectRun(
-  _projectId: string,
-  runUid: string,
-): Promise<WorkflowRunV2> {
-  return await clientFetchV2<WorkflowRunV2>(`/runs/${runUid}`)
 }

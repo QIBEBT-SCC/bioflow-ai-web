@@ -7,19 +7,17 @@ import {
   deleteLLMModel,
   deleteLLMProvider,
   downloadLLMStatisticsDetails,
-  getLLMModel,
   getLLMModels,
-  getLLMProvider,
   getLLMProviders,
   getLLMSettings,
   getLLMStatisticsDetails,
   getLLMStatisticsOverview,
-  getProviderModels,
   testLLMModel,
   updateLLMModel,
   updateLLMProvider,
   updateLLMSetting,
 } from '@/app/actions/setting'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
 import { settingQueryKeys } from '@/lib/query-keys'
 import type {
   LLMModelCreate,
@@ -46,30 +44,6 @@ export function useLLMModels() {
     queryKey: settingQueryKeys.models(),
     queryFn: getLLMModels,
     staleTime: 60 * 1000,
-  })
-}
-
-export function useProviderModels(providerId: number) {
-  return useQuery({
-    queryKey: settingQueryKeys.providerModels(providerId),
-    queryFn: () => getProviderModels(providerId),
-    enabled: !!providerId,
-  })
-}
-
-export function useLLMProvider(id: number) {
-  return useQuery({
-    queryKey: settingQueryKeys.provider(id),
-    queryFn: () => getLLMProvider(id),
-    enabled: !!id,
-  })
-}
-
-export function useLLMModel(id: number) {
-  return useQuery({
-    queryKey: settingQueryKeys.model(id),
-    queryFn: () => getLLMModel(id),
-    enabled: !!id,
   })
 }
 
@@ -129,7 +103,7 @@ export function useCreateLLMProvider() {
   return useMutation({
     mutationFn: (data: LLMProviderCreate) => createLLMProvider(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.providers() })
+      void invalidateAndBroadcast(queryClient, [settingQueryKeys.providers()])
     },
   })
 }
@@ -140,9 +114,11 @@ export function useUpdateLLMProvider() {
     mutationFn: ({ id, data }: { id: number; data: LLMProviderUpdate }) =>
       updateLLMProvider(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.providers() })
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.models() })
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.settings() })
+      void invalidateAndBroadcast(queryClient, [
+        settingQueryKeys.providers(),
+        settingQueryKeys.models(),
+        settingQueryKeys.settings(),
+      ])
     },
   })
 }
@@ -152,9 +128,11 @@ export function useDeleteLLMProvider() {
   return useMutation({
     mutationFn: (id: number) => deleteLLMProvider(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.providers() })
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.models() })
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.settings() })
+      void invalidateAndBroadcast(queryClient, [
+        settingQueryKeys.providers(),
+        settingQueryKeys.models(),
+        settingQueryKeys.settings(),
+      ])
     },
   })
 }
@@ -166,11 +144,10 @@ export function useCreateLLMModel() {
   return useMutation({
     mutationFn: (data: LLMModelCreate) => createLLMModel(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.models() })
-      queryClient.invalidateQueries({
-        queryKey: settingQueryKeys.providerModelsAll,
-      })
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.providers() })
+      void invalidateAndBroadcast(queryClient, [
+        settingQueryKeys.models(),
+        settingQueryKeys.providers(),
+      ])
     },
   })
 }
@@ -181,11 +158,10 @@ export function useUpdateLLMModel() {
     mutationFn: ({ id, data }: { id: number; data: LLMModelUpdate }) =>
       updateLLMModel(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.models() })
-      queryClient.invalidateQueries({
-        queryKey: settingQueryKeys.providerModelsAll,
-      })
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.providers() })
+      void invalidateAndBroadcast(queryClient, [
+        settingQueryKeys.models(),
+        settingQueryKeys.providers(),
+      ])
     },
   })
 }
@@ -195,11 +171,10 @@ export function useDeleteLLMModel() {
   return useMutation({
     mutationFn: (id: number) => deleteLLMModel(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.models() })
-      queryClient.invalidateQueries({
-        queryKey: settingQueryKeys.providerModelsAll,
-      })
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.providers() })
+      void invalidateAndBroadcast(queryClient, [
+        settingQueryKeys.models(),
+        settingQueryKeys.providers(),
+      ])
     },
   })
 }
@@ -219,7 +194,7 @@ export function useUpdateLLMSetting() {
   return useMutation({
     mutationFn: (data: LLMSettingUpdate) => updateLLMSetting(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: settingQueryKeys.settings() })
+      void invalidateAndBroadcast(queryClient, [settingQueryKeys.settings()])
     },
   })
 }

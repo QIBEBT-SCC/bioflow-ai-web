@@ -41,8 +41,7 @@ import {
   toolQueryKeys,
   workflowQueryKeys,
 } from '@/lib/query-keys'
-
-export { agentQueryKeys }
+import { readSseStream } from '@/lib/sse'
 
 import type {
   AgentEvent,
@@ -66,7 +65,6 @@ export function useInfiniteAgentSessions(scope: AgentScope, limit = 8) {
     initialPageParam: null,
     getNextPageParam: (page) =>
       page.has_more ? (page.next_cursor ?? undefined) : undefined,
-    staleTime: 30_000,
     refetchOnWindowFocus: true,
   })
 }
@@ -358,26 +356,16 @@ export function useAgentRunEvents({
           cursor,
           controller.signal,
         )
-        const reader = response.body?.getReader()
-        if (reader) {
-          const decoder = new TextDecoder()
-          let buffer = ''
-          while (!controller.signal.aborted) {
-            const { value, done } = await reader.read()
-            if (done) break
-            buffer += decoder.decode(value, { stream: true })
-            const frames = buffer.split(/\r?\n\r?\n/)
-            buffer = frames.pop() ?? ''
+        if (response.body) {
+          await readSseStream(response, controller.signal, (frames) => {
             const parsed: AgentEvent[] = []
             for (const frame of frames) {
-              const data = frame
-                .split(/\r?\n/)
-                .find((line) => line.startsWith('data: '))
-                ?.slice(6)
-              if (data) parsed.push(JSON.parse(data) as AgentEvent)
+              if (frame.data) {
+                parsed.push(JSON.parse(frame.data) as AgentEvent)
+              }
             }
             if (parsed.length > 0) accept(parsed)
-          }
+          })
         }
       } catch (error) {
         if (controller.signal.aborted) return
@@ -437,9 +425,7 @@ function syncRunStarted(
   })
   void invalidateAndBroadcast(queryClient, [
     agentQueryKeys.lists(),
-    agentQueryKeys.session(run.session_uid),
-    agentQueryKeys.runs(run.session_uid),
-    agentQueryKeys.messages(run.session_uid),
+    agentQueryKeys.sessionRoot(run.session_uid),
   ])
 }
 

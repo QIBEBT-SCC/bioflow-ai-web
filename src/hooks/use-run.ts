@@ -10,10 +10,8 @@ import { toast } from 'sonner'
 import {
   cancelRun,
   getRun,
-  getRunCount,
   getRunFiles,
   getRunStats,
-  getRuns,
   newRunInstance,
 } from '@/app/actions/run'
 import { invalidateAndBroadcast } from '@/lib/cache-sync'
@@ -26,7 +24,6 @@ import {
 import type { RunFileNode } from '@/types/run'
 import type { WorkflowDefinition } from '@/types/workflow'
 import type {
-  PaginatedWorkflowRunsV2,
   WorkflowRunStatisticsV2,
   WorkflowRunV2,
 } from '@/types/workflow-v2'
@@ -58,7 +55,6 @@ export const useNewRunInstance = () => {
       // 刷新运行实例列表
       void invalidateAndBroadcast(queryClient, [
         runQueryKeys.all,
-        runQueryKeys.count(),
         runQueryKeys.stats(),
       ])
     },
@@ -69,44 +65,6 @@ export const useNewRunInstance = () => {
         }),
       )
     },
-  })
-}
-
-/**
- * 获取运行实例列表（分页）
- */
-export const useRuns = (
-  offset: number = 0,
-  limit: number = 20,
-  refetchInterval?:
-    | number
-    | false
-    | ((query: Query<PaginatedWorkflowRunsV2>) => number | false | undefined),
-) => {
-  return useQuery<PaginatedWorkflowRunsV2>({
-    queryKey: runQueryKeys.list(offset, limit),
-    queryFn: () => getRuns(offset, limit),
-    staleTime: 30 * 1000, // 30秒缓存，运行状态变化较快
-    refetchOnWindowFocus: true,
-    refetchInterval,
-  })
-}
-
-/**
- * 获取运行实例总数
- */
-export const useRunCount = (
-  refetchInterval?:
-    | number
-    | false
-    | ((query: Query<number>) => number | false | undefined),
-) => {
-  return useQuery<number>({
-    queryKey: runQueryKeys.count(),
-    queryFn: () => getRunCount(),
-    staleTime: 30 * 1000,
-    refetchOnWindowFocus: true,
-    refetchInterval,
   })
 }
 
@@ -122,7 +80,6 @@ export const useRunStats = (
   return useQuery<WorkflowRunStatisticsV2>({
     queryKey: runQueryKeys.stats(),
     queryFn: () => getRunStats(),
-    staleTime: 30 * 1000,
     refetchOnWindowFocus: true,
     refetchInterval,
   })
@@ -142,7 +99,6 @@ export const useRun = (
     queryKey: runQueryKeys.detail(uid),
     queryFn: () => getRun(uid),
     enabled: !!uid,
-    staleTime: 30 * 1000,
     refetchOnWindowFocus: true,
     refetchInterval,
   })
@@ -179,13 +135,11 @@ export const useRunStream = (uid: string) => {
           source.close()
           const keys: (readonly unknown[])[] = [
             runQueryKeys.all,
-            runQueryKeys.count(),
             runQueryKeys.stats(),
           ]
           if (run.project_id !== null) {
             keys.push(
               projectQueryKeys.runsAll(String(run.project_id)),
-              projectQueryKeys.runStats(String(run.project_id)),
               downstreamQueryKeys.availableInputs(run.project_id),
             )
           }
@@ -210,7 +164,6 @@ export const useCancelRun = () => {
       queryClient.setQueryData(runQueryKeys.detail(runUid), updatedRun)
       await invalidateAndBroadcast(queryClient, [
         runQueryKeys.all,
-        runQueryKeys.count(),
         runQueryKeys.stats(),
         nodeRunQueryKeys.all,
         runQueryKeys.foreachItemsAll,

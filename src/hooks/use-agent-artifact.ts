@@ -11,8 +11,6 @@ import { invalidateAndBroadcast } from '@/lib/cache-sync'
 import { agentArtifactQueryKeys, agentQueryKeys } from '@/lib/query-keys'
 import type { AgentArtifact } from '@/types/agent-artifact'
 
-export { agentArtifactQueryKeys }
-
 export function useProjectAgentArtifacts(projectId: string) {
   return useQuery({
     queryKey: agentArtifactQueryKeys.project(projectId),

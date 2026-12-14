@@ -71,9 +71,9 @@ export default function WorkflowPage() {
 
   const handleForceRefresh = useCallback(() => {
     setLastRefreshTime(new Date())
-    queryClient.invalidateQueries({ queryKey: runQueryKeys.all }).then()
-    queryClient.invalidateQueries({ queryKey: runQueryKeys.stats() }).then()
-    queryClient.invalidateQueries({ queryKey: nodeRunQueryKeys.all }).then()
+    void queryClient.invalidateQueries({ queryKey: runQueryKeys.all })
+    void queryClient.invalidateQueries({ queryKey: runQueryKeys.stats() })
+    void queryClient.invalidateQueries({ queryKey: nodeRunQueryKeys.all })
   }, [queryClient])
 
   return (

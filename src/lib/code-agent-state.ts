@@ -5,7 +5,7 @@ import type {
   CodeAgentTool,
 } from '@/types/code-agent'
 
-export function eventSequence(id: string) {
+function eventSequence(id: string) {
   return Number(id.split('-')[0])
 }
 export function codingEventState(

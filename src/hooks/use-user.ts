@@ -9,6 +9,7 @@ import {
   updateUserRole,
   updateUserStatus,
 } from '@/app/actions/user'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
 import { authQueryKeys, userQueryKeys } from '@/lib/query-keys'
 import type { UserRole } from '@/types/auth'
 
@@ -27,8 +28,10 @@ export function useUpdateUserProfile() {
     mutationFn: ({ userId, username }: { userId: number; username: string }) =>
       updateUserProfile(userId, { username }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: userQueryKeys.all })
-      queryClient.invalidateQueries({ queryKey: authQueryKeys.me() })
+      void invalidateAndBroadcast(queryClient, [
+        userQueryKeys.all,
+        authQueryKeys.me(),
+      ])
     },
   })
 }
@@ -40,15 +43,17 @@ export function useUpdateUserRole() {
     mutationFn: ({ userId, role }: { userId: number; role: UserRole }) =>
       updateUserRole(userId, { role }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: userQueryKeys.all })
-      queryClient.invalidateQueries({ queryKey: authQueryKeys.me() })
+      void invalidateAndBroadcast(queryClient, [
+        userQueryKeys.all,
+        authQueryKeys.me(),
+      ])
     },
   })
 }
 
 function useInvalidateUsers() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: userQueryKeys.all })
+  return () => invalidateAndBroadcast(queryClient, [userQueryKeys.all])
 }
 
 export function useCreateUser() {

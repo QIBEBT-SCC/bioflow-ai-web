@@ -12,8 +12,6 @@ import {
   addWorkflowToProject,
   cancelProjectWorkflowRuns,
   downloadWorkflowPackage,
-  getProjectRun,
-  getProjectRunCount,
   getProjectRunStats,
   getProjectRuns,
   getProjectWorkflows,
@@ -39,7 +37,6 @@ import type {
   ProjectWorkflowRunRequestV2,
   WorkflowRunStatisticsV2,
   WorkflowRunSummaryV2,
-  WorkflowRunV2,
 } from '@/types/workflow-v2'
 
 // ============================================
@@ -59,7 +56,6 @@ export function useProjectWorkflows(
     queryKey: projectQueryKeys.workflows(projectId, offset, limit),
     queryFn: () => getProjectWorkflows(projectId, offset, limit),
     enabled: !!projectId,
-    staleTime: 30 * 1000,
     refetchInterval,
   })
 }
@@ -83,19 +79,8 @@ export function useProjectRuns(
       return page.data
     },
     enabled: !!projectId,
-    staleTime: 30 * 1000,
     refetchOnWindowFocus: true,
     refetchInterval,
-  })
-}
-
-export function useProjectRunCount(projectId: string) {
-  return useQuery<number>({
-    queryKey: projectQueryKeys.runCount(projectId),
-    queryFn: () => getProjectRunCount(projectId),
-    enabled: !!projectId,
-    staleTime: 30 * 1000,
-    refetchOnWindowFocus: true,
   })
 }
 
@@ -104,17 +89,7 @@ export function useProjectRunStats(projectId: string) {
     queryKey: projectQueryKeys.runStats(projectId),
     queryFn: () => getProjectRunStats(projectId),
     enabled: !!projectId,
-    staleTime: 30 * 1000,
     refetchOnWindowFocus: true,
-  })
-}
-
-export function useProjectRun(projectId: string, runUid: string) {
-  return useQuery<WorkflowRunV2>({
-    queryKey: projectQueryKeys.runDetail(projectId, runUid),
-    queryFn: () => getProjectRun(projectId, runUid),
-    enabled: !!projectId && !!runUid,
-    staleTime: 30 * 1000,
   })
 }
 
@@ -172,7 +147,6 @@ export function useResetProjectWorkflowRuns() {
       await invalidateAndBroadcast(queryClient, [
         projectQueryKeys.runsAll(projectId),
         runQueryKeys.all,
-        runQueryKeys.count(),
         runQueryKeys.stats(),
         nodeRunQueryKeys.all,
         sampleQueryKeys.project(projectId),
@@ -226,7 +200,6 @@ export function useRunWorkflow() {
     onSuccess: (_, { projectId }) => {
       void invalidateAndBroadcast(queryClient, [
         projectQueryKeys.runsAll(projectId),
-        projectQueryKeys.runStats(projectId),
         projectQueryKeys.workflowsAll(projectId),
       ])
     },
@@ -250,7 +223,6 @@ export function useCancelProjectWorkflowRuns() {
         projectQueryKeys.workflowsAll(projectId),
         projectQueryKeys.runsAll(projectId),
         runQueryKeys.all,
-        runQueryKeys.count(),
         runQueryKeys.stats(),
         nodeRunQueryKeys.all,
         runQueryKeys.foreachItemsAll,

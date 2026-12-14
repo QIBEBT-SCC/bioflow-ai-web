@@ -23,7 +23,7 @@ import type {
   CodeAgentSession,
 } from '@/types/code-agent'
 
-export async function codeBaselineHash(
+async function codeBaselineHash(
   nodeType: CodeNodeType,
   baseline: CodeAgentBaseline,
 ) {

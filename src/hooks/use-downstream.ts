@@ -7,7 +7,6 @@ import {
   getDownstreamAvailableInputs,
   getDownstreamNodeLog,
   getDownstreamNodeTable,
-  getDownstreamRun,
   getDownstreamWorkflow,
   listDownstreamOutputs,
   listDownstreamRuns,
@@ -20,6 +19,7 @@ import {
 } from '@/app/actions/downstream'
 import { broadcastInvalidate, invalidateAndBroadcast } from '@/lib/cache-sync'
 import { downstreamQueryKeys } from '@/lib/query-keys'
+import { type ParsedSseFrame, readSseStream } from '@/lib/sse'
 import type {
   DownstreamExecuteRequest,
   DownstreamNodePatch,
@@ -29,8 +29,6 @@ import type {
   DownstreamWorkflowDetail,
   DownstreamWorkflowReplace,
 } from '@/types/downstream'
-
-export { downstreamQueryKeys }
 
 export function useDownstreamWorkflows(
   projectId: string | number,
@@ -81,20 +79,6 @@ export function useDownstreamRuns(
     queryKey: downstreamQueryKeys.runs(projectId, wfUid),
     queryFn: () => listDownstreamRuns(projectId, wfUid),
     enabled: Boolean(projectId && wfUid) && enabled,
-    staleTime: 15_000,
-    refetchOnWindowFocus: true,
-  })
-}
-
-export function useDownstreamRun(
-  projectId: string | number,
-  wfUid: string,
-  runUid: string | null,
-) {
-  return useQuery({
-    queryKey: downstreamQueryKeys.run(projectId, wfUid, runUid ?? ''),
-    queryFn: () => getDownstreamRun(projectId, wfUid, runUid ?? ''),
-    enabled: Boolean(projectId && wfUid && runUid),
     staleTime: 15_000,
     refetchOnWindowFocus: true,
   })
@@ -178,7 +162,7 @@ export function useDeleteDownstreamWorkflow(projectId: string | number) {
     mutationFn: (wfUid: string) => deleteDownstreamWorkflow(projectId, wfUid),
     onSuccess: (_data, wfUid) => {
       queryClient.removeQueries({
-        queryKey: downstreamQueryKeys.detail(projectId, wfUid),
+        queryKey: downstreamQueryKeys.workflow(projectId, wfUid),
       })
       void invalidateAndBroadcast(queryClient, [
         downstreamQueryKeys.list(projectId),
@@ -205,9 +189,9 @@ export function useReplaceDownstreamWorkflow(
         downstreamQueryKeys.detail(projectId, wfUid),
         updated,
       )
+      broadcastInvalidate(downstreamQueryKeys.detail(projectId, wfUid))
       void invalidateAndBroadcast(queryClient, [
         downstreamQueryKeys.list(projectId),
-        downstreamQueryKeys.detail(projectId, wfUid),
       ])
     },
   })
@@ -262,9 +246,9 @@ export function useSyncDownstreamEnv(
     mutationFn: (force: boolean = true) =>
       syncDownstreamEnv(projectId, wfUid, force),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.detail(projectId, wfUid),
-      })
+      void invalidateAndBroadcast(queryClient, [
+        downstreamQueryKeys.detail(projectId, wfUid),
+      ])
     },
   })
 }
@@ -285,42 +269,6 @@ export function useExecuteDownstreamWorkflow(
       ])
     },
   })
-}
-
-interface ParsedSseFrame {
-  id?: string
-  event?: string
-  data?: string
-}
-
-function parseSseFrames(chunk: string): {
-  frames: ParsedSseFrame[]
-  remainder: string
-} {
-  const normalized = chunk.replace(/\r\n/g, '\n')
-  const parts = normalized.split('\n\n')
-  const remainder = parts.pop() ?? ''
-  const frames: ParsedSseFrame[] = []
-  for (const rawFrame of parts) {
-    if (!rawFrame.trim()) continue
-    const frame: ParsedSseFrame = {}
-    const dataLines: string[] = []
-    for (const line of rawFrame.split('\n')) {
-      if (line.startsWith(':')) continue
-      if (line.startsWith('id:')) {
-        frame.id = line.slice(3).trim()
-      } else if (line.startsWith('event:')) {
-        frame.event = line.slice(6).trim()
-      } else if (line.startsWith('data:')) {
-        dataLines.push(line.slice(5).trimStart())
-      }
-    }
-    if (dataLines.length > 0) {
-      frame.data = dataLines.join('\n')
-    }
-    frames.push(frame)
-  }
-  return { frames, remainder }
 }
 
 const NODE_STATUS_EVENTS: Partial<Record<string, DownstreamNodeRunStatus>> = {
@@ -362,16 +310,7 @@ export function useDownstreamEvents(
     const invalidateAll = () => {
       clearPendingNodeInvalidation()
       void queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.detail(projectId, wfUid),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.runs(projectId, wfUid),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.outputs(projectId, wfUid),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.logsPrefix(projectId, wfUid),
+        queryKey: downstreamQueryKeys.workflow(projectId, wfUid),
       })
       void queryClient.invalidateQueries({
         queryKey: downstreamQueryKeys.list(projectId),
@@ -420,9 +359,7 @@ export function useDownstreamEvents(
         invalidateAll()
         broadcastInvalidate(
           downstreamQueryKeys.list(projectId),
-          downstreamQueryKeys.detail(projectId, wfUid),
-          downstreamQueryKeys.runs(projectId, wfUid),
-          downstreamQueryKeys.outputs(projectId, wfUid),
+          downstreamQueryKeys.workflow(projectId, wfUid),
         )
         return
       }
@@ -435,9 +372,7 @@ export function useDownstreamEvents(
         if (frame.event === 'workspace_changed') {
           broadcastInvalidate(
             downstreamQueryKeys.list(projectId),
-            downstreamQueryKeys.detail(projectId, wfUid),
-            downstreamQueryKeys.runs(projectId, wfUid),
-            downstreamQueryKeys.outputs(projectId, wfUid),
+            downstreamQueryKeys.workflow(projectId, wfUid),
           )
         }
         return
@@ -474,8 +409,7 @@ export function useDownstreamEvents(
           lastId,
           controller.signal,
         )
-        const reader = response.body?.getReader()
-        if (!reader) {
+        if (!response.body) {
           scheduleReconnect()
           return
         }
@@ -484,16 +418,9 @@ export function useDownstreamEvents(
         }
         hasConnectedOnce = true
         retryDelayMs = 1_500
-        const decoder = new TextDecoder()
-        let buffer = ''
-        while (!controller.signal.aborted) {
-          const { value, done } = await reader.read()
-          if (done) break
-          buffer += decoder.decode(value, { stream: true })
-          const { frames, remainder } = parseSseFrames(buffer)
-          buffer = remainder
+        await readSseStream(response, controller.signal, (frames) => {
           for (const frame of frames) handleFrame(frame)
-        }
+        })
         if (!controller.signal.aborted) scheduleReconnect()
       } catch {
         if (!controller.signal.aborted) scheduleReconnect()

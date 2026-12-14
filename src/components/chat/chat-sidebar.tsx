@@ -63,7 +63,6 @@ import {
 } from '@/components/ui/message-scroller'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
-  agentQueryKeys,
   useAgentMessages,
   useAgentRun,
   useAgentRunEventHistory,
@@ -91,6 +90,7 @@ import {
 } from '@/lib/agent-inputs'
 import { parseAgentQuestionAnswers } from '@/lib/agent-questions'
 import { ClientApiError } from '@/lib/api-client'
+import { agentQueryKeys } from '@/lib/query-keys'
 import {
   getSuggestedWorkflowAgent,
   shouldSuggestBuild,

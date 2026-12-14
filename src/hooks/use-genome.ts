@@ -31,7 +31,6 @@ export const useGenomeList = (offset: number = 0, enabled: boolean = true) => {
     queryKey: genomeQueryKeys.list(offset),
     queryFn: () => getGenomeList(offset, 10),
     enabled,
-    staleTime: 30 * 1000, // 30s，因为 building 状态会变化
   })
 }
 
@@ -42,7 +41,6 @@ export const useGenomeCount = () => {
   return useQuery({
     queryKey: genomeQueryKeys.count(),
     queryFn: () => getGenomeCount(),
-    staleTime: 30 * 1000,
   })
 }
 
