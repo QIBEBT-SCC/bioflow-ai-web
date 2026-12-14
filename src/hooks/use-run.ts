@@ -21,9 +21,11 @@ import {
   projectQueryKeys,
   runQueryKeys,
 } from '@/lib/query-keys'
+import { applyRunPatch } from '@/lib/run-patch'
 import type { RunFileNode } from '@/types/run'
 import type { WorkflowDefinition } from '@/types/workflow'
 import type {
+  WorkflowRunPatchV2,
   WorkflowRunStatisticsV2,
   WorkflowRunV2,
 } from '@/types/workflow-v2'
@@ -122,9 +124,51 @@ export const useRunStream = (uid: string) => {
       return
     lastRawRef.current = null
 
-    const source = new EventSource(`${V2_API_URL}/runs/${uid}/stream`, {
-      withCredentials: true,
+    const source = new EventSource(
+      `${V2_API_URL}/runs/${uid}/stream?mode=delta`,
+      {
+        withCredentials: true,
+      },
+    )
+
+    const finalizeSettled = (projectId: number | null) => {
+      source.close()
+      const keys: (readonly unknown[])[] = [
+        runQueryKeys.all,
+        runQueryKeys.stats(),
+      ]
+      if (projectId !== null) {
+        keys.push(
+          projectQueryKeys.runsAll(String(projectId)),
+          downstreamQueryKeys.availableInputs(projectId),
+        )
+      }
+      void invalidateAndBroadcast(queryClient, keys)
+    }
+
+    source.addEventListener('run_patch', (event) => {
+      try {
+        const patch = JSON.parse(
+          (event as MessageEvent<string>).data,
+        ) as WorkflowRunPatchV2
+        queryClient.setQueryData<WorkflowRunV2>(
+          runQueryKeys.detail(uid),
+          (prev) => (prev ? applyRunPatch(prev, patch) : prev),
+        )
+        if (patch.settled) {
+          const currentProjectId =
+            queryClient.getQueryData<WorkflowRunV2>(runQueryKeys.detail(uid))
+              ?.project_id ?? null
+          finalizeSettled(currentProjectId)
+        }
+      } catch {}
     })
+
+    source.addEventListener('generation_changed', () => {
+      source.close()
+      void invalidateAndBroadcast(queryClient, [runQueryKeys.detail(uid)])
+    })
+
     source.onmessage = (event) => {
       if (event.data === lastRawRef.current) return
       try {
@@ -132,18 +176,7 @@ export const useRunStream = (uid: string) => {
         lastRawRef.current = event.data
         queryClient.setQueryData(runQueryKeys.detail(uid), run)
         if (run.settled) {
-          source.close()
-          const keys: (readonly unknown[])[] = [
-            runQueryKeys.all,
-            runQueryKeys.stats(),
-          ]
-          if (run.project_id !== null) {
-            keys.push(
-              projectQueryKeys.runsAll(String(run.project_id)),
-              downstreamQueryKeys.availableInputs(run.project_id),
-            )
-          }
-          void invalidateAndBroadcast(queryClient, keys)
+          finalizeSettled(run.project_id)
         }
       } catch {}
     }
