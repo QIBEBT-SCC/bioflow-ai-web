@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { toast } from 'sonner'
 import {
   cancelRun,
@@ -114,7 +114,6 @@ export const useRun = (
 export const useRunStream = (uid: string) => {
   const queryClient = useQueryClient()
   const { data: initialRun } = useRun(uid)
-  const lastRawRef = useRef<string | null>(null)
   const hasInitial = Boolean(initialRun)
   const isSettled = Boolean(initialRun?.settled)
   const initialGeneration = initialRun?.generation
@@ -122,14 +121,10 @@ export const useRunStream = (uid: string) => {
   useEffect(() => {
     if (!uid || !hasInitial || isSettled || initialGeneration === undefined)
       return
-    lastRawRef.current = null
 
-    const source = new EventSource(
-      `${V2_API_URL}/runs/${uid}/stream?mode=delta`,
-      {
-        withCredentials: true,
-      },
-    )
+    const source = new EventSource(`${V2_API_URL}/runs/${uid}/stream`, {
+      withCredentials: true,
+    })
 
     const finalizeSettled = (projectId: number | null) => {
       source.close()
@@ -169,17 +164,6 @@ export const useRunStream = (uid: string) => {
       void invalidateAndBroadcast(queryClient, [runQueryKeys.detail(uid)])
     })
 
-    source.onmessage = (event) => {
-      if (event.data === lastRawRef.current) return
-      try {
-        const run = JSON.parse(event.data) as WorkflowRunV2
-        lastRawRef.current = event.data
-        queryClient.setQueryData(runQueryKeys.detail(uid), run)
-        if (run.settled) {
-          finalizeSettled(run.project_id)
-        }
-      } catch {}
-    }
     return () => source.close()
   }, [uid, hasInitial, isSettled, initialGeneration, queryClient])
 

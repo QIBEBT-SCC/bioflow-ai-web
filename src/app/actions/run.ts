@@ -74,13 +74,14 @@ export async function getRunFiles(runUid: string): Promise<RunFileNode[]> {
  */
 export async function getRunFileContent(
   runUid: string,
+  generation: number,
   path: string,
 ): Promise<string> {
-  const response = await clientFetchV2(`/runs/${runUid}/files/content`, {
-    method: 'POST',
-    body: JSON.stringify({ path }),
-    raw: true,
-  })
+  const encodedPath = path.split('/').map(encodeURIComponent).join('/')
+  const response = await clientFetchV2(
+    `/runs/${encodeURIComponent(runUid)}/files/view/${generation}/${encodedPath}`,
+    { raw: true },
+  )
   return response.text()
 }
 

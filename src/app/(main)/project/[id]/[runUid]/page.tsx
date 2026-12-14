@@ -88,8 +88,6 @@ function tabReducer(state: TabState, action: TabAction): TabState {
         ),
       }
     case 'CLOSE_TAB': {
-      const closing = state.openTabs.find((t) => t.id === action.id)
-      if (closing?.blobUrl) URL.revokeObjectURL(closing.blobUrl)
       const newTabs = state.openTabs.filter((t) => t.id !== action.id)
       let nextActiveId = state.activeTabId
       if (state.activeTabId === action.id) {
@@ -174,12 +172,10 @@ function RunFlowContent({
       tabGeneration.current !== null &&
       tabGeneration.current !== run.generation
     ) {
-      for (const tab of openTabs)
-        if (tab.blobUrl) URL.revokeObjectURL(tab.blobUrl)
       dispatchTabs({ type: 'RESET' })
     }
     tabGeneration.current = run.generation
-  }, [run?.generation, openTabs])
+  }, [run?.generation])
 
   const handleResizeStart = useCallback(
     (e: React.MouseEvent) => {
@@ -373,7 +369,11 @@ function RunFlowContent({
       })
       if (!needsContent) return
       try {
-        const content = await getRunFileContent(runUid, path)
+        const content = await getRunFileContent(
+          runUid,
+          requestGeneration ?? 0,
+          path,
+        )
         if (activeGenerationRef.current !== requestGeneration) return
         dispatchTabs({
           type: 'UPDATE_TAB',
@@ -394,16 +394,6 @@ function RunFlowContent({
 
   const handleCloseTab = useCallback((tabId: string) => {
     dispatchTabs({ type: 'CLOSE_TAB', id: tabId })
-  }, [])
-
-  const openTabsRef = useRef(openTabs)
-  openTabsRef.current = openTabs
-  useEffect(() => {
-    return () => {
-      for (const tab of openTabsRef.current) {
-        if (tab.blobUrl) URL.revokeObjectURL(tab.blobUrl)
-      }
-    }
   }, [])
 
   return (
@@ -485,7 +475,6 @@ function RunFlowContent({
                 generation={run?.generation ?? 0}
                 active={activeTabId === tab.id}
                 content={tab.content}
-                blobUrl={tab.blobUrl}
                 loading={tab.loading}
                 error={tab.error}
               />

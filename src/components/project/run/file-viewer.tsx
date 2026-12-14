@@ -54,7 +54,6 @@ interface FileViewerProps {
   downloadUrl?: string
   active: boolean
   content?: string // text / json
-  blobUrl?: string // image
   loading?: boolean
   error?: string
 }
@@ -95,7 +94,7 @@ export function FileViewer(props: FileViewerProps) {
     (props.runUid
       ? getRunFileViewUrl(props.runUid, props.generation ?? 0, props.path)
       : '')
-  const downloadUrl = props.downloadUrl ?? props.blobUrl ?? viewUrl
+  const downloadUrl = props.downloadUrl ?? viewUrl
   const Icon = RUN_FILE_ICONS[props.fileType]
 
   return (
@@ -278,7 +277,6 @@ function VisualPreview({
   generation,
   active,
   content,
-  blobUrl,
   wrap,
   viewUrl,
   onShowText,
@@ -318,12 +316,11 @@ function VisualPreview({
     )
   }
 
-  const imageSrc = blobUrl || viewUrl
-  if (fileType === 'image' && imageSrc) {
+  if (fileType === 'image' && viewUrl) {
     return (
       <div className='relative size-full bg-[repeating-conic-gradient(var(--muted)_0%_25%,transparent_0%_50%)] bg-size-[16px_16px]'>
         <Image
-          src={imageSrc}
+          src={viewUrl}
           alt={fileName}
           fill
           unoptimized

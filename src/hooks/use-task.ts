@@ -8,7 +8,6 @@ import {
   getTask,
   getTaskLog,
   getTaskMonitor,
-  type TaskLogResponse,
 } from '@/app/actions/task'
 import { appendLogChunk } from '@/lib/log-buffer'
 import { nodeRunQueryKeys } from '@/lib/query-keys'
@@ -84,19 +83,6 @@ export const useTaskMonitor = (uid: string, isRunning = false) => {
     queryFn: () => getTaskMonitor(uid),
     enabled: !!uid,
     refetchInterval: isRunning ? 30 * 1000 : false,
-  })
-}
-
-/**
- * 获取任务日志
- */
-export const useTaskLog = (uid: string, refetchInterval?: number | false) => {
-  return useQuery<TaskLogResponse>({
-    queryKey: nodeRunQueryKeys.log(uid),
-    queryFn: () => getTaskLog(uid),
-    enabled: !!uid,
-    staleTime: 5 * 60 * 1000,
-    refetchInterval,
   })
 }
 
