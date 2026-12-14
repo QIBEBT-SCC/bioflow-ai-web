@@ -103,7 +103,11 @@ export function useNodeRunLogStream(
   isRunning: boolean,
   enabled = true,
 ) {
-  const { data: initial } = useQuery({
+  const {
+    data: initial,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: nodeRunQueryKeys.log(uid),
     queryFn: () => getTaskLog(uid),
     enabled: enabled && !!uid,
@@ -146,6 +150,17 @@ export function useNodeRunLogStream(
     return () => source.close()
   }, [uid, isRunning, enabled, initialOffset])
 
-  if (!enabled) return null
-  return streamed?.uid === uid ? streamed.content : (initial?.content ?? null)
+  const content = !enabled
+    ? null
+    : streamed?.uid === uid
+      ? streamed.content
+      : (initial?.content ?? null)
+
+  return {
+    content,
+    isLoading: enabled && Boolean(uid) ? isLoading : false,
+    error:
+      error instanceof Error ? error : error ? new Error(String(error)) : null,
+    truncated: false,
+  }
 }

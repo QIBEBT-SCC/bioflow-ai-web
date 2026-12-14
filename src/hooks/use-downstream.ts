@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   createDownstreamWorkflow,
   deleteDownstreamWorkflow,
@@ -93,7 +93,9 @@ export function useDownstreamNodeLog(
 ) {
   const enabled = options?.enabled ?? true
   const isStreaming = options?.isStreaming ?? false
-  return useQuery({
+  const targetKey = `${projectId}:${wfUid}:${runUid ?? ''}:${nodeId ?? ''}`
+
+  const initialQuery = useQuery({
     queryKey: downstreamQueryKeys.nodeLog(
       projectId,
       wfUid,
@@ -103,8 +105,136 @@ export function useDownstreamNodeLog(
     queryFn: () =>
       getDownstreamNodeLog(projectId, wfUid, runUid ?? '', nodeId ?? ''),
     enabled: Boolean(projectId && wfUid && runUid && nodeId) && enabled,
-    refetchInterval: isStreaming ? 1_500 : false,
+    staleTime: 5_000,
+    refetchOnWindowFocus: !isStreaming,
   })
+
+  const [tailState, setTailState] = useState<{
+    key: string
+    updatedAt: number
+    content: string
+    offset: number
+    truncated: boolean
+  } | null>(null)
+  const tailStateRef = useRef(tailState)
+  tailStateRef.current = tailState
+  const wasStreamingRef = useRef(false)
+
+  const initialData = initialQuery.data
+  const initialOffset = initialData?.offset
+  const initialUpdatedAt = initialQuery.dataUpdatedAt
+
+  useEffect(() => {
+    const canPoll =
+      Boolean(projectId && wfUid && runUid && nodeId) &&
+      enabled &&
+      initialOffset !== undefined
+    const justStopped = wasStreamingRef.current && !isStreaming
+    wasStreamingRef.current = isStreaming
+
+    if (!canPoll || (!isStreaming && !justStopped)) return
+
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const activeTail =
+      tailStateRef.current?.key === targetKey &&
+      tailStateRef.current.updatedAt === initialUpdatedAt
+        ? tailStateRef.current
+        : null
+    let currentOffset = activeTail ? activeTail.offset : initialOffset
+
+    const pollOnce = async () => {
+      try {
+        const delta = await getDownstreamNodeLog(
+          projectId,
+          wfUid,
+          runUid ?? '',
+          nodeId ?? '',
+          { offset: currentOffset, signal: controller.signal },
+        )
+        if (controller.signal.aborted) return
+
+        const rotated = (delta.start_offset ?? 0) === 0 && currentOffset > 0
+        if (rotated || delta.content) {
+          setTailState((prev) => {
+            const matchingPrev =
+              prev?.key === targetKey && prev.updatedAt === initialUpdatedAt
+                ? prev
+                : null
+            const baseContent = matchingPrev
+              ? matchingPrev.content
+              : (initialData?.content ?? '')
+            const baseTruncated = matchingPrev
+              ? matchingPrev.truncated
+              : Boolean(initialData?.truncated)
+            return {
+              key: targetKey,
+              updatedAt: initialUpdatedAt,
+              content: rotated ? delta.content : baseContent + delta.content,
+              offset: delta.offset,
+              truncated: rotated ? Boolean(delta.truncated) : baseTruncated,
+            }
+          })
+        }
+        currentOffset = delta.offset
+      } catch {
+        // Ignore abort or transient errors; next tick retries.
+      }
+
+      if (!controller.signal.aborted && isStreaming) {
+        timer = setTimeout(() => {
+          void pollOnce()
+        }, 1_500)
+      }
+    }
+
+    if (justStopped) {
+      void pollOnce()
+    } else {
+      timer = setTimeout(() => {
+        void pollOnce()
+      }, 1_500)
+    }
+
+    return () => {
+      controller.abort()
+      if (timer !== null) clearTimeout(timer)
+    }
+  }, [
+    projectId,
+    wfUid,
+    runUid,
+    nodeId,
+    targetKey,
+    enabled,
+    isStreaming,
+    initialOffset,
+    initialUpdatedAt,
+    initialData?.content,
+    initialData?.truncated,
+  ])
+
+  const data = useMemo(() => {
+    if (!initialData) return undefined
+    if (
+      tailState?.key === targetKey &&
+      tailState.updatedAt === initialUpdatedAt
+    ) {
+      return {
+        ...initialData,
+        content: tailState.content,
+        offset: tailState.offset,
+        truncated: tailState.truncated,
+      }
+    }
+    return initialData
+  }, [initialData, initialUpdatedAt, tailState, targetKey])
+
+  return {
+    data,
+    isLoading: initialQuery.isLoading,
+    error: initialQuery.error,
+  }
 }
 
 export function useDownstreamOutputs(

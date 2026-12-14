@@ -188,9 +188,23 @@ export async function getDownstreamNodeLog(
   wfUid: string,
   runUid: string,
   nodeId: string,
+  options?: {
+    offset?: number
+    tailBytes?: number
+    signal?: AbortSignal
+  },
 ) {
+  const params: Record<string, string> = {}
+  if (options?.offset !== undefined) params.offset = String(options.offset)
+  if (options?.tailBytes !== undefined)
+    params.tail_bytes = String(options.tailBytes)
+
   return clientFetch<DownstreamNodeLogResponse>(
     `${basePath(projectId)}/${wfUid}/runs/${runUid}/nodes/${encodeURIComponent(nodeId)}/log`,
+    {
+      ...(Object.keys(params).length > 0 ? { params } : {}),
+      signal: options?.signal,
+    },
   )
 }
 

@@ -101,7 +101,11 @@ export const RunTerminal = memo(function RunTerminal({
   height,
   onResizeStart,
 }: RunTerminalProps) {
-  const logContent = useNodeRunLogStream(taskUid ?? '', isStreaming, isOpen)
+  const { content: logContent } = useNodeRunLogStream(
+    taskUid ?? '',
+    isStreaming,
+    isOpen,
+  )
 
   return (
     <TerminalPanel
