@@ -1,10 +1,16 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  type Query,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
   addWorkflowToProject,
+  cancelProjectWorkflowRuns,
   downloadWorkflowPackage,
   getProjectRun,
   getProjectRunCount,
@@ -18,6 +24,7 @@ import {
 import type {
   AddWorkflowRequest,
   ProjectWorkflow,
+  WorkflowRunCancelResult,
   WorkflowRunResult,
 } from '@/types/project-workflow'
 import type {
@@ -35,12 +42,17 @@ export function useProjectWorkflows(
   projectId: string,
   offset: number = 0,
   limit: number = 20,
+  refetchInterval?:
+    | number
+    | false
+    | ((query: Query<ProjectWorkflow[]>) => number | false | undefined),
 ) {
   return useQuery<ProjectWorkflow[]>({
     queryKey: ['projects', projectId, 'workflows', offset, limit],
     queryFn: () => getProjectWorkflows(projectId, offset, limit),
     enabled: !!projectId,
     staleTime: 30 * 1000,
+    refetchInterval,
   })
 }
 
@@ -215,6 +227,36 @@ export function useRunWorkflow() {
       queryClient.invalidateQueries({
         queryKey: ['projects', projectId, 'workflows'],
       })
+    },
+  })
+}
+
+export function useCancelProjectWorkflowRuns() {
+  const queryClient = useQueryClient()
+  return useMutation<
+    WorkflowRunCancelResult,
+    Error,
+    {
+      projectId: string
+      workflowUid: string
+    }
+  >({
+    mutationFn: ({ projectId, workflowUid }) =>
+      cancelProjectWorkflowRuns(projectId, workflowUid),
+    onSuccess: async (_, { projectId }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ['projects', projectId, 'workflows'],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['projects', projectId, 'runs'],
+        }),
+        queryClient.invalidateQueries({ queryKey: ['runs'] }),
+        queryClient.invalidateQueries({ queryKey: ['runCount'] }),
+        queryClient.invalidateQueries({ queryKey: ['runStats'] }),
+        queryClient.invalidateQueries({ queryKey: ['node-runs'] }),
+        queryClient.invalidateQueries({ queryKey: ['foreach-items'] }),
+      ])
     },
   })
 }

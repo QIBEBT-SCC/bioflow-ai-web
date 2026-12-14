@@ -56,7 +56,8 @@
         "pending": "Pending",
         "running": "Running",
         "failed": "Failed",
-        "succeeded": "Succeeded"
+        "succeeded": "Succeeded",
+        "cancelled": "Cancelled"
       }
     },
     "AddPage": {

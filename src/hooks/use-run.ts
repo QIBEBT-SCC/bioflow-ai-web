@@ -5,9 +5,10 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import {
+  cancelRun,
   getRun,
   getRunCount,
   getRunFiles,
@@ -140,11 +141,8 @@ export const useRun = (
  * - settled=false：GET 获取初始状态后建立 SSE，FAILED 时也继续到全部独立分支收敛
  */
 export const useRunStream = (uid: string) => {
+  const queryClient = useQueryClient()
   const { data: initialRun } = useRun(uid)
-  const [streamed, setStreamed] = useState<{
-    uid: string
-    run: WorkflowRunV2
-  } | null>(null)
   const lastRawRef = useRef<string | null>(null)
   const hasInitial = Boolean(initialRun)
   const isSettled = Boolean(initialRun?.settled)
@@ -163,14 +161,35 @@ export const useRunStream = (uid: string) => {
       try {
         const run = JSON.parse(event.data) as WorkflowRunV2
         lastRawRef.current = event.data
-        setStreamed({ uid, run })
+        queryClient.setQueryData(['run', uid], run)
         if (run.settled) source.close()
       } catch {}
     }
     return () => source.close()
-  }, [uid, hasInitial, isSettled, initialGeneration])
+  }, [uid, hasInitial, isSettled, initialGeneration, queryClient])
 
-  return streamed?.uid === uid ? streamed.run : (initialRun ?? null)
+  return initialRun ?? null
+}
+
+/**
+ * 取消单个顶层工作流运行实例
+ */
+export const useCancelRun = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (runUid: string) => cancelRun(runUid),
+    onSuccess: async (updatedRun, runUid) => {
+      queryClient.setQueryData(['run', runUid], updatedRun)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['runs'] }),
+        queryClient.invalidateQueries({ queryKey: ['runCount'] }),
+        queryClient.invalidateQueries({ queryKey: ['runStats'] }),
+        queryClient.invalidateQueries({ queryKey: ['node-runs'] }),
+        queryClient.invalidateQueries({ queryKey: ['foreach-items'] }),
+        queryClient.invalidateQueries({ queryKey: ['projects'] }),
+      ])
+    },
+  })
 }
 
 /**

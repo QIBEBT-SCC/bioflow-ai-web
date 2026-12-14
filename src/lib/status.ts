@@ -2,6 +2,7 @@ import {
   BanIcon,
   CheckCircle2Icon,
   CircleDotIcon,
+  CircleSlashIcon,
   Clock3Icon,
   ListOrderedIcon,
   Loader2Icon,
@@ -14,7 +15,10 @@ import {
   WorkflowRunStatusV2,
 } from '@/types/workflow-v2'
 
-export type WorkflowRunDisplayStatus = `${WorkflowRunStatusV2}` | 'failing'
+export type WorkflowRunDisplayStatus =
+  | `${WorkflowRunStatusV2}`
+  | 'failing'
+  | 'cancelling'
 export type RunStatus = `${NodeRunStatusV2}` | WorkflowRunDisplayStatus
 
 export type StatusTone = 'neutral' | 'warning' | 'info' | 'success' | 'danger'
@@ -66,18 +70,28 @@ export const RUN_STATUS_APPEARANCE: Record<
   queued: { labelKey: 'queued', icon: ListOrderedIcon, tone: 'neutral' },
   running: { labelKey: 'running', icon: Loader2Icon, tone: 'info' },
   failing: { labelKey: 'failing', icon: Loader2Icon, tone: 'warning' },
+  cancelling: { labelKey: 'cancelling', icon: Loader2Icon, tone: 'warning' },
   succeeded: { labelKey: 'succeeded', icon: CheckCircle2Icon, tone: 'success' },
   failed: { labelKey: 'failed', icon: XCircleIcon, tone: 'danger' },
   blocked: { labelKey: 'blocked', icon: BanIcon, tone: 'neutral' },
+  cancelled: {
+    labelKey: 'cancelled',
+    icon: CircleSlashIcon,
+    tone: 'neutral',
+  },
 }
 
 /** Derive user-facing run status without marking unsettled runs as failed. */
 export function getWorkflowRunDisplayStatus(run: {
   status: WorkflowRunStatusV2
   settled: boolean
+  cancel_requested?: boolean
   node_statistics?: Pick<NodeRunStatisticsV2, 'failed'> | null
 }): WorkflowRunDisplayStatus {
   if (!run.settled) {
+    if (run.cancel_requested || run.status === WorkflowRunStatusV2.CANCELLED) {
+      return 'cancelling'
+    }
     if (
       run.status === WorkflowRunStatusV2.FAILED ||
       (run.node_statistics?.failed ?? 0) > 0

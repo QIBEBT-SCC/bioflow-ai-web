@@ -23,11 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
+import { CancelRunButton } from '@/components/workflow/cancel-run-button'
 import { RunDurationDisplay } from '@/components/workflow/run-duration'
 import { RunStatusBadge } from '@/components/workflow/run-status'
 import { useProjectRuns, useRunWorkflow } from '@/hooks/use-project-workflow'
@@ -270,24 +266,14 @@ export function WorkflowRunInstances({
                     <TableCell className='text-right'>
                       <div className='flex items-center justify-end'>
                         {!run.settled && !isRunning ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className='inline-flex'>
-                                <Button
-                                  variant='ghost'
-                                  size='sm'
-                                  className='h-7 text-xs'
-                                  disabled
-                                >
-                                  <PlayIcon className='size-3' />
-                                  {t('rerun')}
-                                </Button>
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              {t('waitingActiveTasks')}
-                            </TooltipContent>
-                          </Tooltip>
+                          <CancelRunButton
+                            runUid={run.uid}
+                            runName={run.name}
+                            isCancelling={displayStatus === 'cancelling'}
+                            variant='ghost'
+                            size='sm'
+                            className='h-7 text-xs'
+                          />
                         ) : (
                           <Button
                             variant='ghost'
@@ -426,24 +412,14 @@ export function WorkflowRunInstances({
                   <TableCell className='text-right'>
                     <div className='flex items-center justify-end'>
                       {run && !run.settled && !isRunning ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className='inline-flex'>
-                              <Button
-                                variant='ghost'
-                                size='sm'
-                                className='h-7 text-xs'
-                                disabled
-                              >
-                                <PlayIcon className='size-3' />
-                                {t('rerun')}
-                              </Button>
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {t('waitingActiveTasks')}
-                          </TooltipContent>
-                        </Tooltip>
+                        <CancelRunButton
+                          runUid={run.uid}
+                          runName={sample.sample_name}
+                          isCancelling={displayStatus === 'cancelling'}
+                          variant='ghost'
+                          size='sm'
+                          className='h-7 text-xs'
+                        />
                       ) : (
                         <Button
                           variant='ghost'

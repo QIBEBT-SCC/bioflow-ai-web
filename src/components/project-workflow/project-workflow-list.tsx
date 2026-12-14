@@ -49,6 +49,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { CancelWorkflowRunsButton } from '@/components/workflow/cancel-run-button'
 import {
   useDownloadWorkflowPackage,
   useProjectWorkflows,
@@ -76,7 +77,15 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
     new Set(),
   )
 
-  const { data: workflows, isLoading } = useProjectWorkflows(projectId, 0, 100)
+  const { data: workflows, isLoading } = useProjectWorkflows(
+    projectId,
+    0,
+    100,
+    (query) =>
+      query.state.data?.some((wf) => (wf.active_run_count ?? 0) > 0)
+        ? 5000
+        : false,
+  )
   const removeWorkflowMutation = useRemoveWorkflowFromProject()
   const downloadMutation = useDownloadWorkflowPackage()
 
@@ -154,6 +163,11 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
                     downloadMutation.isPending &&
                     downloadMutation.variables?.workflowUid ===
                       workflow.workflow_uid
+                  const activeCount = workflow.active_run_count ?? 0
+                  const cancellingCount = workflow.cancelling_run_count ?? 0
+                  const hasActiveRuns = activeCount > 0
+                  const allCancelling =
+                    hasActiveRuns && cancellingCount >= activeCount
 
                   return (
                     <div
@@ -211,22 +225,33 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
                         </button>
 
                         <div className='flex shrink-0 items-center gap-2 self-end md:self-center'>
-                          <Button
-                            size='sm'
-                            onClick={() =>
-                              setRunningWorkflow({
-                                uid: workflow.workflow_uid,
-                                name: workflow.workflow_name,
-                                executionScope:
-                                  workflow.execution_scope ??
-                                  ExecutionScope.SAMPLE_LEVEL,
-                              })
-                            }
-                            disabled={!workflow.enabled}
-                          >
-                            <PlayIcon className='size-4' />
-                            {t('run')}
-                          </Button>
+                          {hasActiveRuns ? (
+                            <CancelWorkflowRunsButton
+                              projectId={projectId}
+                              workflowUid={workflow.workflow_uid}
+                              workflowName={workflow.workflow_name}
+                              activeCount={activeCount}
+                              isCancelling={allCancelling}
+                              isProjectLevel={isProjectLevel}
+                            />
+                          ) : (
+                            <Button
+                              size='sm'
+                              onClick={() =>
+                                setRunningWorkflow({
+                                  uid: workflow.workflow_uid,
+                                  name: workflow.workflow_name,
+                                  executionScope:
+                                    workflow.execution_scope ??
+                                    ExecutionScope.SAMPLE_LEVEL,
+                                })
+                              }
+                              disabled={!workflow.enabled}
+                            >
+                              <PlayIcon className='size-4' />
+                              {t('run')}
+                            </Button>
+                          )}
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button

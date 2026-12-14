@@ -3,6 +3,7 @@
 import {
   ActivityIcon,
   CheckCircle2,
+  CircleSlash,
   Clock,
   ExternalLink,
   FileStack,
@@ -52,6 +53,11 @@ const statusConfig = {
     key: 'succeeded',
     icon: CheckCircle2,
     variant: 'outline' as const,
+  },
+  [WorkflowRunStatusV2.CANCELLED]: {
+    key: 'cancelled',
+    icon: CircleSlash,
+    variant: 'secondary' as const,
   },
 }
 

@@ -45,6 +45,7 @@ const STATUS_OPTIONS = (
     NodeRunStatusV2.PENDING,
     NodeRunStatusV2.SUCCEEDED,
     NodeRunStatusV2.FAILED,
+    NodeRunStatusV2.CANCELLED,
   ] satisfies TimelineNodeStatus[]
 ).map((value) => ({ value, ...RUN_STATUS_APPEARANCE[value] }))
 
@@ -168,6 +169,7 @@ export function TaskTimeline({
       [NodeRunStatusV2.RUNNING]: 0,
       [NodeRunStatusV2.SUCCEEDED]: 0,
       [NodeRunStatusV2.FAILED]: 0,
+      [NodeRunStatusV2.CANCELLED]: 0,
     }
 
     for (const item of timeline.items) {
