@@ -3,7 +3,8 @@
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 
-export const CHAT_SIDEBAR_STORAGE_KEY = 'chat-sidebar'
+const CHAT_SIDEBAR_STORAGE_KEY = 'chat-sidebar'
+const CHAT_SIDEBAR_OPEN_STORAGE_KEY = 'chat-sidebar-open'
 
 type SessionMap = Record<string, string | null>
 
@@ -45,6 +46,24 @@ function sessionsEqual(a: SessionMap, b: SessionMap): boolean {
   return keysA.every((key) => Object.hasOwn(b, key) && a[key] === b[key])
 }
 
+function readOpenState(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return (
+      window.sessionStorage.getItem(CHAT_SIDEBAR_OPEN_STORAGE_KEY) === 'true'
+    )
+  } catch {
+    return false
+  }
+}
+
+function writeOpenState(isOpen: boolean): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.sessionStorage.setItem(CHAT_SIDEBAR_OPEN_STORAGE_KEY, String(isOpen))
+  } catch {}
+}
+
 function readPersistedSnapshot(fallback: PersistedSnapshot): PersistedSnapshot {
   if (typeof window === 'undefined') return fallback
   try {
@@ -66,7 +85,20 @@ function readPersistedSnapshot(fallback: PersistedSnapshot): PersistedSnapshot {
   }
 }
 
-let syncingFromStorage = false
+function withPersistedSnapshot(
+  state: ChatSidebarState,
+  update: (snapshot: PersistedSnapshot) => Partial<PersistedSnapshot>,
+): Partial<ChatSidebarState> {
+  const snapshot = readPersistedSnapshot({
+    ownerId: state.ownerId,
+    sessions: state.sessions,
+  })
+  return {
+    ownerId: snapshot.ownerId,
+    sessions: snapshot.sessions,
+    ...update(snapshot),
+  }
+}
 
 export const useChatSidebarStore = create<ChatSidebarState>()(
   devtools(
@@ -77,68 +109,36 @@ export const useChatSidebarStore = create<ChatSidebarState>()(
         sessions: {},
         toggle: () =>
           set((state) => {
-            const snapshot = readPersistedSnapshot({
-              ownerId: state.ownerId,
-              sessions: state.sessions,
-            })
-            return {
-              isOpen: !state.isOpen,
-              ownerId: snapshot.ownerId,
-              sessions: snapshot.sessions,
-            }
+            const next = !state.isOpen
+            writeOpenState(next)
+            return { isOpen: next }
           }),
-        open: () =>
-          set((state) => {
-            const snapshot = readPersistedSnapshot({
-              ownerId: state.ownerId,
-              sessions: state.sessions,
-            })
-            return {
-              isOpen: true,
-              ownerId: snapshot.ownerId,
-              sessions: snapshot.sessions,
-            }
-          }),
-        close: () =>
-          set((state) => {
-            const snapshot = readPersistedSnapshot({
-              ownerId: state.ownerId,
-              sessions: state.sessions,
-            })
-            return {
-              isOpen: false,
-              ownerId: snapshot.ownerId,
-              sessions: snapshot.sessions,
-            }
-          }),
+        open: () => {
+          writeOpenState(true)
+          set({ isOpen: true })
+        },
+        close: () => {
+          writeOpenState(false)
+          set({ isOpen: false })
+        },
         setSessionId: (scopeKey, id) =>
-          set((state) => {
-            const snapshot = readPersistedSnapshot({
-              ownerId: state.ownerId,
-              sessions: state.sessions,
-            })
-            return {
-              ownerId: snapshot.ownerId,
+          set((state) =>
+            withPersistedSnapshot(state, (snapshot) => ({
               sessions: {
                 ...snapshot.sessions,
                 [scopeKey]: id,
               },
-            }
-          }),
+            })),
+          ),
         clearSession: (scopeKey) =>
-          set((state) => {
-            const snapshot = readPersistedSnapshot({
-              ownerId: state.ownerId,
-              sessions: state.sessions,
-            })
-            return {
-              ownerId: snapshot.ownerId,
+          set((state) =>
+            withPersistedSnapshot(state, (snapshot) => ({
               sessions: {
                 ...snapshot.sessions,
                 [scopeKey]: null,
               },
-            }
-          }),
+            })),
+          ),
         syncOwner: (userId) => {
           const current = get()
           const snapshot = readPersistedSnapshot({
@@ -159,49 +159,41 @@ export const useChatSidebarStore = create<ChatSidebarState>()(
       {
         name: CHAT_SIDEBAR_STORAGE_KEY,
         partialize: (state) => ({
-          isOpen: state.isOpen,
           ownerId: state.ownerId,
           sessions: state.sessions,
         }),
         merge: (persistedState, currentState) => {
-          const persisted = persistedState as Partial<ChatSidebarState> | null
-          if (syncingFromStorage) {
-            const nextOwnerId = !persisted
-              ? null
-              : 'ownerId' in persisted
-                ? normalizeOwnerId(persisted.ownerId)
-                : currentState.ownerId
-            const nextSessions = !persisted
-              ? {}
-              : isSessionsRecord(persisted.sessions)
-                ? persisted.sessions
-                : currentState.sessions
+          const persisted = persistedState as Partial<PersistedSnapshot> | null
+          if (!persisted) {
             if (
-              currentState.ownerId === nextOwnerId &&
-              sessionsEqual(currentState.sessions, nextSessions)
+              currentState.ownerId === null &&
+              sessionsEqual(currentState.sessions, {})
             ) {
               return currentState
             }
             return {
               ...currentState,
-              ownerId: nextOwnerId,
-              sessions: nextSessions,
+              ownerId: null,
+              sessions: {},
             }
           }
-          if (!persisted) return currentState
+          const nextOwnerId =
+            'ownerId' in persisted
+              ? normalizeOwnerId(persisted.ownerId)
+              : currentState.ownerId
+          const nextSessions = isSessionsRecord(persisted.sessions)
+            ? persisted.sessions
+            : currentState.sessions
+          if (
+            currentState.ownerId === nextOwnerId &&
+            sessionsEqual(currentState.sessions, nextSessions)
+          ) {
+            return currentState
+          }
           return {
             ...currentState,
-            isOpen:
-              typeof persisted.isOpen === 'boolean'
-                ? persisted.isOpen
-                : currentState.isOpen,
-            ownerId:
-              'ownerId' in persisted
-                ? normalizeOwnerId(persisted.ownerId)
-                : currentState.ownerId,
-            sessions: isSessionsRecord(persisted.sessions)
-              ? persisted.sessions
-              : currentState.sessions,
+            ownerId: nextOwnerId,
+            sessions: nextSessions,
           }
         },
       },
@@ -210,20 +202,18 @@ export const useChatSidebarStore = create<ChatSidebarState>()(
   ),
 )
 
-/** Rehydrate persisted chat sessions from localStorage without overwriting local isOpen. */
-export function syncChatSidebarFromStorage(): void {
+function syncChatSidebarFromStorage(): void {
   if (typeof window === 'undefined') return
-  syncingFromStorage = true
-  try {
-    void useChatSidebarStore.persist.rehydrate()
-  } finally {
-    syncingFromStorage = false
-  }
+  void useChatSidebarStore.persist.rehydrate()
 }
 
 const STORAGE_SYNC_SYMBOL = Symbol.for('bioflow.chatSidebarStorageSync')
 
 if (typeof window !== 'undefined') {
+  if (readOpenState()) {
+    useChatSidebarStore.setState({ isOpen: true })
+  }
+
   const globalWindow = window as Window & {
     [STORAGE_SYNC_SYMBOL]?: AbortController
   }
