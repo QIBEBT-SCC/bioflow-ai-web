@@ -139,6 +139,7 @@ function PreviewCanvas({ graph }: { graph: WorkflowDefinition }) {
       nodesConnectable={false}
       edgesReconnectable={false}
       deleteKeyCode={null}
+      minZoom={0.05}
       fitView
       fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
     >

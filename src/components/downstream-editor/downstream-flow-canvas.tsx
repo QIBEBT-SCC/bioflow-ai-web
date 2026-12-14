@@ -189,6 +189,7 @@ export const DownstreamFlowCanvas = memo(function DownstreamFlowCanvas({
           onPaneContextMenu={handlePaneContextMenu}
           onNodeContextMenu={handlePaneContextMenu}
           onPaneClick={handlePaneClick}
+          minZoom={0.05}
           fitView
           fitViewOptions={FIT_VIEW_OPTIONS}
           className='bg-gray-50'

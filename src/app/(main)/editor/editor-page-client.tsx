@@ -741,6 +741,7 @@ function FlowContent() {
                 nodeTypes={nodeTypes}
                 deleteKeyCode={['Backspace', 'Delete']}
                 defaultEdgeOptions={{ animated: true }}
+                minZoom={0.05}
                 fitView
                 className='bg-gray-50'
               >
