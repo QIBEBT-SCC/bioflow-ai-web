@@ -140,7 +140,6 @@ export const useRunStream = (uid: string) => {
           if (run.project_id !== null) {
             keys.push(
               projectQueryKeys.runsAll(String(run.project_id)),
-              projectQueryKeys.runStats(String(run.project_id)),
               downstreamQueryKeys.availableInputs(run.project_id),
             )
           }

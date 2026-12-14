@@ -85,7 +85,10 @@ export function useCreateProject() {
   return useMutation({
     mutationFn: ({ data }: { data: ProjectCreateProp }) => createProject(data),
     onSuccess: () => {
-      void invalidateAndBroadcast(queryClient, [projectQueryKeys.all])
+      void invalidateAndBroadcast(queryClient, [
+        projectQueryKeys.lists,
+        projectQueryKeys.recentAll,
+      ])
     },
   })
 }
@@ -99,7 +102,8 @@ export function useUpdateProject() {
       updateProject(id, data),
     onSuccess: (data) => {
       void invalidateAndBroadcast(queryClient, [
-        projectQueryKeys.all,
+        projectQueryKeys.lists,
+        projectQueryKeys.recentAll,
         projectQueryKeys.detail(String(data.id)),
       ])
     },
@@ -112,8 +116,12 @@ export function useDeleteProject() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => deleteProject(id),
-    onSuccess: () => {
-      void invalidateAndBroadcast(queryClient, [projectQueryKeys.all])
+    onSuccess: (_, id) => {
+      queryClient.removeQueries({ queryKey: projectQueryKeys.detail(id) })
+      void invalidateAndBroadcast(queryClient, [
+        projectQueryKeys.lists,
+        projectQueryKeys.recentAll,
+      ])
     },
   })
 }
@@ -126,7 +134,8 @@ export function useStarProject() {
     mutationFn: (id: string) => starProject(id),
     onSuccess: (_, id) => {
       void invalidateAndBroadcast(queryClient, [
-        projectQueryKeys.all,
+        projectQueryKeys.lists,
+        projectQueryKeys.recentAll,
         projectQueryKeys.detail(id),
       ])
     },
@@ -141,7 +150,8 @@ export function useUnstarProject() {
     mutationFn: (id: string) => unstarProject(id),
     onSuccess: (_, id) => {
       void invalidateAndBroadcast(queryClient, [
-        projectQueryKeys.all,
+        projectQueryKeys.lists,
+        projectQueryKeys.recentAll,
         projectQueryKeys.detail(id),
       ])
     },

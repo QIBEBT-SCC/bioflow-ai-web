@@ -434,9 +434,7 @@ function syncRunStarted(
   })
   void invalidateAndBroadcast(queryClient, [
     agentQueryKeys.lists(),
-    agentQueryKeys.session(run.session_uid),
-    agentQueryKeys.runs(run.session_uid),
-    agentQueryKeys.messages(run.session_uid),
+    agentQueryKeys.sessionRoot(run.session_uid),
   ])
 }
 

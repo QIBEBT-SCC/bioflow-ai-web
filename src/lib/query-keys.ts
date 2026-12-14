@@ -15,6 +15,7 @@ export const userQueryKeys = {
 
 export const projectQueryKeys = {
   all: ['projects'] as const,
+  lists: ['projects', 'list'] as const,
   list: (
     offset: number,
     limit: number,
@@ -22,9 +23,11 @@ export const projectQueryKeys = {
     sort?: ProjectSort,
     search?: string,
     tagId?: number | null,
-  ) => ['projects', offset, limit, filter, sort, search, tagId] as const,
+  ) =>
+    ['projects', 'list', offset, limit, filter, sort, search, tagId] as const,
+  recentAll: ['projects', 'recent'] as const,
   recent: (limit: number) => ['projects', 'recent', limit] as const,
-  detail: (id: string) => ['projects', id] as const,
+  detail: (id: string) => ['projects', 'detail', id] as const,
   tags: () => ['project-tags'] as const,
   workflowsAll: (projectId: string) =>
     ['projects', projectId, 'workflows'] as const,
@@ -198,7 +201,8 @@ export const agentQueryKeys = {
   lists: () => ['agent-sessions', 'list'] as const,
   list: (scope: AgentScope, limit: number) =>
     ['agent-sessions', 'list', scope, limit] as const,
-  session: (id: string) => ['agent-sessions', 'detail', id] as const,
+  sessionRoot: (id: string) => ['agent-sessions', 'detail', id] as const,
+  session: (id: string) => ['agent-sessions', 'detail', id, 'meta'] as const,
   messages: (id: string) =>
     ['agent-sessions', 'detail', id, 'messages'] as const,
   runs: (id: string) => ['agent-sessions', 'detail', id, 'runs'] as const,
@@ -222,24 +226,37 @@ export const agentArtifactQueryKeys = {
 }
 
 export const downstreamQueryKeys = {
-  list: (projectId: string | number) =>
+  project: (projectId: string | number) =>
     ['downstream', String(projectId)] as const,
+  list: (projectId: string | number) =>
+    ['downstream', String(projectId), 'list'] as const,
+  workflow: (projectId: string | number, wfUid: string) =>
+    ['downstream', String(projectId), 'wf', wfUid] as const,
   detail: (projectId: string | number, wfUid: string) =>
-    ['downstream', String(projectId), wfUid] as const,
+    ['downstream', String(projectId), 'wf', wfUid, 'detail'] as const,
   availableInputs: (projectId: string | number) =>
     ['downstream', String(projectId), 'available-inputs'] as const,
   runs: (projectId: string | number, wfUid: string) =>
-    ['downstream', String(projectId), wfUid, 'runs'] as const,
+    ['downstream', String(projectId), 'wf', wfUid, 'runs'] as const,
   logsPrefix: (projectId: string | number, wfUid: string) =>
-    ['downstream', String(projectId), wfUid, 'log'] as const,
+    ['downstream', String(projectId), 'wf', wfUid, 'log'] as const,
   nodeLog: (
     projectId: string | number,
     wfUid: string,
     runUid: string,
     nodeId: string,
-  ) => ['downstream', String(projectId), wfUid, 'log', runUid, nodeId] as const,
+  ) =>
+    [
+      'downstream',
+      String(projectId),
+      'wf',
+      wfUid,
+      'log',
+      runUid,
+      nodeId,
+    ] as const,
   outputs: (projectId: string | number, wfUid: string) =>
-    ['downstream', String(projectId), wfUid, 'outputs'] as const,
+    ['downstream', String(projectId), 'wf', wfUid, 'outputs'] as const,
   nodeTablePreview: (
     projectId: string | number,
     wfUid: string,
@@ -249,6 +266,7 @@ export const downstreamQueryKeys = {
     [
       'downstream',
       String(projectId),
+      'wf',
       wfUid,
       'table-preview',
       nodeId,

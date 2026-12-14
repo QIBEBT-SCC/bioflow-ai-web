@@ -129,10 +129,9 @@ export function useUpdateSample() {
       sampleUid: string
       data: UpdateSampleRequest
     }) => updateSample(projectId, sampleUid, data),
-    onSuccess: (_, { projectId, sampleUid }) => {
+    onSuccess: (_, { projectId }) => {
       void invalidateAndBroadcast(queryClient, [
         sampleQueryKeys.project(projectId),
-        sampleQueryKeys.detail(projectId, sampleUid),
       ])
     },
   })

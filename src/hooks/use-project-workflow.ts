@@ -200,7 +200,6 @@ export function useRunWorkflow() {
     onSuccess: (_, { projectId }) => {
       void invalidateAndBroadcast(queryClient, [
         projectQueryKeys.runsAll(projectId),
-        projectQueryKeys.runStats(projectId),
         projectQueryKeys.workflowsAll(projectId),
       ])
     },

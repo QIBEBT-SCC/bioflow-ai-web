@@ -161,7 +161,7 @@ export function useDeleteDownstreamWorkflow(projectId: string | number) {
     mutationFn: (wfUid: string) => deleteDownstreamWorkflow(projectId, wfUid),
     onSuccess: (_data, wfUid) => {
       queryClient.removeQueries({
-        queryKey: downstreamQueryKeys.detail(projectId, wfUid),
+        queryKey: downstreamQueryKeys.workflow(projectId, wfUid),
       })
       void invalidateAndBroadcast(queryClient, [
         downstreamQueryKeys.list(projectId),
@@ -345,16 +345,7 @@ export function useDownstreamEvents(
     const invalidateAll = () => {
       clearPendingNodeInvalidation()
       void queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.detail(projectId, wfUid),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.runs(projectId, wfUid),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.outputs(projectId, wfUid),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.logsPrefix(projectId, wfUid),
+        queryKey: downstreamQueryKeys.workflow(projectId, wfUid),
       })
       void queryClient.invalidateQueries({
         queryKey: downstreamQueryKeys.list(projectId),
@@ -403,9 +394,7 @@ export function useDownstreamEvents(
         invalidateAll()
         broadcastInvalidate(
           downstreamQueryKeys.list(projectId),
-          downstreamQueryKeys.detail(projectId, wfUid),
-          downstreamQueryKeys.runs(projectId, wfUid),
-          downstreamQueryKeys.outputs(projectId, wfUid),
+          downstreamQueryKeys.workflow(projectId, wfUid),
         )
         return
       }
@@ -418,9 +407,7 @@ export function useDownstreamEvents(
         if (frame.event === 'workspace_changed') {
           broadcastInvalidate(
             downstreamQueryKeys.list(projectId),
-            downstreamQueryKeys.detail(projectId, wfUid),
-            downstreamQueryKeys.runs(projectId, wfUid),
-            downstreamQueryKeys.outputs(projectId, wfUid),
+            downstreamQueryKeys.workflow(projectId, wfUid),
           )
         }
         return
