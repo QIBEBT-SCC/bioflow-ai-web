@@ -88,7 +88,6 @@ export const nodeRunQueryKeys = {
   detail: (uid: string) => ['node-runs', uid] as const,
   monitor: (uid: string) => ['node-runs', uid, 'monitor'] as const,
   log: (uid: string) => ['node-runs', uid, 'log'] as const,
-  logStream: (uid: string) => ['node-run-log', uid] as const,
 }
 
 export const toolQueryKeys = {
