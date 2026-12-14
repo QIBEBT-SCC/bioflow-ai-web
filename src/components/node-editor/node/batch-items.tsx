@@ -59,6 +59,8 @@ export function BatchItems({
   const [open, setOpen] = useState(false)
   const runLink = useRunLink()
   const [offset, setOffset] = useState(0)
+  const hasActiveBatchItems =
+    (counts?.running ?? 0) + (counts?.pending ?? 0) > 0
   const items = useQuery({
     queryKey: runQueryKeys.foreachItems(runUid, nodeUid, offset),
     queryFn: () =>
@@ -66,7 +68,11 @@ export function BatchItems({
         params: { offset: String(offset), limit: '50' },
       }),
     enabled: open,
-    refetchInterval: open ? 3000 : false,
+    refetchInterval: (query) => {
+      if (!open) return false
+      if (hasActiveBatchItems) return 3000
+      return query.state.data?.data.some((item) => !item.settled) ? 3000 : false
+    },
   })
 
   const total = Math.max(0, counts?.total ?? 0)

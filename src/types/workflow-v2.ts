@@ -84,6 +84,20 @@ export interface WorkflowRunV2 extends WorkflowRunSummaryV2 {
   interface?: WorkflowInterface | null
 }
 
+export interface WorkflowRunPatchV2 {
+  uid: string
+  generation: number
+  status: WorkflowRunStatusV2
+  settled: boolean
+  cancel_requested?: boolean
+  start_time: string | null
+  end_time: string | null
+  node_statistics: NodeRunStatisticsV2
+  reused_duration_seconds?: number
+  node_runs: Record<string, NodeRunDataV2>
+  preview_data: Record<string, Record<string, string | number>>
+}
+
 export interface PaginatedWorkflowRunsV2 {
   total: number
   offset: number

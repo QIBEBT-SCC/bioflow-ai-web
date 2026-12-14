@@ -21,17 +21,10 @@ import {
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type React from 'react'
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-} from 'react'
+import { useCallback, useMemo, useReducer, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
-  getDownstreamOutputFileBlobUrl,
+  getDownstreamNodeLogDownloadUrl,
   getDownstreamOutputFileContent,
   getDownstreamOutputFileUrl,
 } from '@/app/actions/downstream'
@@ -194,8 +187,6 @@ function tabReducer(state: TabState, action: TabAction): TabState {
         ),
       }
     case 'CLOSE_TAB': {
-      const closing = state.openTabs.find((t) => t.id === action.id)
-      if (closing?.blobUrl) URL.revokeObjectURL(closing.blobUrl)
       const newTabs = state.openTabs.filter((t) => t.id !== action.id)
       let nextActiveId = state.activeTabId
       if (state.activeTabId === action.id) {
@@ -395,13 +386,6 @@ function DownstreamFlowContent({
   const { openTabs, activeTabId } = tabs
   const openTabsRef = useRef(openTabs)
   openTabsRef.current = openTabs
-  useEffect(() => {
-    return () => {
-      for (const tab of openTabsRef.current) {
-        if (tab.blobUrl) URL.revokeObjectURL(tab.blobUrl)
-      }
-    }
-  }, [])
 
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
@@ -502,8 +486,7 @@ function DownstreamFlowContent({
       }
       const fileType = getRunFileType(name)
       const textPreview = usesRunTextPreview(name, fileType)
-      const needsContent =
-        textPreview || fileType === 'json' || fileType === 'image'
+      const needsContent = textPreview || fileType === 'json'
       dispatchTabs({
         type: 'OPEN_TAB',
         tab: {
@@ -517,29 +500,16 @@ function DownstreamFlowContent({
       })
       if (!needsContent) return
       try {
-        if (fileType === 'image') {
-          const blobUrl = await getDownstreamOutputFileBlobUrl(
-            projectId,
-            wfUid,
-            path,
-          )
-          dispatchTabs({
-            type: 'UPDATE_TAB',
-            id: path,
-            updates: { loading: false, blobUrl },
-          })
-        } else {
-          const content = await getDownstreamOutputFileContent(
-            projectId,
-            wfUid,
-            path,
-          )
-          dispatchTabs({
-            type: 'UPDATE_TAB',
-            id: path,
-            updates: { loading: false, content },
-          })
-        }
+        const content = await getDownstreamOutputFileContent(
+          projectId,
+          wfUid,
+          path,
+        )
+        dispatchTabs({
+          type: 'UPDATE_TAB',
+          id: path,
+          updates: { loading: false, content },
+        })
       } catch (err) {
         dispatchTabs({
           type: 'UPDATE_TAB',
@@ -1180,6 +1150,17 @@ function DownstreamFlowContent({
                 headerExtra={terminalHeaderExtra}
                 content={terminalContent}
                 isStreaming={isActiveLogNodeRunning}
+                truncated={Boolean(nodeLog?.truncated)}
+                downloadUrl={
+                  activeLogNode && effectiveRunUid
+                    ? getDownstreamNodeLogDownloadUrl(
+                        projectId,
+                        wfUid,
+                        effectiveRunUid,
+                        activeLogNode.id,
+                      )
+                    : undefined
+                }
                 isOpen={terminalOpen}
                 onToggle={handleToggleTerminal}
                 height={terminalHeight}
@@ -1259,7 +1240,6 @@ function DownstreamFlowContent({
                       )}
                       active={activeTabId === tab.id}
                       content={tab.content}
-                      blobUrl={tab.blobUrl}
                       loading={tab.loading}
                       error={tab.error}
                     />

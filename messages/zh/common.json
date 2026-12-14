@@ -95,6 +95,8 @@
     "verifying": "验证身份中..."
   },
   "LogViewer": {
-    "truncated": "已省略前 {count} 行，复制可获取完整日志"
+    "truncated": "已省略前 {count} 行，复制可获取完整日志",
+    "serverTruncated": "日志过长，当前仅展示最新片段",
+    "downloadFull": "下载完整日志"
   }
 }

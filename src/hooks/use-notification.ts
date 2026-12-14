@@ -20,7 +20,7 @@ export function useNotificationChannels() {
   return useQuery({
     queryKey: notificationQueryKeys.channels(),
     queryFn: getNotificationChannels,
-    refetchInterval: 10_000,
+    refetchOnWindowFocus: true,
   })
 }
 

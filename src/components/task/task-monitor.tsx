@@ -23,6 +23,7 @@ const TaskMonitorCharts = dynamic(
 
 interface TaskMonitorProps {
   taskUid: string
+  isRunning?: boolean
 }
 
 // 格式化字节大小,自动选择合适的单位
@@ -44,10 +45,10 @@ function formatBytes(
   }
 }
 
-export function TaskMonitor({ taskUid }: TaskMonitorProps) {
+export function TaskMonitor({ taskUid, isRunning = false }: TaskMonitorProps) {
   const locale = useLocale()
   const t = useTranslations('task.monitor')
-  const { data: monitors = [], isLoading } = useTaskMonitor(taskUid)
+  const { data: monitors = [], isLoading } = useTaskMonitor(taskUid, isRunning)
   const timeFormatter = useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {

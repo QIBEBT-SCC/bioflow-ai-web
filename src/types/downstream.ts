@@ -230,6 +230,9 @@ export interface DownstreamNodeLogResponse {
   log_path: string
   content: string
   offset: number
+  start_offset?: number
+  total_bytes?: number
+  truncated?: boolean
 }
 
 export interface AvailableSampleCollection {

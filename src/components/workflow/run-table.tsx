@@ -299,7 +299,9 @@ export function RunTables({
                           <div className='border-y border-dashed p-4 sm:p-5'>
                             <RunTaskList
                               runUid={run.uid}
-                              refetchInterval={refetchInterval}
+                              refetchInterval={
+                                run.settled ? false : refetchInterval
+                              }
                             />
                           </div>
                         </TableCell>

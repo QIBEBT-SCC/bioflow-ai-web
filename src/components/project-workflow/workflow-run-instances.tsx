@@ -91,13 +91,19 @@ export function WorkflowRunInstances({
     refetch: refetchSamples,
   } = useSamples(projectId, 0, 100)
 
-  // 有运行中的实例时自动轮询
+  // 有未收敛的运行实例时按 5s 轮询，全部结束后自动停表
   const {
     data: allRuns,
     isLoading: runsLoading,
     isError: runsError,
     refetch: refetchRuns,
-  } = useProjectRuns(projectId, 0, 100, 5000, workflowUid)
+  } = useProjectRuns(
+    projectId,
+    0,
+    100,
+    (query) => (query.state.data?.some((r) => !r.settled) ? 5000 : false),
+    workflowUid,
+  )
 
   const isLoading = samplesLoading || runsLoading
 

@@ -95,6 +95,8 @@
     "verifying": "Verifying identity..."
   },
   "LogViewer": {
-    "truncated": "{count} earlier lines hidden. Copy to get the full log."
+    "truncated": "{count} earlier lines hidden. Copy to get the full log.",
+    "serverTruncated": "Log truncated to the latest output",
+    "downloadFull": "Download full log"
   }
 }

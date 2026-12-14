@@ -9,6 +9,7 @@ import {
   getTaskLog,
   getTaskMonitor,
 } from '@/app/actions/task'
+import { appendLogChunk } from '@/lib/log-buffer'
 import { nodeRunQueryKeys } from '@/lib/query-keys'
 import type { MonitorPublic } from '@/types/task'
 import {
@@ -76,25 +77,12 @@ export const useTask = (uid: string) => {
 /**
  * 获取任务监控日志
  */
-export const useTaskMonitor = (uid: string) => {
+export const useTaskMonitor = (uid: string, isRunning = false) => {
   return useQuery<MonitorPublic[]>({
     queryKey: nodeRunQueryKeys.monitor(uid),
     queryFn: () => getTaskMonitor(uid),
     enabled: !!uid,
-    refetchInterval: 30 * 1000,
-  })
-}
-
-/**
- * 获取任务日志
- */
-export const useTaskLog = (uid: string, refetchInterval?: number | false) => {
-  return useQuery<{ content: string; offset: number }>({
-    queryKey: nodeRunQueryKeys.log(uid),
-    queryFn: () => getTaskLog(uid),
-    enabled: !!uid,
-    staleTime: 5 * 60 * 1000,
-    refetchInterval,
+    refetchInterval: isRunning ? 30 * 1000 : false,
   })
 }
 
@@ -103,7 +91,11 @@ export function useNodeRunLogStream(
   isRunning: boolean,
   enabled = true,
 ) {
-  const { data: initial } = useQuery({
+  const {
+    data: initial,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: nodeRunQueryKeys.log(uid),
     queryFn: () => getTaskLog(uid),
     enabled: enabled && !!uid,
@@ -113,6 +105,7 @@ export function useNodeRunLogStream(
   const [streamed, setStreamed] = useState<{
     uid: string
     content: string
+    trimmed: boolean
   } | null>(null)
   const initialContentRef = useRef('')
   initialContentRef.current = initial?.content ?? ''
@@ -127,25 +120,48 @@ export function useNodeRunLogStream(
     )
     source.onopen = () => {
       if (hasOpenedOnce) {
-        setStreamed({ uid, content: initialContentRef.current })
+        const reset = appendLogChunk('', initialContentRef.current)
+        setStreamed({
+          uid,
+          content: reset.content,
+          trimmed: reset.trimmed,
+        })
       }
       hasOpenedOnce = true
     }
     source.onmessage = (event) => {
       try {
         const chunk = (JSON.parse(event.data) as { content: string }).content
-        setStreamed((current) => ({
-          uid,
-          content:
-            (current?.uid === uid
-              ? current.content
-              : initialContentRef.current) + chunk,
-        }))
+        setStreamed((current) => {
+          const base =
+            current?.uid === uid ? current.content : initialContentRef.current
+          const next = appendLogChunk(base, chunk)
+          return {
+            uid,
+            content: next.content,
+            trimmed:
+              Boolean(current?.uid === uid && current.trimmed) || next.trimmed,
+          }
+        })
       } catch {}
     }
     return () => source.close()
   }, [uid, isRunning, enabled, initialOffset])
 
-  if (!enabled) return null
-  return streamed?.uid === uid ? streamed.content : (initial?.content ?? null)
+  const hasStreamed = streamed?.uid === uid
+  const content = !enabled
+    ? null
+    : hasStreamed
+      ? streamed.content
+      : (initial?.content ?? null)
+  const truncated =
+    Boolean(initial?.truncated) || Boolean(hasStreamed && streamed.trimmed)
+
+  return {
+    content,
+    isLoading: enabled && Boolean(uid) ? isLoading : false,
+    error:
+      error instanceof Error ? error : error ? new Error(String(error)) : null,
+    truncated,
+  }
 }

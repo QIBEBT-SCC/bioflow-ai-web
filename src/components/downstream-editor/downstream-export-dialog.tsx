@@ -48,19 +48,10 @@ export function DownstreamExportDialog({
 
     setDownloading(true)
     try {
-      const { blob, filename } = await downloadDownstreamExport(
-        projectId,
-        workflow.uid,
-        { includeData, maxDataMb: clampedMb },
-      )
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = filename
-      document.body.append(anchor)
-      anchor.click()
-      anchor.remove()
-      URL.revokeObjectURL(url)
+      await downloadDownstreamExport(projectId, workflow.uid, {
+        includeData,
+        maxDataMb: clampedMb,
+      })
       toast.success(t('downloadSuccess'))
       onOpenChangeAction(false)
     } catch (error) {
