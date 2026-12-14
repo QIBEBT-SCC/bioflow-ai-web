@@ -7,7 +7,8 @@
       "running": "Running",
       "failed": "Failed",
       "succeeded": "Succeeded",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "cancelled": "Cancelled"
     },
     "duration": {
       "seconds": "{seconds}s",
@@ -104,8 +105,10 @@
       "pending": "Pending",
       "running": "Running",
       "failing": "Failing",
+      "cancelling": "Cancelling",
       "succeeded": "Succeeded",
-      "failed": "Failed"
+      "failed": "Failed",
+      "cancelled": "Cancelled"
     },
     "stats": {
       "title": "Run Statistics",
@@ -123,6 +126,9 @@
       },
       "failed": {
         "label": "Failed"
+      },
+      "cancelled": {
+        "label": "Cancelled"
       }
     },
     "table": {
@@ -137,6 +143,7 @@
       "owner": "Owner",
       "startedAt": "Started At",
       "duration": "Duration",
+      "actions": "Actions",
       "empty": "No workflow runs found",
       "page": "Page {current} of {total}",
       "previous": "Previous",
@@ -144,8 +151,20 @@
       "expand": "Expand tasks for {name}",
       "collapse": "Collapse tasks for {name}",
       "unsettled": "Tasks still active",
+      "cancellingHint": "Stopping active tasks",
       "completed": "{completed}/{total} finished",
       "ownerValue": "User #{id}"
+    },
+    "cancel": {
+      "stop": "Stop",
+      "stopping": "Stopping…",
+      "dialogTitle": "Stop workflow run?",
+      "dialogDescription": "This will stop “{name}”: queued and unstarted nodes are cancelled immediately and running containers will be terminated. Outputs from completed nodes remain reusable on rerun.",
+      "confirm": "Stop run",
+      "stopped": "Workflow run stopped",
+      "cancellingToast": "Stop requested; terminating running tasks",
+      "alreadyFinished": "This workflow run has already finished",
+      "failed": "Failed to stop workflow run. Try again."
     },
     "tasks": {
       "name": "Task Name",

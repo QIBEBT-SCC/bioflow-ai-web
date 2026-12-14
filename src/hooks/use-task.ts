@@ -19,6 +19,7 @@ const TERMINAL_NODE_RUN_STATUSES = new Set<NodeRunStatusV2>([
   NodeRunStatusV2.SUCCEEDED,
   NodeRunStatusV2.FAILED,
   NodeRunStatusV2.BLOCKED,
+  NodeRunStatusV2.CANCELLED,
 ])
 
 // ============================================

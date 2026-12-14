@@ -35,7 +35,8 @@
         "pending": "Waiting",
         "running": "Running",
         "succeeded": "Succeeded",
-        "failed": "Failed"
+        "failed": "Failed",
+        "cancelled": "Cancelled"
       },
       "previous": "Previous",
       "next": "Next"
@@ -223,6 +224,7 @@
       "succeeded": "Succeeded",
       "failed": "Failed",
       "blocked": "Blocked",
+      "cancelled": "Cancelled",
       "start_time": "Started {time}",
       "duration": "Duration {duration}"
     },

@@ -76,6 +76,15 @@ export async function getRun(uid: string): Promise<WorkflowRunV2> {
 }
 
 /**
+ * 取消正在等待或运行中的工作流实例
+ */
+export async function cancelRun(uid: string): Promise<WorkflowRunV2> {
+  return await clientFetchV2<WorkflowRunV2>(`/runs/${uid}/cancel`, {
+    method: 'POST',
+  })
+}
+
+/**
  * 获取运行实例输出文件树
  */
 export async function getRunFiles(runUid: string): Promise<RunFileNode[]> {

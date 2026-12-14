@@ -2,6 +2,7 @@ import { clientFetch, clientFetchV2 } from '@/lib/api-client'
 import type {
   AddWorkflowRequest,
   ProjectWorkflow,
+  WorkflowRunCancelResult,
   WorkflowRunResult,
 } from '@/types/project-workflow'
 import type {
@@ -86,6 +87,21 @@ export async function runWorkflow(
     {
       method: 'POST',
       body: JSON.stringify(data),
+    },
+  )
+}
+
+/**
+ * 批量取消项目工作流下所有未结束的运行实例
+ */
+export async function cancelProjectWorkflowRuns(
+  projectId: string,
+  workflowUid: string,
+): Promise<WorkflowRunCancelResult> {
+  return await clientFetchV2<WorkflowRunCancelResult>(
+    `/projects/${projectId}/workflows/${workflowUid}/cancel`,
+    {
+      method: 'POST',
     },
   )
 }
