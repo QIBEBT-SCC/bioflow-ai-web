@@ -1,6 +1,7 @@
 'use client'
 
 import { useQueryClient } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { Loader2Icon, SquareIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -41,7 +42,6 @@ export function CancelRunButton({
   className,
 }: CancelRunButtonProps) {
   const t = useTranslations('workflowMonitor.cancel')
-  const commonT = useTranslations('Common')
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const cancelMutation = useCancelRun()
@@ -74,14 +74,39 @@ export function CancelRunButton({
         type='button'
         variant={variant}
         size={size}
-        className={className}
+        className={cn('text-muted-foreground', className)}
         disabled
       >
-        <Loader2Icon className='size-3.5 animate-spin' />
+        <Loader2Icon
+          className={cn(
+            'animate-spin',
+            variant === 'ghost' ? 'size-3' : 'size-3.5',
+          )}
+        />
         {t('stopping')}
       </Button>
     )
   }
+
+  const triggerClassName =
+    variant === 'destructive'
+      ? className
+      : variant === 'ghost'
+        ? cn(
+            'text-muted-foreground hover:bg-destructive/10 hover:text-destructive',
+            className,
+          )
+        : cn(
+            'text-foreground hover:border-destructive/40 hover:bg-destructive/5 hover:text-destructive',
+            className,
+          )
+
+  const iconClassName =
+    variant === 'ghost'
+      ? 'size-3'
+      : variant === 'outline'
+        ? 'size-3.5 text-muted-foreground group-hover/button:text-destructive'
+        : 'size-3.5'
 
   return (
     <AlertDialog
@@ -95,14 +120,10 @@ export function CancelRunButton({
           type='button'
           variant={variant}
           size={size}
-          className={
-            variant === 'destructive'
-              ? className
-              : `text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive ${className ?? ''}`
-          }
+          className={triggerClassName}
           disabled={busy}
         >
-          <SquareIcon className='size-3.5 fill-current' />
+          <SquareIcon className={iconClassName} />
           {t('stop')}
         </Button>
       </AlertDialogTrigger>
@@ -115,7 +136,7 @@ export function CancelRunButton({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={cancelMutation.isPending}>
-            {commonT('cancel')}
+            {t('cancel')}
           </AlertDialogCancel>
           <Button
             type='button'
@@ -175,8 +196,14 @@ export function CancelWorkflowRunsButton({
 
   if (isCancelling) {
     return (
-      <Button type='button' variant='destructive' size='sm' disabled>
-        <Loader2Icon className='size-4 animate-spin' />
+      <Button
+        type='button'
+        variant='outline'
+        size='sm'
+        className='text-muted-foreground'
+        disabled
+      >
+        <Loader2Icon className='size-3.5 animate-spin' />
         {t('stopping')}
       </Button>
     )
@@ -192,11 +219,12 @@ export function CancelWorkflowRunsButton({
       <AlertDialogTrigger asChild>
         <Button
           type='button'
-          variant='destructive'
+          variant='outline'
           size='sm'
+          className='text-foreground hover:border-destructive/40 hover:bg-destructive/5 hover:text-destructive'
           disabled={cancelMutation.isPending}
         >
-          <SquareIcon className='size-3.5 fill-current' />
+          <SquareIcon className='size-3.5 text-muted-foreground group-hover/button:text-destructive' />
           {t('stop')}
         </Button>
       </AlertDialogTrigger>

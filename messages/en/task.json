@@ -158,6 +158,7 @@
     "cancel": {
       "stop": "Stop",
       "stopping": "Stopping…",
+      "cancel": "Cancel",
       "dialogTitle": "Stop workflow run?",
       "dialogDescription": "This will stop “{name}”: queued and unstarted nodes are cancelled immediately and running containers will be terminated. Outputs from completed nodes remain reusable on rerun.",
       "confirm": "Stop run",
