@@ -64,7 +64,10 @@ export function useProjectRuns(
   projectId: string,
   offset: number = 0,
   limit: number = 100,
-  refetchInterval?: number | false,
+  refetchInterval?:
+    | number
+    | false
+    | ((query: Query<WorkflowRunSummaryV2[]>) => number | false | undefined),
   workflowUid?: string,
 ) {
   return useQuery<WorkflowRunSummaryV2[]>({

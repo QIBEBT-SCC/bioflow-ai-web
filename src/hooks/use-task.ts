@@ -76,12 +76,12 @@ export const useTask = (uid: string) => {
 /**
  * 获取任务监控日志
  */
-export const useTaskMonitor = (uid: string) => {
+export const useTaskMonitor = (uid: string, isRunning = false) => {
   return useQuery<MonitorPublic[]>({
     queryKey: nodeRunQueryKeys.monitor(uid),
     queryFn: () => getTaskMonitor(uid),
     enabled: !!uid,
-    refetchInterval: 30 * 1000,
+    refetchInterval: isRunning ? 30 * 1000 : false,
   })
 }
 
