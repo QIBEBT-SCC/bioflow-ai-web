@@ -64,6 +64,8 @@
     "feedback_placeholder": "也可以填写反馈来代替批准",
     "custom_answer_placeholder": "或输入自定义回答",
     "history": "对话历史",
+    "background_running": "有对话正在后台运行：{title}",
+    "view_running": "查看",
     "input_unavailable": "请先创建或载入一个对话",
     "new_conversation": "新建对话",
     "no_history": "暂无对话历史",

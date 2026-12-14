@@ -17,6 +17,7 @@ import { nodeTypes } from '@/components/node-editor/node-registry'
 import { ReadOnlyProvider } from '@/components/node-editor/read-only-context'
 import { SubgraphBreadcrumbs } from '@/components/node-editor/subgraph-breadcrumbs'
 import { SubgraphNavigation } from '@/components/node-editor/subgraph-context'
+import { toolQueryKeys } from '@/lib/query-keys'
 import { graphNodes } from '@/lib/subgraph'
 import { interfaceView, layoutSubgraph } from '@/lib/subgraph-interface'
 import { prepareWorkflowNodes } from '@/lib/workflow-layout'
@@ -61,7 +62,7 @@ function PreviewCanvas({ graph }: { graph: WorkflowDefinition }) {
 
   const toolQueries = useQueries({
     queries: toolUids.map((uid) => ({
-      queryKey: ['toolArg', uid],
+      queryKey: toolQueryKeys.arg(uid),
       queryFn: () => getToolArg(uid),
       staleTime: 10 * 60 * 1000,
     })),

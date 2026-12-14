@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { RunStatusBadge, RunStatusIcon } from '@/components/workflow/run-status'
 import { clientFetchV2 } from '@/lib/api-client'
+import { runQueryKeys } from '@/lib/query-keys'
 import { RUN_STATUS_APPEARANCE, statusToneClasses } from '@/lib/status'
 
 interface ChildPage {
@@ -59,7 +60,7 @@ export function BatchItems({
   const runLink = useRunLink()
   const [offset, setOffset] = useState(0)
   const items = useQuery({
-    queryKey: ['foreach-items', runUid, nodeUid, offset],
+    queryKey: runQueryKeys.foreachItems(runUid, nodeUid, offset),
     queryFn: () =>
       clientFetchV2<ChildPage>(`/runs/${runUid}/foreach/${nodeUid}/items`, {
         params: { offset: String(offset), limit: '50' },

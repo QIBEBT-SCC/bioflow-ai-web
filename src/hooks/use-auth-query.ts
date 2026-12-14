@@ -2,14 +2,19 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { clientFetch } from '@/lib/api-client'
+import { broadcastAuthChanged } from '@/lib/cache-sync'
+import { authQueryKeys, userQueryKeys } from '@/lib/query-keys'
+import { useChatSidebarStore } from '@/stores/chat-sidebar-store'
 import type { User } from '@/types/auth'
 
 export function useAuth() {
   const { data: user, isLoading: loading } = useQuery({
-    queryKey: ['auth', 'me'],
+    queryKey: authQueryKeys.me(),
     queryFn: async () => {
       try {
-        return await clientFetch<User>('/auth/me')
+        const currentUser = await clientFetch<User>('/auth/me')
+        useChatSidebarStore.getState().syncOwner(currentUser.email)
+        return currentUser
       } catch {
         return null
       }
@@ -32,10 +37,14 @@ export function useLogout() {
     },
     onSuccess: () => {
       queryClient.clear()
+      useChatSidebarStore.getState().resetSessions()
+      broadcastAuthChanged('logout')
       window.location.href = '/'
     },
     onError: () => {
       queryClient.clear()
+      useChatSidebarStore.getState().resetSessions()
+      broadcastAuthChanged('logout')
       window.location.href = '/'
     },
   })
@@ -47,7 +56,8 @@ export function useRefreshUser() {
   return useMutation({
     mutationFn: () => clientFetch<User>('/auth/me'),
     onSuccess: (data) => {
-      queryClient.setQueryData(['auth', 'me'], data)
+      useChatSidebarStore.getState().syncOwner(data.email)
+      queryClient.setQueryData(authQueryKeys.me(), data)
     },
   })
 }
@@ -62,8 +72,8 @@ export function useUpdateProfile() {
         body: JSON.stringify({ username }),
       }),
     onSuccess: (data) => {
-      queryClient.setQueryData(['auth', 'me'], data)
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.setQueryData(authQueryKeys.me(), data)
+      queryClient.invalidateQueries({ queryKey: userQueryKeys.all })
     },
   })
 }

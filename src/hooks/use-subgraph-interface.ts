@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { clientFetch } from '@/lib/api-client'
+import { toolQueryKeys } from '@/lib/query-keys'
 import {
   connectInterface,
   disconnectInterface,
@@ -41,8 +42,9 @@ function mayAffectPassthrough(nodes: Node[], queryClient: QueryClient) {
     (node) =>
       node.type === 'subgraph' ||
       (node.type === 'tool' &&
-        queryClient.getQueryData<ToolArgPublic>(['toolArg', node.data.tool_uid])
-          ?.tool_type === ToolType.DOCKER_PASSTHROUGH),
+        queryClient.getQueryData<ToolArgPublic>(
+          toolQueryKeys.arg(String(node.data.tool_uid ?? '')),
+        )?.tool_type === ToolType.DOCKER_PASSTHROUGH),
   )
 }
 

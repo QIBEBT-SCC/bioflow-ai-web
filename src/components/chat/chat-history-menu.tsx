@@ -12,7 +12,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useInfiniteAgentSessions } from '@/hooks/use-agent'
 import { useInView } from '@/hooks/use-in-view'
-import type { AgentSession } from '@/types/agent'
+import { ACTIVE_AGENT_STATUSES, type AgentSession } from '@/types/agent'
 
 export function SidebarHistoryMenu({
   scope,
@@ -36,6 +36,12 @@ export function SidebarHistoryMenu({
   }, [inView, hasNextPage, fetchNextPage])
 
   const chats = data?.pages.flatMap((page) => page.data) ?? []
+  const hasOtherActive = chats.some(
+    (chat) =>
+      chat.uid !== currentSessionId &&
+      chat.latest_run !== null &&
+      ACTIVE_AGENT_STATUSES.includes(chat.latest_run.status),
+  )
   const select = (chat: AgentSession) => {
     setOpen(false)
     onSelect(chat.uid)
@@ -47,10 +53,16 @@ export function SidebarHistoryMenu({
         <Button
           variant='ghost'
           size='icon'
-          className='size-7'
+          className='relative size-7'
           title={t('history')}
         >
           <HistoryIcon className='size-4' />
+          {hasOtherActive && (
+            <span
+              className='absolute top-1 right-1 size-1.5 rounded-full bg-primary'
+              aria-hidden='true'
+            />
+          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent

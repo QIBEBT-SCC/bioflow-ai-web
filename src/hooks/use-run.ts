@@ -16,6 +16,13 @@ import {
   getRuns,
   newRunInstance,
 } from '@/app/actions/run'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import {
+  downstreamQueryKeys,
+  nodeRunQueryKeys,
+  projectQueryKeys,
+  runQueryKeys,
+} from '@/lib/query-keys'
 import type { RunFileNode } from '@/types/run'
 import type { WorkflowDefinition } from '@/types/workflow'
 import type {
@@ -49,9 +56,11 @@ export const useNewRunInstance = () => {
     onSuccess: () => {
       toast.success(t('submitSuccess'))
       // 刷新运行实例列表
-      queryClient.invalidateQueries({ queryKey: ['runs'] })
-      queryClient.invalidateQueries({ queryKey: ['runCount'] })
-      queryClient.invalidateQueries({ queryKey: ['runStats'] })
+      void invalidateAndBroadcast(queryClient, [
+        runQueryKeys.all,
+        runQueryKeys.count(),
+        runQueryKeys.stats(),
+      ])
     },
     onError: (error: Error) => {
       toast.error(
@@ -75,9 +84,10 @@ export const useRuns = (
     | ((query: Query<PaginatedWorkflowRunsV2>) => number | false | undefined),
 ) => {
   return useQuery<PaginatedWorkflowRunsV2>({
-    queryKey: ['runs', offset, limit],
+    queryKey: runQueryKeys.list(offset, limit),
     queryFn: () => getRuns(offset, limit),
     staleTime: 30 * 1000, // 30秒缓存，运行状态变化较快
+    refetchOnWindowFocus: true,
     refetchInterval,
   })
 }
@@ -92,9 +102,10 @@ export const useRunCount = (
     | ((query: Query<number>) => number | false | undefined),
 ) => {
   return useQuery<number>({
-    queryKey: ['runCount'],
+    queryKey: runQueryKeys.count(),
     queryFn: () => getRunCount(),
     staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     refetchInterval,
   })
 }
@@ -109,9 +120,10 @@ export const useRunStats = (
     | ((query: Query<WorkflowRunStatisticsV2>) => number | false | undefined),
 ) => {
   return useQuery<WorkflowRunStatisticsV2>({
-    queryKey: ['runStats'],
+    queryKey: runQueryKeys.stats(),
     queryFn: () => getRunStats(),
     staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     refetchInterval,
   })
 }
@@ -127,10 +139,11 @@ export const useRun = (
     | ((query: Query<WorkflowRunV2>) => number | false | undefined),
 ) => {
   return useQuery<WorkflowRunV2>({
-    queryKey: ['run', uid],
+    queryKey: runQueryKeys.detail(uid),
     queryFn: () => getRun(uid),
     enabled: !!uid,
     staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     refetchInterval,
   })
 }
@@ -161,8 +174,23 @@ export const useRunStream = (uid: string) => {
       try {
         const run = JSON.parse(event.data) as WorkflowRunV2
         lastRawRef.current = event.data
-        queryClient.setQueryData(['run', uid], run)
-        if (run.settled) source.close()
+        queryClient.setQueryData(runQueryKeys.detail(uid), run)
+        if (run.settled) {
+          source.close()
+          const keys: (readonly unknown[])[] = [
+            runQueryKeys.all,
+            runQueryKeys.count(),
+            runQueryKeys.stats(),
+          ]
+          if (run.project_id !== null) {
+            keys.push(
+              projectQueryKeys.runsAll(String(run.project_id)),
+              projectQueryKeys.runStats(String(run.project_id)),
+              downstreamQueryKeys.availableInputs(run.project_id),
+            )
+          }
+          void invalidateAndBroadcast(queryClient, keys)
+        }
       } catch {}
     }
     return () => source.close()
@@ -179,14 +207,14 @@ export const useCancelRun = () => {
   return useMutation({
     mutationFn: (runUid: string) => cancelRun(runUid),
     onSuccess: async (updatedRun, runUid) => {
-      queryClient.setQueryData(['run', runUid], updatedRun)
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['runs'] }),
-        queryClient.invalidateQueries({ queryKey: ['runCount'] }),
-        queryClient.invalidateQueries({ queryKey: ['runStats'] }),
-        queryClient.invalidateQueries({ queryKey: ['node-runs'] }),
-        queryClient.invalidateQueries({ queryKey: ['foreach-items'] }),
-        queryClient.invalidateQueries({ queryKey: ['projects'] }),
+      queryClient.setQueryData(runQueryKeys.detail(runUid), updatedRun)
+      await invalidateAndBroadcast(queryClient, [
+        runQueryKeys.all,
+        runQueryKeys.count(),
+        runQueryKeys.stats(),
+        nodeRunQueryKeys.all,
+        runQueryKeys.foreachItemsAll,
+        projectQueryKeys.all,
       ])
     },
   })
@@ -197,7 +225,7 @@ export const useCancelRun = () => {
  */
 export const useRunFiles = (runUid: string, generation?: number) => {
   return useQuery<RunFileNode[]>({
-    queryKey: ['runFiles', runUid, generation],
+    queryKey: runQueryKeys.files(runUid, generation),
     queryFn: () => getRunFiles(runUid),
     enabled: !!runUid && generation !== undefined,
     staleTime: 60 * 1000,

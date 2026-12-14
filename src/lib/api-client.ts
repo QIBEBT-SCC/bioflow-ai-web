@@ -1,3 +1,5 @@
+import { broadcastAuthChanged } from '@/lib/cache-sync'
+
 const FASTAPI_URL = process.env.NEXT_PUBLIC_API_URL ?? '/api/v1'
 const FASTAPI_V2_URL = '/api/v2'
 
@@ -54,6 +56,7 @@ async function fetchFromApi<T = unknown>(
 
   if (res.status === 401) {
     if (typeof window !== 'undefined') {
+      broadcastAuthChanged('expired')
       await fetch('/api/auth/clear', { method: 'POST' }).catch(() => {})
       const isPublicPage = ['/', '/login'].includes(window.location.pathname)
       if (!isPublicPage) window.location.href = '/login'

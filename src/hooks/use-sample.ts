@@ -18,6 +18,8 @@ import {
   updateProjectFileMapping,
   updateSample,
 } from '@/app/actions/sample'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import { sampleQueryKeys } from '@/lib/query-keys'
 import type {
   AddSampleFileRequest,
   CreateProjectFileMappingRequest,
@@ -44,7 +46,7 @@ export function useSamples(
   limit: number = 20,
 ) {
   return useQuery<SampleListItem[]>({
-    queryKey: ['samples', projectId, offset, limit],
+    queryKey: sampleQueryKeys.list(projectId, offset, limit),
     queryFn: async () => {
       const page = await getSamples(projectId, offset, limit)
       return page.data
@@ -63,7 +65,7 @@ export function useSamplesPage(
   limit: number = 20,
 ) {
   return useQuery<PaginatedSamples>({
-    queryKey: ['samples', projectId, 'page', offset, limit],
+    queryKey: sampleQueryKeys.page(projectId, offset, limit),
     queryFn: () => getSamples(projectId, offset, limit),
     enabled: !!projectId,
     staleTime: 30 * 1000,
@@ -75,7 +77,7 @@ export function useSamplesPage(
  */
 export function useSampleCount(projectId: string) {
   return useQuery<number>({
-    queryKey: ['samples', projectId, 'count'],
+    queryKey: sampleQueryKeys.count(projectId),
     queryFn: () => getSampleCount(projectId),
     enabled: !!projectId,
     staleTime: 30 * 1000,
@@ -87,7 +89,7 @@ export function useSampleCount(projectId: string) {
  */
 export function useSample(projectId: string, sampleUid: string) {
   return useQuery<Sample>({
-    queryKey: ['samples', projectId, sampleUid],
+    queryKey: sampleQueryKeys.detail(projectId, sampleUid),
     queryFn: () => getSample(projectId, sampleUid),
     enabled: !!projectId && !!sampleUid,
     staleTime: 30 * 1000,
@@ -99,7 +101,7 @@ export function useSample(projectId: string, sampleUid: string) {
  */
 export function useSampleFiles(projectId: string, sampleUid: string) {
   return useQuery<SampleFile[]>({
-    queryKey: ['samples', projectId, sampleUid, 'files'],
+    queryKey: sampleQueryKeys.files(projectId, sampleUid),
     queryFn: () => getSampleFiles(projectId, sampleUid),
     enabled: !!projectId && !!sampleUid,
     staleTime: 30 * 1000,
@@ -124,7 +126,9 @@ export function useCreateSample() {
       data: CreateSampleRequest
     }) => createSample(projectId, data),
     onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({ queryKey: ['samples', projectId] })
+      void invalidateAndBroadcast(queryClient, [
+        sampleQueryKeys.project(projectId),
+      ])
     },
   })
 }
@@ -145,10 +149,10 @@ export function useUpdateSample() {
       data: UpdateSampleRequest
     }) => updateSample(projectId, sampleUid, data),
     onSuccess: (_, { projectId, sampleUid }) => {
-      queryClient.invalidateQueries({ queryKey: ['samples', projectId] })
-      queryClient.invalidateQueries({
-        queryKey: ['samples', projectId, sampleUid],
-      })
+      void invalidateAndBroadcast(queryClient, [
+        sampleQueryKeys.project(projectId),
+        sampleQueryKeys.detail(projectId, sampleUid),
+      ])
     },
   })
 }
@@ -167,7 +171,9 @@ export function useDeleteSample() {
       sampleUid: string
     }) => deleteSample(projectId, sampleUid),
     onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({ queryKey: ['samples', projectId] })
+      void invalidateAndBroadcast(queryClient, [
+        sampleQueryKeys.project(projectId),
+      ])
     },
   })
 }
@@ -188,12 +194,10 @@ export function useAddSampleFile() {
       data: AddSampleFileRequest
     }) => addSampleFile(projectId, sampleUid, data),
     onSuccess: (_, { projectId, sampleUid }) => {
-      queryClient.invalidateQueries({
-        queryKey: ['samples', projectId, sampleUid],
-      })
-      queryClient.invalidateQueries({
-        queryKey: ['samples', projectId, sampleUid, 'files'],
-      })
+      void invalidateAndBroadcast(queryClient, [
+        sampleQueryKeys.detail(projectId, sampleUid),
+        sampleQueryKeys.files(projectId, sampleUid),
+      ])
     },
   })
 }
@@ -214,12 +218,10 @@ export function useDeleteSampleFile() {
       fileUid: string
     }) => deleteSampleFile(projectId, sampleUid, fileUid),
     onSuccess: (_, { projectId, sampleUid }) => {
-      queryClient.invalidateQueries({
-        queryKey: ['samples', projectId, sampleUid],
-      })
-      queryClient.invalidateQueries({
-        queryKey: ['samples', projectId, sampleUid, 'files'],
-      })
+      void invalidateAndBroadcast(queryClient, [
+        sampleQueryKeys.detail(projectId, sampleUid),
+        sampleQueryKeys.files(projectId, sampleUid),
+      ])
     },
   })
 }
@@ -240,12 +242,10 @@ export function useCalculateSampleFileMd5() {
       fileUid: string
     }) => calculateSampleFileMd5(projectId, sampleUid, fileUid),
     onSuccess: (_, { projectId, sampleUid }) => {
-      queryClient.invalidateQueries({
-        queryKey: ['samples', projectId, sampleUid],
-      })
-      queryClient.invalidateQueries({
-        queryKey: ['samples', projectId, sampleUid, 'files'],
-      })
+      void invalidateAndBroadcast(queryClient, [
+        sampleQueryKeys.detail(projectId, sampleUid),
+        sampleQueryKeys.files(projectId, sampleUid),
+      ])
     },
   })
 }
@@ -259,7 +259,7 @@ export function useCalculateSampleFileMd5() {
  */
 export function useProjectFileMappings(projectId: string) {
   return useQuery<ProjectFileMapping[]>({
-    queryKey: ['projectFileMappings', projectId],
+    queryKey: sampleQueryKeys.fileMappingsAll(projectId),
     queryFn: () => getProjectFileMappings(projectId),
     enabled: !!projectId,
     staleTime: 30 * 1000,
@@ -271,7 +271,7 @@ export function useProjectFileMappings(projectId: string) {
  */
 export function useProjectFileMapping(projectId: string, keyword: string) {
   return useQuery<ProjectFileMapping>({
-    queryKey: ['projectFileMappings', projectId, keyword],
+    queryKey: sampleQueryKeys.fileMapping(projectId, keyword),
     queryFn: () => getProjectFileMapping(projectId, keyword),
     enabled: !!projectId && !!keyword,
     staleTime: 30 * 1000,
@@ -292,9 +292,9 @@ export function useCreateProjectFileMapping() {
       data: CreateProjectFileMappingRequest
     }) => createProjectFileMapping(projectId, data),
     onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({
-        queryKey: ['projectFileMappings', projectId],
-      })
+      void invalidateAndBroadcast(queryClient, [
+        sampleQueryKeys.fileMappingsAll(projectId),
+      ])
     },
   })
 }
@@ -315,9 +315,9 @@ export function useUpdateProjectFileMapping() {
       data: UpdateProjectFileMappingRequest
     }) => updateProjectFileMapping(projectId, mappingId, data),
     onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({
-        queryKey: ['projectFileMappings', projectId],
-      })
+      void invalidateAndBroadcast(queryClient, [
+        sampleQueryKeys.fileMappingsAll(projectId),
+      ])
     },
   })
 }
@@ -336,9 +336,9 @@ export function useDeleteProjectFileMapping() {
       mappingId: number
     }) => deleteProjectFileMapping(projectId, mappingId),
     onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({
-        queryKey: ['projectFileMappings', projectId],
-      })
+      void invalidateAndBroadcast(queryClient, [
+        sampleQueryKeys.fileMappingsAll(projectId),
+      ])
     },
   })
 }

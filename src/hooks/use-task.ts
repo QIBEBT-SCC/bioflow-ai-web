@@ -8,6 +8,7 @@ import {
   getTaskLog,
   getTaskMonitor,
 } from '@/app/actions/task'
+import { nodeRunQueryKeys } from '@/lib/query-keys'
 import type { MonitorPublic } from '@/types/task'
 import {
   type NodeRunRecordV2,
@@ -34,7 +35,7 @@ export const useRecentTasks = (
   refetchInterval: number | false = 30 * 1000,
 ) => {
   return useQuery<NodeRunRecordV2[]>({
-    queryKey: ['node-runs', 'recent', hours],
+    queryKey: nodeRunQueryKeys.recent(hours),
     queryFn: () => getRecentTasks(hours),
     staleTime: 30 * 1000,
     refetchInterval,
@@ -50,7 +51,7 @@ export const useRunTasks = (
   refetchInterval?: number | false,
 ) => {
   return useQuery<NodeRunRecordV2[]>({
-    queryKey: ['node-runs', 'run', runUid],
+    queryKey: nodeRunQueryKeys.byRun(runUid),
     queryFn: () => getRunTasks(runUid),
     enabled: enabled && !!runUid,
     staleTime: 30 * 1000,
@@ -63,7 +64,7 @@ export const useRunTasks = (
  */
 export const useTask = (uid: string) => {
   return useQuery<NodeRunV2>({
-    queryKey: ['node-runs', uid],
+    queryKey: nodeRunQueryKeys.detail(uid),
     queryFn: () => getTask(uid),
     enabled: !!uid,
     staleTime: 30 * 1000,
@@ -79,7 +80,7 @@ export const useTask = (uid: string) => {
  */
 export const useTaskMonitor = (uid: string) => {
   return useQuery<MonitorPublic[]>({
-    queryKey: ['node-runs', uid, 'monitor'],
+    queryKey: nodeRunQueryKeys.monitor(uid),
     queryFn: () => getTaskMonitor(uid),
     enabled: !!uid,
     staleTime: 30 * 1000,
@@ -92,7 +93,7 @@ export const useTaskMonitor = (uid: string) => {
  */
 export const useTaskLog = (uid: string, refetchInterval?: number | false) => {
   return useQuery<{ content: string; offset: number }>({
-    queryKey: ['node-runs', uid, 'log'],
+    queryKey: nodeRunQueryKeys.log(uid),
     queryFn: () => getTaskLog(uid),
     enabled: !!uid,
     staleTime: 5 * 60 * 1000,

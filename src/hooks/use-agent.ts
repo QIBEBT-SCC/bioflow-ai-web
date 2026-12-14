@@ -27,9 +27,23 @@ import {
   submitAgentInput,
   updateAgentSession,
 } from '@/app/actions/agent'
-import { agentArtifactQueryKeys } from '@/hooks/use-agent-artifact'
 import type { Locale } from '@/i18n/config'
 import { ClientApiError } from '@/lib/api-client'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import {
+  agentArtifactQueryKeys,
+  agentQueryKeys,
+  databaseQueryKeys,
+  downstreamQueryKeys,
+  libraryQueryKeys,
+  projectQueryKeys,
+  sampleQueryKeys,
+  toolQueryKeys,
+  workflowQueryKeys,
+} from '@/lib/query-keys'
+
+export { agentQueryKeys }
+
 import type {
   AgentEvent,
   AgentEventType,
@@ -44,19 +58,6 @@ import type {
   AgentWorkflowNodeReference,
 } from '@/types/agent'
 
-export const agentQueryKeys = {
-  all: ['agent-sessions'] as const,
-  lists: () => ['agent-sessions', 'list'] as const,
-  list: (scope: AgentScope, limit: number) =>
-    ['agent-sessions', 'list', scope, limit] as const,
-  session: (id: string) => ['agent-sessions', 'detail', id] as const,
-  messages: (id: string) =>
-    ['agent-sessions', 'detail', id, 'messages'] as const,
-  runs: (id: string) => ['agent-sessions', 'detail', id, 'runs'] as const,
-  run: (id: string) => ['agent-runs', id] as const,
-  events: (id: string) => ['agent-runs', id, 'events'] as const,
-}
-
 export function useInfiniteAgentSessions(scope: AgentScope, limit = 8) {
   return useInfiniteQuery<AgentSessionPage>({
     queryKey: agentQueryKeys.list(scope, limit),
@@ -66,6 +67,7 @@ export function useInfiniteAgentSessions(scope: AgentScope, limit = 8) {
     getNextPageParam: (page) =>
       page.has_more ? (page.next_cursor ?? undefined) : undefined,
     staleTime: 30_000,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -75,6 +77,7 @@ export function useAgentSession(sessionId: string | null) {
     queryFn: () => getAgentSession(sessionId ?? ''),
     enabled: Boolean(sessionId),
     staleTime: 10_000,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -84,6 +87,7 @@ export function useAgentMessages(sessionId: string | null) {
     queryFn: () => getAgentMessages(sessionId ?? ''),
     enabled: Boolean(sessionId),
     staleTime: 10_000,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -93,6 +97,7 @@ export function useAgentSessionRuns(sessionId: string | null) {
     queryFn: () => getAgentSessionRuns(sessionId ?? ''),
     enabled: Boolean(sessionId),
     staleTime: 10_000,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -101,12 +106,18 @@ export function useAgentRunEventHistory(
   streamingRunId: string | null = null,
 ) {
   const queries = useQueries({
-    queries: runs.map((run) => ({
-      queryKey: agentQueryKeys.events(run.uid),
-      queryFn: () => getAgentEvents(run.uid),
-      enabled: run.uid !== streamingRunId,
-      staleTime: Number.POSITIVE_INFINITY,
-    })),
+    queries: runs.map((run) => {
+      const isTerminal =
+        run.status === 'completed' ||
+        run.status === 'failed' ||
+        run.status === 'cancelled'
+      return {
+        queryKey: agentQueryKeys.events(run.uid),
+        queryFn: () => getAgentEvents(run.uid),
+        enabled: run.uid !== streamingRunId,
+        staleTime: isTerminal ? Number.POSITIVE_INFINITY : 10_000,
+      }
+    }),
   })
 
   return Object.fromEntries(
@@ -120,6 +131,7 @@ export function useAgentRun(runId: string | null) {
     queryFn: () => getAgentRun(runId ?? ''),
     enabled: Boolean(runId),
     staleTime: 10_000,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -129,44 +141,57 @@ function invalidateResource(
 ) {
   const projectId = String(event.payload.project_id ?? '')
   switch (event.payload.resource) {
-    case 'workflow':
-      queryClient.invalidateQueries({
-        queryKey: ['projects', projectId, 'workflows'],
-      })
-      queryClient.invalidateQueries({ queryKey: ['workflows'] })
-      queryClient.invalidateQueries({
-        queryKey: ['workflow', String(event.payload.uid ?? '')],
-      })
+    case 'workflow': {
+      const keys: (readonly unknown[])[] = [
+        projectQueryKeys.workflowsAll(projectId),
+        workflowQueryKeys.all,
+        libraryQueryKeys.all,
+      ]
+      if (event.payload.uid) {
+        keys.push(workflowQueryKeys.detail(String(event.payload.uid)))
+      }
+      void invalidateAndBroadcast(queryClient, keys)
       break
+    }
     case 'sample':
-      queryClient.invalidateQueries({ queryKey: ['samples', projectId] })
+      void invalidateAndBroadcast(queryClient, [
+        sampleQueryKeys.project(projectId),
+      ])
       break
     case 'project_file_mapping':
-      queryClient.invalidateQueries({
-        queryKey: ['projectFileMappings', projectId],
-      })
+      void invalidateAndBroadcast(queryClient, [
+        sampleQueryKeys.fileMappingsAll(projectId),
+      ])
       break
     case 'tool':
-      queryClient.invalidateQueries({ queryKey: ['tools'] })
-      queryClient.invalidateQueries({ queryKey: ['groupTools'] })
-      queryClient.invalidateQueries({ queryKey: ['searchTools'] })
+      void invalidateAndBroadcast(queryClient, [
+        toolQueryKeys.listAll,
+        toolQueryKeys.groupToolsAll,
+        toolQueryKeys.searchAll,
+        libraryQueryKeys.all,
+      ])
       break
-    case 'database':
-      queryClient.invalidateQueries({ queryKey: ['databases'] })
-      queryClient.invalidateQueries({
-        queryKey: ['database', Number(event.payload.id)],
-      })
-      break
-    case 'downstream_workflow':
-      queryClient.invalidateQueries({
-        queryKey: ['downstream', projectId],
-      })
-      if (event.payload.uid) {
-        queryClient.invalidateQueries({
-          queryKey: ['downstream', projectId, String(event.payload.uid)],
-        })
+    case 'database': {
+      const keys: (readonly unknown[])[] = [
+        databaseQueryKeys.all,
+        libraryQueryKeys.all,
+      ]
+      if (event.payload.id !== undefined && event.payload.id !== null) {
+        keys.push(databaseQueryKeys.detail(Number(event.payload.id)))
       }
+      void invalidateAndBroadcast(queryClient, keys)
       break
+    }
+    case 'downstream_workflow': {
+      const keys: (readonly unknown[])[] = [downstreamQueryKeys.list(projectId)]
+      if (event.payload.uid) {
+        keys.push(
+          downstreamQueryKeys.detail(projectId, String(event.payload.uid)),
+        )
+      }
+      void invalidateAndBroadcast(queryClient, keys)
+      break
+    }
     default:
       break
   }
@@ -254,7 +279,7 @@ export function useAgentRunEvents({
           event.payload.action === 'create' &&
           event.payload.status === 'completed'
         ) {
-          queryClient.invalidateQueries({ queryKey: ['workflows'] })
+          void invalidateAndBroadcast(queryClient, [workflowQueryKeys.all])
         }
       }
 
@@ -312,20 +337,17 @@ export function useAgentRunEvents({
       }
 
       if (sawStreamEnd) {
+        const endKeys: (readonly unknown[])[] = [
+          agentQueryKeys.lists(),
+          agentArtifactQueryKeys.run(runId),
+        ]
         if (sessionId) {
-          queryClient.invalidateQueries({
-            queryKey: agentQueryKeys.messages(sessionId),
-          })
+          endKeys.push(agentQueryKeys.messages(sessionId))
         }
-        queryClient.invalidateQueries({ queryKey: agentQueryKeys.lists() })
-        queryClient.invalidateQueries({
-          queryKey: agentArtifactQueryKeys.run(runId),
-        })
         if (projectId !== null && projectId !== undefined) {
-          queryClient.invalidateQueries({
-            queryKey: agentArtifactQueryKeys.project(String(projectId)),
-          })
+          endKeys.push(agentArtifactQueryKeys.project(String(projectId)))
         }
+        void invalidateAndBroadcast(queryClient, endKeys)
       }
     }
 
@@ -409,16 +431,16 @@ function syncRunStarted(
         : [...current, run]
     },
   )
-  queryClient.invalidateQueries({ queryKey: agentQueryKeys.lists() })
-  queryClient.invalidateQueries({
-    queryKey: agentQueryKeys.session(run.session_uid),
+  void queryClient.invalidateQueries({
+    queryKey: agentQueryKeys.events(run.uid),
+    refetchType: 'none',
   })
-  queryClient.invalidateQueries({
-    queryKey: agentQueryKeys.runs(run.session_uid),
-  })
-  queryClient.invalidateQueries({
-    queryKey: agentQueryKeys.messages(run.session_uid),
-  })
+  void invalidateAndBroadcast(queryClient, [
+    agentQueryKeys.lists(),
+    agentQueryKeys.session(run.session_uid),
+    agentQueryKeys.runs(run.session_uid),
+    agentQueryKeys.messages(run.session_uid),
+  ])
 }
 
 export function useCreateAgentSession() {
@@ -432,7 +454,7 @@ export function useCreateAgentSession() {
         agentQueryKeys.messages(session.uid),
         [],
       )
-      queryClient.invalidateQueries({ queryKey: agentQueryKeys.lists() })
+      void invalidateAndBroadcast(queryClient, [agentQueryKeys.lists()])
     },
   })
 }
@@ -443,10 +465,10 @@ export function useUpdateAgentSession() {
     mutationFn: ({ sessionId, title }: { sessionId: string; title: string }) =>
       updateAgentSession(sessionId, title),
     onSuccess: (session) => {
-      queryClient.invalidateQueries({ queryKey: agentQueryKeys.lists() })
-      queryClient.invalidateQueries({
-        queryKey: agentQueryKeys.session(session.uid),
-      })
+      void invalidateAndBroadcast(queryClient, [
+        agentQueryKeys.lists(),
+        agentQueryKeys.session(session.uid),
+      ])
     },
   })
 }
@@ -456,7 +478,7 @@ export function useDeleteAgentSession() {
   return useMutation({
     mutationFn: deleteAgentSession,
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: agentQueryKeys.lists() }),
+      invalidateAndBroadcast(queryClient, [agentQueryKeys.lists()]),
   })
 }
 
@@ -542,13 +564,11 @@ export function useCancelAgentRun() {
     mutationFn: cancelAgentRun,
     onSuccess: (run) => {
       queryClient.setQueryData(agentQueryKeys.run(run.uid), run)
-      queryClient.invalidateQueries({ queryKey: agentQueryKeys.lists() })
-      queryClient.invalidateQueries({
-        queryKey: agentQueryKeys.session(run.session_uid),
-      })
-      queryClient.invalidateQueries({
-        queryKey: agentQueryKeys.runs(run.session_uid),
-      })
+      void invalidateAndBroadcast(queryClient, [
+        agentQueryKeys.lists(),
+        agentQueryKeys.session(run.session_uid),
+        agentQueryKeys.runs(run.session_uid),
+      ])
     },
   })
 }

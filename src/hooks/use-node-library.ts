@@ -9,6 +9,7 @@ import {
   type LibraryTaxonomy,
 } from '@/app/actions/library'
 import { getToolMemories } from '@/app/actions/tool-memory'
+import { libraryQueryKeys } from '@/lib/query-keys'
 import type { ToolMemoryListItem } from '@/types/tool-memory'
 
 export interface NodeLibraryOverviewStats {
@@ -65,15 +66,15 @@ export function useNodeLibraryOverview() {
   const results = useQueries({
     queries: [
       {
-        queryKey: ['library', 'stats'],
+        queryKey: libraryQueryKeys.stats(),
         queryFn: () => getLibraryStats(),
       },
       {
-        queryKey: ['library', 'taxonomy', 36],
+        queryKey: libraryQueryKeys.taxonomy(36),
         queryFn: () => getLibraryTaxonomy(36),
       },
       {
-        queryKey: ['library', 'recent-memories'],
+        queryKey: libraryQueryKeys.recentMemories(),
         queryFn: () => getToolMemories(undefined, 0, 6),
       },
     ],
@@ -89,7 +90,7 @@ export function useNodeLibraryOverview() {
   const isFetching = results.some((q) => q.isFetching)
 
   const refetchAll = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: ['library'] })
+    await queryClient.invalidateQueries({ queryKey: libraryQueryKeys.all })
   }, [queryClient])
 
   return {
@@ -104,7 +105,7 @@ export function useNodeLibraryOverview() {
 
 export function usePublicLibraryStats() {
   const query = useQuery({
-    queryKey: ['library', 'stats'],
+    queryKey: libraryQueryKeys.stats(),
     queryFn: () => getLibraryStats(),
     retry: false,
   })

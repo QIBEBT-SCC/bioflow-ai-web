@@ -64,6 +64,8 @@
     "feedback_placeholder": "Optional feedback instead of approval",
     "custom_answer_placeholder": "Or enter a custom answer",
     "history": "Chat History",
+    "background_running": "Running in another chat: {title}",
+    "view_running": "View",
     "input_unavailable": "Create or load a conversation to start chatting",
     "new_conversation": "New Conversation",
     "no_history": "No chat history yet",

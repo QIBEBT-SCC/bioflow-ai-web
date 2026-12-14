@@ -6,6 +6,7 @@ import { useNodesInitialized, useNodesState, useReactFlow } from '@xyflow/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getRun } from '@/app/actions/run'
 import { getToolArg } from '@/app/actions/tool'
+import { runQueryKeys, toolQueryKeys } from '@/lib/query-keys'
 import { findParentSubgraphInputs, runInterfaceView } from '@/lib/run-interface'
 import {
   layoutWorkflowNodes,
@@ -104,7 +105,7 @@ export function useRunFlow(run: WorkflowRunV2 | null) {
   )
   const parentRunUid = run?.parent_run_uid ?? ''
   const parentRunQuery = useQuery({
-    queryKey: ['run-parent', parentRunUid],
+    queryKey: runQueryKeys.parent(parentRunUid),
     queryFn: () => getRun(parentRunUid),
     enabled: needsParentInputs && Boolean(parentRunUid),
     staleTime: Number.POSITIVE_INFINITY,
@@ -179,7 +180,7 @@ export function useRunFlow(run: WorkflowRunV2 | null) {
 
   const toolQueries = useQueries({
     queries: toolUids.map((uid) => ({
-      queryKey: ['toolArg', uid],
+      queryKey: toolQueryKeys.arg(uid),
       queryFn: () => getToolArg(uid),
       staleTime: 10 * 60 * 1000,
     })),

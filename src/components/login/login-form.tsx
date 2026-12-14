@@ -11,6 +11,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ClientApiError } from '@/lib/api-client'
+import { broadcastAuthChanged } from '@/lib/cache-sync'
+import { authQueryKeys } from '@/lib/query-keys'
+import { useChatSidebarStore } from '@/stores/chat-sidebar-store'
 import type { User } from '@/types/auth'
 
 export function LoginForm({
@@ -61,7 +64,10 @@ export function LoginForm({
         }
 
         const user = (await res.json()) as User
-        queryClient.setQueryData(['auth', 'me'], user)
+        queryClient.clear()
+        useChatSidebarStore.getState().syncOwner(user.email)
+        queryClient.setQueryData(authQueryKeys.me(), user)
+        broadcastAuthChanged('login', user.email)
 
         push('/')
       } catch (err) {

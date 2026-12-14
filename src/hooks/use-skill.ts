@@ -9,6 +9,7 @@ import {
   updateSkill,
   updateSkillResource,
 } from '@/app/actions/skill'
+import { skillQueryKeys } from '@/lib/query-keys'
 import type {
   SkillCreate,
   SkillResourceUpdate,
@@ -17,14 +18,14 @@ import type {
 
 export function useSkillCatalog() {
   return useQuery({
-    queryKey: ['skill-catalog'],
+    queryKey: skillQueryKeys.catalog(),
     queryFn: getSkillCatalog,
   })
 }
 
 export function useSkill(agentName: string, skillName: string) {
   return useQuery({
-    queryKey: ['skill', agentName, skillName],
+    queryKey: skillQueryKeys.detail(agentName, skillName),
     queryFn: () => getSkill(agentName, skillName),
     enabled: Boolean(agentName && skillName),
   })
@@ -36,7 +37,7 @@ export function useSkillResource(
   resourcePath: string,
 ) {
   return useQuery({
-    queryKey: ['skill-resource', agentName, skillName, resourcePath],
+    queryKey: skillQueryKeys.resource(agentName, skillName, resourcePath),
     queryFn: () => getSkillResource(agentName, skillName, resourcePath),
     enabled: Boolean(agentName && skillName && resourcePath),
   })
@@ -53,8 +54,11 @@ export function useCreateSkill() {
       data: SkillCreate
     }) => createSkill(agentName, data),
     onSuccess: (skill) => {
-      queryClient.setQueryData(['skill', skill.agent_name, skill.name], skill)
-      queryClient.invalidateQueries({ queryKey: ['skill-catalog'] })
+      queryClient.setQueryData(
+        skillQueryKeys.detail(skill.agent_name, skill.name),
+        skill,
+      )
+      queryClient.invalidateQueries({ queryKey: skillQueryKeys.catalog() })
     },
   })
 }
@@ -72,8 +76,11 @@ export function useUpdateSkill() {
       data: SkillUpdate
     }) => updateSkill(agentName, skillName, data),
     onSuccess: (skill) => {
-      queryClient.setQueryData(['skill', skill.agent_name, skill.name], skill)
-      queryClient.invalidateQueries({ queryKey: ['skill-catalog'] })
+      queryClient.setQueryData(
+        skillQueryKeys.detail(skill.agent_name, skill.name),
+        skill,
+      )
+      queryClient.invalidateQueries({ queryKey: skillQueryKeys.catalog() })
     },
   })
 }
@@ -94,18 +101,20 @@ export function useUpdateSkillResource() {
     }) => updateSkillResource(agentName, skillName, resourcePath, data),
     onSuccess: (resource, variables) => {
       queryClient.setQueryData(
-        [
-          'skill-resource',
+        skillQueryKeys.resource(
           variables.agentName,
           variables.skillName,
           variables.resourcePath,
-        ],
+        ),
         resource,
       )
       queryClient.invalidateQueries({
-        queryKey: ['skill', variables.agentName, variables.skillName],
+        queryKey: skillQueryKeys.detail(
+          variables.agentName,
+          variables.skillName,
+        ),
       })
-      queryClient.invalidateQueries({ queryKey: ['skill-catalog'] })
+      queryClient.invalidateQueries({ queryKey: skillQueryKeys.catalog() })
     },
   })
 }

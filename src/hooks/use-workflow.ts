@@ -11,6 +11,8 @@ import {
   searchSubgraphs,
   updateWorkflow,
 } from '@/app/actions/workflow'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import { libraryQueryKeys, workflowQueryKeys } from '@/lib/query-keys'
 import type {
   ExecutionScope,
   PaginatedWorkflows,
@@ -35,7 +37,7 @@ export const useWorkflows = (
   enabled: boolean = true,
 ) => {
   return useQuery<PaginatedWorkflows>({
-    queryKey: ['workflows', offset, limit, wfType, query],
+    queryKey: workflowQueryKeys.list(offset, limit, wfType, query),
     queryFn: () => getWorkflows(offset, limit, wfType, query),
     enabled,
     staleTime: 5 * 60 * 1000, // 5分钟缓存
@@ -45,7 +47,7 @@ export const useWorkflows = (
 export const useSearchSubgraphs = (query: string, limit: number = 20) => {
   const normalizedQuery = query.trim()
   return useQuery<SimpleWorkflowInfo[]>({
-    queryKey: ['workflows', 'search', normalizedQuery, limit],
+    queryKey: workflowQueryKeys.search(normalizedQuery, limit),
     queryFn: () => searchSubgraphs(normalizedQuery, limit),
     enabled: normalizedQuery.length > 0,
     staleTime: 5 * 60 * 1000,
@@ -57,7 +59,7 @@ export const useSearchSubgraphs = (query: string, limit: number = 20) => {
  */
 export const useWorkflow = (uid: string) => {
   return useQuery({
-    queryKey: ['workflow', uid],
+    queryKey: workflowQueryKeys.detail(uid),
     queryFn: () => getWorkflow(uid),
     enabled: !!uid, // 只有uid存在时才查询
     staleTime: 5 * 60 * 1000,
@@ -81,8 +83,11 @@ export const useSaveWorkflow = () => {
     onSuccess: () => {
       toast.success(t('saveSuccess'))
       // 刷新workflow列表
-      queryClient.invalidateQueries({ queryKey: ['workflows'] })
-      queryClient.invalidateQueries({ queryKey: ['workflowCount'] })
+      void invalidateAndBroadcast(queryClient, [
+        workflowQueryKeys.all,
+        workflowQueryKeys.count(),
+        libraryQueryKeys.all,
+      ])
     },
     onError: (error: Error) => {
       toast.error(
@@ -116,8 +121,11 @@ export const useUpdateWorkflow = () => {
     }) => updateWorkflow(uid, data),
     onSuccess: (_, { uid }) => {
       toast.success(t('updateSuccess'))
-      queryClient.invalidateQueries({ queryKey: ['workflow', uid] })
-      queryClient.invalidateQueries({ queryKey: ['workflows'] })
+      void invalidateAndBroadcast(queryClient, [
+        workflowQueryKeys.detail(uid),
+        workflowQueryKeys.all,
+        libraryQueryKeys.all,
+      ])
     },
     onError: (error: Error) => {
       toast.error(
@@ -141,8 +149,11 @@ export const useDeleteWorkflow = () => {
     mutationFn: (uid: string) => deleteWorkflow(uid),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
-      queryClient.invalidateQueries({ queryKey: ['workflows'] })
-      queryClient.invalidateQueries({ queryKey: ['workflowCount'] })
+      void invalidateAndBroadcast(queryClient, [
+        workflowQueryKeys.all,
+        workflowQueryKeys.count(),
+        libraryQueryKeys.all,
+      ])
     },
     onError: (error: Error) => {
       toast.error(
