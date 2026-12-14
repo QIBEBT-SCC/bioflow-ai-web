@@ -158,6 +158,7 @@
     "cancel": {
       "stop": "停止",
       "stopping": "停止中…",
+      "cancel": "取消",
       "dialogTitle": "停止工作流运行？",
       "dialogDescription": "将停止「{name}」：排队中和未开始的节点会立即取消，正在运行的容器会被终止；已完成节点的输出会保留并在重跑时自动复用。",
       "confirm": "确认停止",
