@@ -2,27 +2,21 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
   createDB,
   deleteDB,
-  downloadDB,
   getDB,
   getDBList,
-  getDownloadStatus,
   searchDB,
   updateDB,
 } from '@/app/actions/resource'
 import type {
   BioDbCreate,
-  BioDbDownloadStatus,
   BioDbUpdate,
   PaginatedBioDbSimple,
   PaginatedBioDbs,
 } from '@/types/resource'
-
-const FASTAPI_URL = process.env.NEXT_PUBLIC_API_URL ?? '/api/v1'
 
 // ============================================
 // Query Hooks (数据查询)
@@ -144,110 +138,6 @@ export const useDeleteDB = () => {
       )
     },
   })
-}
-
-/**
- * 提交数据库下载任务
- */
-export const useDownloadDB = () => {
-  const t = useTranslations('Toast.database')
-  const tUnknown = useTranslations('Toast')
-  return useMutation({
-    mutationFn: (id: number) => downloadDB(id),
-    onSuccess: (result) => {
-      toast.success(result.message)
-    },
-    onError: (error: Error & { status?: number }) => {
-      if (error.status === 409) {
-        toast.error(t('downloadInProgress'))
-      } else if (error.status === 422) {
-        toast.error(t('downloadNotConfigured'))
-      } else {
-        toast.error(
-          t('downloadSubmitFailed', {
-            message: error.message || tUnknown('unknownError'),
-          }),
-        )
-      }
-    },
-  })
-}
-
-/**
- * 数据库下载状态（SSE 实时推送版）
- * - 先 GET 获取初始状态
- * - 若处于下载中，则建立 SSE 连接，后端推送直至到达终态
- */
-export const useDownloadStatusStream = (
-  id: number | null,
-  restartToken: number = 0,
-) => {
-  const queryClient = useQueryClient()
-  const [status, setStatus] = useState<BioDbDownloadStatus | null>(null)
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: restartToken 用于在提交下载任务后手动重启 SSE 连接
-  useEffect(() => {
-    if (id === null) {
-      setStatus(null)
-      return
-    }
-
-    let controller: AbortController | undefined
-    let cancelled = false
-
-    async function init(dbId: number) {
-      const initial = await getDownloadStatus(dbId)
-      if (cancelled) return
-      setStatus(initial.status)
-
-      if (initial.status !== 'downloading') return
-
-      controller = new AbortController()
-      const res = await fetch(
-        `${FASTAPI_URL}/bio_dbs/${dbId}/download/events`,
-        {
-          credentials: 'include',
-          signal: controller.signal,
-        },
-      )
-      if (!res.ok || !res.body) return
-
-      const reader = res.body.getReader()
-      const decoder = new TextDecoder()
-      let buffer = ''
-
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true })
-
-        const lines = buffer.split('\n')
-        buffer = lines.pop() ?? ''
-
-        for (const line of lines) {
-          if (!line.startsWith('data:')) continue
-          const json = line.slice(5).trim()
-          if (!json) continue
-          try {
-            const data = JSON.parse(json) as { status: BioDbDownloadStatus }
-            setStatus(data.status)
-            if (data.status === 'ready') {
-              queryClient.invalidateQueries({ queryKey: ['database', dbId] })
-              queryClient.invalidateQueries({ queryKey: ['databases', 'list'] })
-            }
-          } catch {}
-        }
-      }
-    }
-
-    init(id).catch(() => {})
-    return () => {
-      cancelled = true
-      controller?.abort()
-    }
-  }, [id, restartToken, queryClient])
-
-  return status
 }
 
 // ============================================

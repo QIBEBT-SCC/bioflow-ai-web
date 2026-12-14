@@ -46,7 +46,11 @@ export function InterruptApproval({
   const isQuestion = isQuestionInterrupt(payload)
 
   return (
-    <Item variant='outline' size='sm' className='rounded-xl bg-card shadow-xs'>
+    <Item
+      variant='outline'
+      size='sm'
+      className='min-w-0 rounded-xl bg-card shadow-xs'
+    >
       <ItemMedia
         variant='icon'
         className={isQuestion ? 'text-primary' : 'text-warning'}
@@ -57,7 +61,7 @@ export function InterruptApproval({
           <MessageCircleWarningIcon />
         )}
       </ItemMedia>
-      <ItemContent>
+      <ItemContent className='min-w-0'>
         <ItemTitle>
           {isQuestion ? t('question_title') : t('interrupt_title')}
         </ItemTitle>
@@ -65,7 +69,7 @@ export function InterruptApproval({
           {interruptText(payload)}
         </Markdown>
       </ItemContent>
-      <ItemFooter className='flex-col items-stretch'>
+      <ItemFooter className='min-w-0 flex-col items-stretch'>
         {isQuestion ? (
           <InputGroup className='rounded-lg bg-background'>
             <InputGroupTextarea

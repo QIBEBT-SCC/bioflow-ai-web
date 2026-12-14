@@ -24,10 +24,7 @@
       "updateSuccess": "数据库更新成功",
       "deleteSuccess": "数据库删除成功",
       "deleteFailed": "删除失败: {message}",
-      "deleteFailedGeneric": "删除失败",
-      "downloadInProgress": "下载任务已在进行中",
-      "downloadNotConfigured": "未配置下载命令",
-      "downloadSubmitFailed": "提交下载任务失败: {message}"
+      "deleteFailedGeneric": "删除失败"
     },
     "genome": {
       "deleteSuccess": "参考基因组已删除",

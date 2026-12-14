@@ -71,6 +71,35 @@
     "plan_title": "Workflow plan review",
     "plan_unavailable": "The plan content is unavailable. Please retry this run before approving it.",
     "toggle_plan": "Show or hide workflow plan",
+    "biodb_choice": {
+      "title": "Database download request",
+      "name_label": "Name: ",
+      "description_label": "Description: ",
+      "download_option": "Search and download database",
+      "custom_option": "Already have a local database or other feedback?",
+      "custom_placeholder": "Enter an existing local host path, or other feedback…",
+      "submit": "Submit",
+      "unknown_name": "Biological database"
+    },
+    "biodb_approval": {
+      "title": "Confirm database download",
+      "register_title": "Confirm local database registration",
+      "prompt": "Review the database details, estimated size, and available disk space before starting the download, or send feedback to adjust.",
+      "register_prompt": "Review the verified local database details before registering it, or send feedback to adjust.",
+      "toggle_details": "Show or hide details",
+      "local_path": "Local path",
+      "size": "Size",
+      "last_update": "Version / Updated",
+      "verification": "Verification summary",
+      "estimated_download": "Estimated download",
+      "estimated_disk": "Estimated disk size",
+      "available_disk": "Available disk space",
+      "image": "Container image",
+      "sources": "Data sources",
+      "strategy": "Download & preparation plan",
+      "unknown_name": "Biological database",
+      "unknown_value": "Unknown"
+    },
     "artifact": {
       "edit_workflow": "Open in workflow editor",
       "open_tool": "View tool details",
@@ -293,6 +322,34 @@
         "finalize_workflow_fix": {
           "active": "Finalizing the workflow repair",
           "complete": "Finalized the workflow repair"
+        },
+        "biodb_download_command": {
+          "active": "Downloading and preparing database",
+          "complete": "Finished database command"
+        },
+        "biodb_wait_shell": {
+          "active": "Waiting on database session {subject}",
+          "complete": "Finished waiting on database session {subject}"
+        },
+        "biodb_stop_shell": {
+          "active": "Stopping database session {subject}",
+          "complete": "Stopped database session {subject}"
+        },
+        "biodb_inspect_local": {
+          "active": "Inspecting local path {subject}",
+          "complete": "Inspected local path {subject}"
+        },
+        "biodb_web_search": {
+          "active": "Researching official database sources",
+          "complete": "Researched official database sources"
+        },
+        "request_biodb_download": {
+          "active": "Requesting download for {subject}",
+          "complete": "Requested download for {subject}"
+        },
+        "save_biodb": {
+          "active": "Saving database {subject}",
+          "complete": "Saved database {subject}"
         }
       },
       "tool_generator": {

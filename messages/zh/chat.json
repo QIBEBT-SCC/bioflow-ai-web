@@ -71,6 +71,35 @@
     "plan_title": "确认工作流计划",
     "plan_unavailable": "暂时无法读取计划内容，请重试本次任务后再批准。",
     "toggle_plan": "展开或收起工作流计划",
+    "biodb_choice": {
+      "title": "请求下载数据库",
+      "name_label": "名称：",
+      "description_label": "数据库描述：",
+      "download_option": "搜索并下载数据库",
+      "custom_option": "已经有现成的数据库或者其他意见？",
+      "custom_placeholder": "输入已有数据库的宿主机路径，或其他意见…",
+      "submit": "提交",
+      "unknown_name": "生物数据库"
+    },
+    "biodb_approval": {
+      "title": "确认下载生物数据库",
+      "register_title": "确认注册本地数据库",
+      "prompt": "请核对以下数据库信息、预计体积与磁盘剩余空间后批准开始下载，或发送反馈进行调整。",
+      "register_prompt": "请核对以下已验证的本地数据库信息后批准注册，或发送反馈进行调整。",
+      "toggle_details": "展开或收起详情",
+      "local_path": "本地路径",
+      "size": "大小",
+      "last_update": "版本 / 更新时间",
+      "verification": "检查摘要",
+      "estimated_download": "预计下载体积",
+      "estimated_disk": "解压/索引后体积",
+      "available_disk": "磁盘可用空间",
+      "image": "执行镜像",
+      "sources": "数据来源",
+      "strategy": "下载与准备方案",
+      "unknown_name": "生物数据库",
+      "unknown_value": "未知"
+    },
     "artifact": {
       "edit_workflow": "在工作流编辑器中打开",
       "open_tool": "查看工具详情",
@@ -293,6 +322,34 @@
         "finalize_workflow_fix": {
           "active": "正在完成工作流修复",
           "complete": "已完成工作流修复"
+        },
+        "biodb_download_command": {
+          "active": "正在下载与准备数据库",
+          "complete": "已完成数据库命令"
+        },
+        "biodb_wait_shell": {
+          "active": "正在等待数据库会话 {subject}",
+          "complete": "已结束等待数据库会话 {subject}"
+        },
+        "biodb_stop_shell": {
+          "active": "正在终止数据库会话 {subject}",
+          "complete": "已终止数据库会话 {subject}"
+        },
+        "biodb_inspect_local": {
+          "active": "正在检查本地路径 {subject}",
+          "complete": "已检查本地路径 {subject}"
+        },
+        "biodb_web_search": {
+          "active": "正在检索数据库官方来源",
+          "complete": "已检索数据库官方来源"
+        },
+        "request_biodb_download": {
+          "active": "正在请求下载 {subject}",
+          "complete": "已确认下载 {subject}"
+        },
+        "save_biodb": {
+          "active": "正在保存数据库 {subject}",
+          "complete": "已保存数据库 {subject}"
         }
       },
       "tool_generator": {

@@ -24,6 +24,8 @@ import {
 } from '@/components/chat/agent-run-content'
 import { AgentRunTrace } from '@/components/chat/agent-run-trace'
 import { AgentWorkflowNode } from '@/components/chat/agent-workflow-node'
+import { BioDbAcquisitionChoice } from '@/components/chat/biodb-acquisition-choice'
+import { BioDbDownloadApproval } from '@/components/chat/biodb-download-approval'
 import { SidebarHistoryMenu } from '@/components/chat/chat-history-menu'
 import { ContextUsage } from '@/components/chat/context-usage'
 import { DraftAttachments } from '@/components/chat/draft-attachments'
@@ -545,6 +547,7 @@ function ChatSidebarInner({
     const trimmedFeedback = (response ?? feedback).trim()
     const requiresFeedback =
       run.interrupt_payload?.kind === 'questions' ||
+      run.interrupt_payload?.kind === 'biodb_acquisition_choice' ||
       (typeof run.interrupt_payload?.question === 'string' &&
         run.interrupt_payload.question.trim().length > 0)
     if (approved && (trimmedFeedback || requiresFeedback)) return
@@ -594,6 +597,10 @@ function ChatSidebarInner({
     isSendingInput
   const attachmentLocked = inputLocked || isBusy
   const isPlanApproval = run?.interrupt_payload?.kind === 'plan_approval'
+  const isBioDbApproval =
+    run?.interrupt_payload?.kind === 'biodb_download_approval'
+  const isBioDbChoice =
+    run?.interrupt_payload?.kind === 'biodb_acquisition_choice'
   const questions =
     run?.interrupt_payload?.kind === 'questions' &&
     Array.isArray(run.interrupt_payload.questions)
@@ -775,6 +782,21 @@ function ChatSidebarInner({
                     {isPlanApproval ? (
                       <PlanApproval
                         plan={planContent}
+                        feedback={feedback}
+                        isPending={isResuming}
+                        onFeedbackChange={setFeedback}
+                        onApprove={() => void resume(true)}
+                        onSendFeedback={() => void resume(false)}
+                      />
+                    ) : isBioDbChoice && run.interrupt_payload ? (
+                      <BioDbAcquisitionChoice
+                        payload={run.interrupt_payload}
+                        isPending={isResuming}
+                        onSubmit={(response) => void resume(false, response)}
+                      />
+                    ) : isBioDbApproval && run.interrupt_payload ? (
+                      <BioDbDownloadApproval
+                        payload={run.interrupt_payload}
                         feedback={feedback}
                         isPending={isResuming}
                         onFeedbackChange={setFeedback}
