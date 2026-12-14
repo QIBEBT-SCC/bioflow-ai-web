@@ -2,7 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { clientFetch } from '@/lib/api-client'
-import { broadcastAuthChanged } from '@/lib/cache-sync'
+import {
+  broadcastAuthChanged,
+  broadcastInvalidate,
+  invalidateAndBroadcast,
+} from '@/lib/cache-sync'
 import { authQueryKeys, userQueryKeys } from '@/lib/query-keys'
 import { useChatSidebarStore } from '@/stores/chat-sidebar-store'
 import type { User } from '@/types/auth'
@@ -53,7 +57,8 @@ export function useUpdateProfile() {
       }),
     onSuccess: (data) => {
       queryClient.setQueryData(authQueryKeys.me(), data)
-      queryClient.invalidateQueries({ queryKey: userQueryKeys.all })
+      broadcastInvalidate(authQueryKeys.me())
+      void invalidateAndBroadcast(queryClient, [userQueryKeys.all])
     },
   })
 }

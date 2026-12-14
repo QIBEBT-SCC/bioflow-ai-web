@@ -12,7 +12,7 @@ import {
   getCodeList,
   updateCode,
 } from '@/app/actions/code'
-import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import { broadcastInvalidate, invalidateAndBroadcast } from '@/lib/cache-sync'
 import { codeQueryKeys, libraryQueryKeys } from '@/lib/query-keys'
 import type {
   CodeCreate,
@@ -104,8 +104,8 @@ export function useUpdateCode() {
         codeQueryKeys.detail(updatedCode.uid),
         updatedCode,
       )
+      broadcastInvalidate(codeQueryKeys.detail(updatedCode.uid))
       void invalidateAndBroadcast(queryClient, [
-        codeQueryKeys.detail(updatedCode.uid),
         codeQueryKeys.all,
         libraryQueryKeys.all,
       ])

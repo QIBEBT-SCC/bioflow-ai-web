@@ -11,7 +11,7 @@ import {
   searchDB,
   updateDB,
 } from '@/app/actions/resource'
-import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import { broadcastInvalidate, invalidateAndBroadcast } from '@/lib/cache-sync'
 import { databaseQueryKeys, libraryQueryKeys } from '@/lib/query-keys'
 import type { BioDbCreate, BioDbUpdate } from '@/types/resource'
 
@@ -103,8 +103,8 @@ export const useUpdateDB = () => {
     onSuccess: (database) => {
       toast.success(t('updateSuccess'))
       queryClient.setQueryData(databaseQueryKeys.detail(database.id), database)
+      broadcastInvalidate(databaseQueryKeys.detail(database.id))
       void invalidateAndBroadcast(queryClient, [
-        databaseQueryKeys.detail(database.id),
         databaseQueryKeys.listAll,
         databaseQueryKeys.searchAll,
         libraryQueryKeys.all,

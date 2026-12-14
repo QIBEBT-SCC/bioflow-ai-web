@@ -9,6 +9,7 @@ import {
   updateSkill,
   updateSkillResource,
 } from '@/app/actions/skill'
+import { broadcastInvalidate, invalidateAndBroadcast } from '@/lib/cache-sync'
 import { skillQueryKeys } from '@/lib/query-keys'
 import type {
   SkillCreate,
@@ -58,7 +59,8 @@ export function useCreateSkill() {
         skillQueryKeys.detail(skill.agent_name, skill.name),
         skill,
       )
-      queryClient.invalidateQueries({ queryKey: skillQueryKeys.catalog() })
+      broadcastInvalidate(skillQueryKeys.detail(skill.agent_name, skill.name))
+      void invalidateAndBroadcast(queryClient, [skillQueryKeys.catalog()])
     },
   })
 }
@@ -80,7 +82,8 @@ export function useUpdateSkill() {
         skillQueryKeys.detail(skill.agent_name, skill.name),
         skill,
       )
-      queryClient.invalidateQueries({ queryKey: skillQueryKeys.catalog() })
+      broadcastInvalidate(skillQueryKeys.detail(skill.agent_name, skill.name))
+      void invalidateAndBroadcast(queryClient, [skillQueryKeys.catalog()])
     },
   })
 }
@@ -100,21 +103,17 @@ export function useUpdateSkillResource() {
       data: SkillResourceUpdate
     }) => updateSkillResource(agentName, skillName, resourcePath, data),
     onSuccess: (resource, variables) => {
-      queryClient.setQueryData(
-        skillQueryKeys.resource(
-          variables.agentName,
-          variables.skillName,
-          variables.resourcePath,
-        ),
-        resource,
+      const resourceKey = skillQueryKeys.resource(
+        variables.agentName,
+        variables.skillName,
+        variables.resourcePath,
       )
-      queryClient.invalidateQueries({
-        queryKey: skillQueryKeys.detail(
-          variables.agentName,
-          variables.skillName,
-        ),
-      })
-      queryClient.invalidateQueries({ queryKey: skillQueryKeys.catalog() })
+      queryClient.setQueryData(resourceKey, resource)
+      broadcastInvalidate(resourceKey)
+      void invalidateAndBroadcast(queryClient, [
+        skillQueryKeys.detail(variables.agentName, variables.skillName),
+        skillQueryKeys.catalog(),
+      ])
     },
   })
 }

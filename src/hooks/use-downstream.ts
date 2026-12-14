@@ -188,9 +188,9 @@ export function useReplaceDownstreamWorkflow(
         downstreamQueryKeys.detail(projectId, wfUid),
         updated,
       )
+      broadcastInvalidate(downstreamQueryKeys.detail(projectId, wfUid))
       void invalidateAndBroadcast(queryClient, [
         downstreamQueryKeys.list(projectId),
-        downstreamQueryKeys.detail(projectId, wfUid),
       ])
     },
   })
@@ -245,9 +245,9 @@ export function useSyncDownstreamEnv(
     mutationFn: (force: boolean = true) =>
       syncDownstreamEnv(projectId, wfUid, force),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: downstreamQueryKeys.detail(projectId, wfUid),
-      })
+      void invalidateAndBroadcast(queryClient, [
+        downstreamQueryKeys.detail(projectId, wfUid),
+      ])
     },
   })
 }
