@@ -19,6 +19,7 @@ import {
 } from '@/app/actions/downstream'
 import { broadcastInvalidate, invalidateAndBroadcast } from '@/lib/cache-sync'
 import { downstreamQueryKeys } from '@/lib/query-keys'
+import { type ParsedSseFrame, readSseStream } from '@/lib/sse'
 import type {
   DownstreamExecuteRequest,
   DownstreamNodePatch,
@@ -270,42 +271,6 @@ export function useExecuteDownstreamWorkflow(
   })
 }
 
-interface ParsedSseFrame {
-  id?: string
-  event?: string
-  data?: string
-}
-
-function parseSseFrames(chunk: string): {
-  frames: ParsedSseFrame[]
-  remainder: string
-} {
-  const normalized = chunk.replace(/\r\n/g, '\n')
-  const parts = normalized.split('\n\n')
-  const remainder = parts.pop() ?? ''
-  const frames: ParsedSseFrame[] = []
-  for (const rawFrame of parts) {
-    if (!rawFrame.trim()) continue
-    const frame: ParsedSseFrame = {}
-    const dataLines: string[] = []
-    for (const line of rawFrame.split('\n')) {
-      if (line.startsWith(':')) continue
-      if (line.startsWith('id:')) {
-        frame.id = line.slice(3).trim()
-      } else if (line.startsWith('event:')) {
-        frame.event = line.slice(6).trim()
-      } else if (line.startsWith('data:')) {
-        dataLines.push(line.slice(5).trimStart())
-      }
-    }
-    if (dataLines.length > 0) {
-      frame.data = dataLines.join('\n')
-    }
-    frames.push(frame)
-  }
-  return { frames, remainder }
-}
-
 const NODE_STATUS_EVENTS: Partial<Record<string, DownstreamNodeRunStatus>> = {
   node_started: 'running',
   node_succeeded: 'succeeded',
@@ -444,8 +409,7 @@ export function useDownstreamEvents(
           lastId,
           controller.signal,
         )
-        const reader = response.body?.getReader()
-        if (!reader) {
+        if (!response.body) {
           scheduleReconnect()
           return
         }
@@ -454,16 +418,9 @@ export function useDownstreamEvents(
         }
         hasConnectedOnce = true
         retryDelayMs = 1_500
-        const decoder = new TextDecoder()
-        let buffer = ''
-        while (!controller.signal.aborted) {
-          const { value, done } = await reader.read()
-          if (done) break
-          buffer += decoder.decode(value, { stream: true })
-          const { frames, remainder } = parseSseFrames(buffer)
-          buffer = remainder
+        await readSseStream(response, controller.signal, (frames) => {
           for (const frame of frames) handleFrame(frame)
-        }
+        })
         if (!controller.signal.aborted) scheduleReconnect()
       } catch {
         if (!controller.signal.aborted) scheduleReconnect()
