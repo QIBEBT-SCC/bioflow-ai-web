@@ -31,20 +31,16 @@ type FormValues = {
   name: string
   description: string
   path: string
-  download_command: string
-  download_image: string
   last_update: string
 }
 
-type FormErrors = { name?: string; source?: string }
+type FormErrors = { name?: string; path?: string }
 
 function toFormValues(database?: BioDb): FormValues {
   return {
     name: database?.name ?? '',
     description: database?.description ?? '',
     path: database?.path ?? '',
-    download_command: database?.download_command ?? '',
-    download_image: database?.download_image ?? '',
     last_update: database?.last_update ?? '',
   }
 }
@@ -96,15 +92,15 @@ function DatabaseForm({
     if (field === 'name' && errors.name) {
       setErrors((prev) => ({ ...prev, name: undefined }))
     }
-    if ((field === 'path' || field === 'download_command') && errors.source) {
-      setErrors((prev) => ({ ...prev, source: undefined }))
+    if (field === 'path' && errors.path) {
+      setErrors((prev) => ({ ...prev, path: undefined }))
     }
   }
 
   const handleError = (error: Error & { status?: number }) => {
     if (error.status === 409) setErrors({ name: t('name_exists') })
-    else if (error.status === 422) setErrors({ source: t('source_required') })
-    else setErrors({ source: error.message || t('save_failed') })
+    else if (error.status === 422) setErrors({ path: t('source_required') })
+    else setErrors({ path: error.message || t('save_failed') })
   }
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -113,8 +109,12 @@ function DatabaseForm({
       Object.entries(values).map(([key, value]) => [key, value.trim()]),
     ) as FormValues
 
-    if (!trimmed.path && !trimmed.download_command) {
-      setErrors({ source: t('source_required') })
+    if (!trimmed.name) {
+      setErrors({ name: t('name_required') })
+      return
+    }
+    if (!trimmed.path) {
+      setErrors({ path: t('source_required') })
       return
     }
     setErrors({})
@@ -127,9 +127,7 @@ function DatabaseForm({
           data: {
             name: trimmed.name,
             description: trimmed.description || null,
-            path: trimmed.path || null,
-            download_command: trimmed.download_command || null,
-            download_image: trimmed.download_image || null,
+            path: trimmed.path,
             last_update: trimmed.last_update || null,
           },
         },
@@ -142,9 +140,7 @@ function DatabaseForm({
       {
         name: trimmed.name,
         description: trimmed.description || undefined,
-        path: trimmed.path || undefined,
-        download_command: trimmed.download_command || undefined,
-        download_image: trimmed.download_image || undefined,
+        path: trimmed.path,
         last_update: trimmed.last_update || undefined,
       },
       { onSuccess: onSaved, onError: handleError },
@@ -213,47 +209,21 @@ function DatabaseForm({
         </div>
 
         <div className='space-y-2'>
-          <Label htmlFor='db-path'>{t('file_path')}</Label>
+          <Label htmlFor='db-path'>
+            {t('file_path')} <span className='text-destructive'>*</span>
+          </Label>
           <Input
             id='db-path'
             value={values.path}
             placeholder={t('path_placeholder')}
             onChange={(e) => setField('path', e.target.value)}
-            aria-invalid={Boolean(errors.source)}
-            className={cn('font-mono', errors.source && errorInputClass)}
+            required
+            aria-invalid={Boolean(errors.path)}
+            className={cn('font-mono', errors.path && errorInputClass)}
           />
-        </div>
-
-        <div className='space-y-2'>
-          <Label htmlFor='db-download-command'>{t('download_command')}</Label>
-          <Textarea
-            id='db-download-command'
-            value={values.download_command}
-            placeholder={t('download_command_placeholder')}
-            onChange={(e) => setField('download_command', e.target.value)}
-            aria-invalid={Boolean(errors.source)}
-            className={cn(
-              'min-h-20 font-mono',
-              errors.source && errorInputClass,
-            )}
-          />
-          {errors.source && (
-            <p className='text-sm text-destructive'>{errors.source}</p>
+          {errors.path && (
+            <p className='text-sm text-destructive'>{errors.path}</p>
           )}
-        </div>
-
-        <div className='space-y-2'>
-          <Label htmlFor='db-download-image'>{t('download_image')}</Label>
-          <Input
-            id='db-download-image'
-            value={values.download_image}
-            placeholder={t('download_image_placeholder')}
-            onChange={(e) => setField('download_image', e.target.value)}
-            className='font-mono'
-          />
-          <p className='text-xs text-muted-foreground'>
-            {t('download_image_hint')}
-          </p>
         </div>
       </fieldset>
 

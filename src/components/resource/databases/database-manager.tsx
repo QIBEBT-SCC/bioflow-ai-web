@@ -25,12 +25,16 @@ import {
 } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAuth } from '@/hooks/use-auth-query'
 import { useDBList, useSearchDB } from '@/hooks/use-resource'
+import { UserRole } from '@/types/auth'
 
 const PAGE_SIZE = 10
 
 export function DatabasesManager() {
   const t = useTranslations('resource')
+  const { user } = useAuth()
+  const canCreate = !!user && user.role >= UserRole.MEMBER
   const [searchQuery, setSearchQuery] = useState('')
   const [offset, setOffset] = useState(0)
   const [selectedDbId, setSelectedDbId] = useState<number | null>(null)
@@ -57,12 +61,12 @@ export function DatabasesManager() {
   const hasNoDatabases =
     !isSearching && !listQuery.isLoading && listQuery.data?.total === 0
 
-  const addButton = (
+  const addButton = canCreate ? (
     <Button onClick={() => setIsAddDialogOpen(true)}>
       <PlusIcon className='size-4' />
       {t('add_database')}
     </Button>
-  )
+  ) : null
 
   const addDialog = (
     <DatabaseFormDialog

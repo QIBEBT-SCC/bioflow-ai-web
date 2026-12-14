@@ -16,6 +16,7 @@ import {
   ClipboardCheckIcon,
   ContainerIcon,
   DatabaseIcon,
+  DownloadIcon,
   FilePenLineIcon,
   FileTextIcon,
   FolderOpenIcon,
@@ -104,6 +105,9 @@ interface ProgressActivity {
   completeMessage?: string
   toolCallId?: string
   toolStatus?: 'running' | 'completed' | 'skipped' | 'error'
+  bytesWritten?: number
+  elapsedSeconds?: number
+  logTail?: string
   questionAnswers?: AgentQuestionAnswer[]
   /** Sub-agent nesting depth; 0 is the main agent. */
   depth: number
@@ -211,6 +215,9 @@ function normalizeProgress(event: AgentEvent): ProgressActivity {
     action: stringValue(source.action),
     toolCallId: stringValue(source.tool_call_id),
     toolStatus: toolStatus(source.status),
+    bytesWritten: numberValue(source.bytes_written),
+    elapsedSeconds: numberValue(source.elapsed_seconds),
+    logTail: stringValue(source.log_tail),
     depth: numberValue(scope?.depth) ?? 0,
     parentId: stringValue(scope?.parent_id),
   }
@@ -281,6 +288,13 @@ const AGENT_TOOL_ICONS: Record<string, LucideIcon> = {
   set_command_detail: TerminalIcon,
   set_tool_info: PencilLineIcon,
   write_tool_report: FilePenLineIcon,
+  biodb_download_command: DownloadIcon,
+  biodb_wait_shell: HourglassIcon,
+  biodb_stop_shell: CircleSlashIcon,
+  biodb_inspect_local: FolderOpenIcon,
+  biodb_web_search: GlobeIcon,
+  request_biodb_download: ClipboardCheckIcon,
+  save_biodb: DatabaseIcon,
 }
 
 /** Tool-creation sub-agent tools whose labels take an optional subject. */
@@ -517,6 +531,40 @@ function KeywordsDetail({ keywords }: { keywords: string[] }) {
   )
 }
 
+function formatByteSize(bytes: number) {
+  let value = Math.max(0, bytes)
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let idx = 0
+  while (value >= 1024 && idx < units.length - 1) {
+    value /= 1024
+    idx += 1
+  }
+  return idx === 0
+    ? `${Math.round(value)} B`
+    : `${value.toFixed(2)} ${units[idx]}`
+}
+
+function formatElapsed(seconds: number) {
+  const total = Math.max(0, Math.floor(seconds))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const secs = total % 60
+  if (hours > 0) return `${hours}h ${minutes}m`
+  if (minutes > 0) return `${minutes}m ${secs}s`
+  return `${secs}s`
+}
+
+function isBioDbShellProgress(activity: ProgressActivity) {
+  return (
+    activity.kind === 'agent_tool' &&
+    (activity.tool === 'biodb_download_command' ||
+      activity.tool === 'biodb_wait_shell' ||
+      (activity.tool === 'container_command' &&
+        (activity.bytesWritten !== undefined ||
+          activity.logTail !== undefined)))
+  )
+}
+
 /** The expandable detail of a step, or nothing for a plain line. */
 function activityDetail(activity: ProgressActivity) {
   if (activity.kind === 'workflow_manager_action' && activity.keywords?.length)
@@ -529,11 +577,25 @@ function activityDetail(activity: ProgressActivity) {
     return <p className='text-xs'>{activity.memoryDescription}</p>
   if (asksHuman(activity) && activity.questionAnswers?.length)
     return <QuestionAnswerDetail answers={activity.questionAnswers} />
+  if (isBioDbShellProgress(activity)) {
+    if (!activity.command && !activity.logTail) return null
+    return (
+      <div className='space-y-2'>
+        {activity.command && <CommandDetail command={activity.command} />}
+        {activity.logTail && (
+          <pre className='max-h-40 overflow-y-auto rounded-md border bg-muted/60 p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all text-muted-foreground'>
+            {activity.logTail}
+          </pre>
+        )}
+      </div>
+    )
+  }
   if (
     (activity.kind === 'planner_run_command' ||
       (activity.kind === 'agent_tool' &&
         (activity.tool === 'run_command' ||
-          activity.tool === 'container_command'))) &&
+          activity.tool === 'container_command' ||
+          activity.tool === 'biodb_inspect_local'))) &&
     activity.command
   )
     return <CommandDetail command={activity.command} />
@@ -688,6 +750,20 @@ function ActivityStep({
     : undefined
   const hasSubAgent = childSteps.length > 0 || childTodo !== undefined
   const detail = activityDetail(activity)
+  const isBioDbDownload = isBioDbShellProgress(activity)
+  const downloadDescription =
+    isBioDbDownload && status === 'running'
+      ? [
+          activity.bytesWritten !== undefined
+            ? formatByteSize(activity.bytesWritten)
+            : undefined,
+          activity.elapsedSeconds !== undefined
+            ? formatElapsed(activity.elapsedSeconds)
+            : undefined,
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined
+      : undefined
 
   return (
     <Step
@@ -697,10 +773,11 @@ function ActivityStep({
       description={
         childSteps.length > 0
           ? t('sub_step_count', { count: childSteps.length })
-          : undefined
+          : downloadDescription
       }
       defaultOpen={
-        status === 'running' && (hasSubAgent || Boolean(activity.command))
+        status === 'running' &&
+        (hasSubAgent || Boolean(activity.command) || isBioDbDownload)
       }
     >
       {detail || hasSubAgent ? (
@@ -927,6 +1004,37 @@ function useProgressActivities(events: AgentEvent[]) {
             case 'finalize_workflow_fix':
               message = t('tool.finalize_workflow_fix.active')
               completeMessage = t('tool.finalize_workflow_fix.complete')
+              break
+            case 'biodb_download_command':
+              message = t('tool.biodb_download_command.active')
+              completeMessage = t('tool.biodb_download_command.complete')
+              break
+            case 'biodb_wait_shell':
+              message = t('tool.biodb_wait_shell.active', values)
+              completeMessage = t('tool.biodb_wait_shell.complete', values)
+              break
+            case 'biodb_stop_shell':
+              message = t('tool.biodb_stop_shell.active', values)
+              completeMessage = t('tool.biodb_stop_shell.complete', values)
+              break
+            case 'biodb_inspect_local':
+              message = t('tool.biodb_inspect_local.active', values)
+              completeMessage = t('tool.biodb_inspect_local.complete', values)
+              break
+            case 'biodb_web_search':
+              message = t('tool.biodb_web_search.active')
+              completeMessage = t('tool.biodb_web_search.complete')
+              break
+            case 'request_biodb_download':
+              message = t('tool.request_biodb_download.active', values)
+              completeMessage = t(
+                'tool.request_biodb_download.complete',
+                values,
+              )
+              break
+            case 'save_biodb':
+              message = t('tool.save_biodb.active', values)
+              completeMessage = t('tool.save_biodb.complete', values)
               break
             default:
               if (activity.tool && TOOL_CREATION_TOOLS.has(activity.tool)) {

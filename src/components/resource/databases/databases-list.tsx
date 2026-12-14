@@ -37,24 +37,16 @@ export function DatabasesList({
               aria-hidden
               className={cn(
                 'mt-1.5 size-2 shrink-0 rounded-full',
-                db.path
-                  ? statusToneClasses.success.dot
-                  : statusToneClasses.neutral.dot,
+                statusToneClasses.success.dot,
               )}
             />
             <span className='min-w-0 flex-1'>
               <span className='block truncate text-sm font-medium'>
                 {db.name}
               </span>
-              {db.path ? (
-                <span className='block truncate font-mono text-xs text-muted-foreground'>
-                  {db.path}
-                </span>
-              ) : (
-                <span className='block truncate text-xs text-muted-foreground'>
-                  {t('status_not_downloaded')}
-                </span>
-              )}
+              <span className='block truncate font-mono text-xs text-muted-foreground'>
+                {db.path}
+              </span>
             </span>
           </button>
         )
