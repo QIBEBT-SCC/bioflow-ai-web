@@ -8,7 +8,9 @@ import {
   getTask,
   getTaskLog,
   getTaskMonitor,
+  type TaskLogResponse,
 } from '@/app/actions/task'
+import { appendLogChunk } from '@/lib/log-buffer'
 import { nodeRunQueryKeys } from '@/lib/query-keys'
 import type { MonitorPublic } from '@/types/task'
 import {
@@ -89,7 +91,7 @@ export const useTaskMonitor = (uid: string, isRunning = false) => {
  * 获取任务日志
  */
 export const useTaskLog = (uid: string, refetchInterval?: number | false) => {
-  return useQuery<{ content: string; offset: number }>({
+  return useQuery<TaskLogResponse>({
     queryKey: nodeRunQueryKeys.log(uid),
     queryFn: () => getTaskLog(uid),
     enabled: !!uid,
@@ -117,6 +119,7 @@ export function useNodeRunLogStream(
   const [streamed, setStreamed] = useState<{
     uid: string
     content: string
+    trimmed: boolean
   } | null>(null)
   const initialContentRef = useRef('')
   initialContentRef.current = initial?.content ?? ''
@@ -131,36 +134,48 @@ export function useNodeRunLogStream(
     )
     source.onopen = () => {
       if (hasOpenedOnce) {
-        setStreamed({ uid, content: initialContentRef.current })
+        const reset = appendLogChunk('', initialContentRef.current)
+        setStreamed({
+          uid,
+          content: reset.content,
+          trimmed: reset.trimmed,
+        })
       }
       hasOpenedOnce = true
     }
     source.onmessage = (event) => {
       try {
         const chunk = (JSON.parse(event.data) as { content: string }).content
-        setStreamed((current) => ({
-          uid,
-          content:
-            (current?.uid === uid
-              ? current.content
-              : initialContentRef.current) + chunk,
-        }))
+        setStreamed((current) => {
+          const base =
+            current?.uid === uid ? current.content : initialContentRef.current
+          const next = appendLogChunk(base, chunk)
+          return {
+            uid,
+            content: next.content,
+            trimmed:
+              Boolean(current?.uid === uid && current.trimmed) || next.trimmed,
+          }
+        })
       } catch {}
     }
     return () => source.close()
   }, [uid, isRunning, enabled, initialOffset])
 
+  const hasStreamed = streamed?.uid === uid
   const content = !enabled
     ? null
-    : streamed?.uid === uid
+    : hasStreamed
       ? streamed.content
       : (initial?.content ?? null)
+  const truncated =
+    Boolean(initial?.truncated) || Boolean(hasStreamed && streamed.trimmed)
 
   return {
     content,
     isLoading: enabled && Boolean(uid) ? isLoading : false,
     error:
       error instanceof Error ? error : error ? new Error(String(error)) : null,
-    truncated: false,
+    truncated,
   }
 }

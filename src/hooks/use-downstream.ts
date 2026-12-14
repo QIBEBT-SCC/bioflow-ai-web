@@ -18,6 +18,7 @@ import {
   syncDownstreamEnv,
 } from '@/app/actions/downstream'
 import { broadcastInvalidate, invalidateAndBroadcast } from '@/lib/cache-sync'
+import { appendLogChunk } from '@/lib/log-buffer'
 import { downstreamQueryKeys } from '@/lib/query-keys'
 import { type ParsedSseFrame, readSseStream } from '@/lib/sse'
 import type {
@@ -167,12 +168,17 @@ export function useDownstreamNodeLog(
             const baseTruncated = matchingPrev
               ? matchingPrev.truncated
               : Boolean(initialData?.truncated)
+            const next = rotated
+              ? appendLogChunk('', delta.content)
+              : appendLogChunk(baseContent, delta.content)
             return {
               key: targetKey,
               updatedAt: initialUpdatedAt,
-              content: rotated ? delta.content : baseContent + delta.content,
+              content: next.content,
               offset: delta.offset,
-              truncated: rotated ? Boolean(delta.truncated) : baseTruncated,
+              truncated: rotated
+                ? Boolean(delta.truncated) || next.trimmed
+                : baseTruncated || next.trimmed,
             }
           })
         }

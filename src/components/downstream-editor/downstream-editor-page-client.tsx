@@ -31,6 +31,7 @@ import {
 } from 'react'
 import { toast } from 'sonner'
 import {
+  getDownstreamNodeLogDownloadUrl,
   getDownstreamOutputFileBlobUrl,
   getDownstreamOutputFileContent,
   getDownstreamOutputFileUrl,
@@ -1180,6 +1181,17 @@ function DownstreamFlowContent({
                 headerExtra={terminalHeaderExtra}
                 content={terminalContent}
                 isStreaming={isActiveLogNodeRunning}
+                truncated={Boolean(nodeLog?.truncated)}
+                downloadUrl={
+                  activeLogNode && effectiveRunUid
+                    ? getDownstreamNodeLogDownloadUrl(
+                        projectId,
+                        wfUid,
+                        effectiveRunUid,
+                        activeLogNode.id,
+                      )
+                    : undefined
+                }
                 isOpen={terminalOpen}
                 onToggle={handleToggleTerminal}
                 height={terminalHeight}

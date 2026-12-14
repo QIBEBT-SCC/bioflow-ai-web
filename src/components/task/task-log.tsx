@@ -2,6 +2,7 @@
 
 import { FileTextIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { getTaskLogDownloadUrl } from '@/app/actions/task'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LogViewer } from '@/components/workflow/log-viewer'
 import { useNodeRunLogStream } from '@/hooks/use-task'
@@ -13,7 +14,10 @@ interface TaskLogProps {
 
 export function TaskLog({ taskUid, isRunning = false }: TaskLogProps) {
   const t = useTranslations('task.log')
-  const { content, isLoading, error } = useNodeRunLogStream(taskUid, isRunning)
+  const { content, isLoading, error, truncated } = useNodeRunLogStream(
+    taskUid,
+    isRunning,
+  )
 
   if (isLoading) {
     return (
@@ -56,6 +60,8 @@ export function TaskLog({ taskUid, isRunning = false }: TaskLogProps) {
         content={content}
         streaming={isRunning}
         autoScroll={isRunning}
+        truncated={truncated}
+        downloadUrl={getTaskLogDownloadUrl(taskUid)}
       />
     </div>
   )

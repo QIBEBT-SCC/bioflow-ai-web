@@ -208,6 +208,15 @@ export async function getDownstreamNodeLog(
   )
 }
 
+export function getDownstreamNodeLogDownloadUrl(
+  projectId: string | number,
+  wfUid: string,
+  runUid: string,
+  nodeId: string,
+): string {
+  return `${API_BASE}${basePath(projectId)}/${wfUid}/runs/${runUid}/nodes/${encodeURIComponent(nodeId)}/log?download=true`
+}
+
 export async function getDownstreamNodeTable(
   projectId: string | number,
   wfUid: string,

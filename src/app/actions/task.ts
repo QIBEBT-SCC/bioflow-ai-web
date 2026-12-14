@@ -32,13 +32,31 @@ export async function getTaskMonitor(uid: string): Promise<MonitorPublic[]> {
   return await clientFetchV2<MonitorPublic[]>(`/node-runs/${uid}/monitor`)
 }
 
+export interface TaskLogResponse {
+  content: string
+  offset: number
+  start_offset?: number
+  total_bytes?: number
+  truncated?: boolean
+}
+
 /**
  * 获取任务日志
  */
 export async function getTaskLog(
   uid: string,
-): Promise<{ content: string; offset: number }> {
-  return await clientFetchV2<{ content: string; offset: number }>(
-    `/node-runs/${uid}/log`,
-  )
+  options?: { offset?: number; tailBytes?: number },
+): Promise<TaskLogResponse> {
+  const params: Record<string, string> = {}
+  if (options?.offset !== undefined) params.offset = String(options.offset)
+  if (options?.tailBytes !== undefined)
+    params.tail_bytes = String(options.tailBytes)
+
+  return await clientFetchV2<TaskLogResponse>(`/node-runs/${uid}/log`, {
+    ...(Object.keys(params).length > 0 ? { params } : {}),
+  })
+}
+
+export function getTaskLogDownloadUrl(uid: string): string {
+  return `/api/v2/node-runs/${uid}/log?download=true`
 }
