@@ -9,7 +9,6 @@ import type {
   DownstreamNodePosition,
   DownstreamNodeType,
   DownstreamOutputsListResponse,
-  DownstreamRunDetail,
   DownstreamRunPublic,
   DownstreamTableMeta,
   DownstreamTablePage,
@@ -181,16 +180,6 @@ export async function listDownstreamRuns(
     {
       params: { offset: String(offset), limit: String(limit) },
     },
-  )
-}
-
-export async function getDownstreamRun(
-  projectId: string | number,
-  wfUid: string,
-  runUid: string,
-) {
-  return clientFetch<DownstreamRunDetail>(
-    `${basePath(projectId)}/${wfUid}/runs/${runUid}`,
   )
 }
 

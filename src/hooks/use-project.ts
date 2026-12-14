@@ -41,7 +41,6 @@ export function useProjects(
   return useQuery<PaginatedProjects>({
     queryKey: projectQueryKeys.list(offset, limit, filter, sort, search, tagId),
     queryFn: () => getProjects(offset, limit, filter, sort, search, tagId),
-    staleTime: 30 * 1000,
   })
 }
 /**
@@ -51,7 +50,6 @@ export function useRecentProjects(limit: number = 5) {
   return useQuery<ProjectPublic[]>({
     queryKey: projectQueryKeys.recent(limit),
     queryFn: () => getRecentProjects(limit),
-    staleTime: 30 * 1000,
     refetchInterval: 60 * 1000,
   })
 }
@@ -63,7 +61,6 @@ export function useProject(id: string) {
     queryKey: projectQueryKeys.detail(id),
     queryFn: () => getProject(id),
     enabled: !!id,
-    staleTime: 30 * 1000,
   })
 }
 

@@ -7,7 +7,6 @@ import {
   getDownstreamAvailableInputs,
   getDownstreamNodeLog,
   getDownstreamNodeTable,
-  getDownstreamRun,
   getDownstreamWorkflow,
   listDownstreamOutputs,
   listDownstreamRuns,
@@ -29,8 +28,6 @@ import type {
   DownstreamWorkflowDetail,
   DownstreamWorkflowReplace,
 } from '@/types/downstream'
-
-export { downstreamQueryKeys }
 
 export function useDownstreamWorkflows(
   projectId: string | number,
@@ -81,20 +78,6 @@ export function useDownstreamRuns(
     queryKey: downstreamQueryKeys.runs(projectId, wfUid),
     queryFn: () => listDownstreamRuns(projectId, wfUid),
     enabled: Boolean(projectId && wfUid) && enabled,
-    staleTime: 15_000,
-    refetchOnWindowFocus: true,
-  })
-}
-
-export function useDownstreamRun(
-  projectId: string | number,
-  wfUid: string,
-  runUid: string | null,
-) {
-  return useQuery({
-    queryKey: downstreamQueryKeys.run(projectId, wfUid, runUid ?? ''),
-    queryFn: () => getDownstreamRun(projectId, wfUid, runUid ?? ''),
-    enabled: Boolean(projectId && wfUid && runUid),
     staleTime: 15_000,
     refetchOnWindowFocus: true,
   })

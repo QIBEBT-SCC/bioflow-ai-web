@@ -42,8 +42,6 @@ import {
   workflowQueryKeys,
 } from '@/lib/query-keys'
 
-export { agentQueryKeys }
-
 import type {
   AgentEvent,
   AgentEventType,
@@ -66,7 +64,6 @@ export function useInfiniteAgentSessions(scope: AgentScope, limit = 8) {
     initialPageParam: null,
     getNextPageParam: (page) =>
       page.has_more ? (page.next_cursor ?? undefined) : undefined,
-    staleTime: 30_000,
     refetchOnWindowFocus: true,
   })
 }

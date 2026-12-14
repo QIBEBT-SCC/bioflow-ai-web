@@ -85,7 +85,6 @@ export const useSaveWorkflow = () => {
       // 刷新workflow列表
       void invalidateAndBroadcast(queryClient, [
         workflowQueryKeys.all,
-        workflowQueryKeys.count(),
         libraryQueryKeys.all,
       ])
     },
@@ -151,7 +150,6 @@ export const useDeleteWorkflow = () => {
       toast.success(t('deleteSuccess'))
       void invalidateAndBroadcast(queryClient, [
         workflowQueryKeys.all,
-        workflowQueryKeys.count(),
         libraryQueryKeys.all,
       ])
     },

@@ -20,9 +20,7 @@ export function useAuth() {
       }
     },
     staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
     retry: false,
-    refetchOnWindowFocus: false,
   })
 
   return { user: user ?? null, loading }
@@ -35,29 +33,11 @@ export function useLogout() {
     mutationFn: async () => {
       await clientFetch('/auth/logout', { method: 'POST' })
     },
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.clear()
       useChatSidebarStore.getState().resetSessions()
       broadcastAuthChanged('logout')
       window.location.href = '/'
-    },
-    onError: () => {
-      queryClient.clear()
-      useChatSidebarStore.getState().resetSessions()
-      broadcastAuthChanged('logout')
-      window.location.href = '/'
-    },
-  })
-}
-
-export function useRefreshUser() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: () => clientFetch<User>('/auth/me'),
-    onSuccess: (data) => {
-      useChatSidebarStore.getState().syncOwner(data.email)
-      queryClient.setQueryData(authQueryKeys.me(), data)
     },
   })
 }

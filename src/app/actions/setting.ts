@@ -21,10 +21,6 @@ export async function getLLMProviders(): Promise<LLMProviderPublic[]> {
   return await clientFetch<LLMProviderPublic[]>('/settings/providers')
 }
 
-export async function getLLMProvider(id: number): Promise<LLMProviderPublic> {
-  return await clientFetch<LLMProviderPublic>(`/settings/providers/${id}`)
-}
-
 export async function createLLMProvider(
   data: LLMProviderCreate,
 ): Promise<LLMProviderPublic> {
@@ -56,18 +52,6 @@ export async function deleteLLMProvider(id: number): Promise<void> {
 
 export async function getLLMModels(): Promise<LLMModelPublic[]> {
   return await clientFetch<LLMModelPublic[]>('/settings/models')
-}
-
-export async function getLLMModel(id: number): Promise<LLMModelPublic> {
-  return await clientFetch<LLMModelPublic>(`/settings/models/${id}`)
-}
-
-export async function getProviderModels(
-  providerId: number,
-): Promise<LLMModelPublic[]> {
-  return await clientFetch<LLMModelPublic[]>(
-    `/settings/providers/${providerId}/models`,
-  )
 }
 
 export async function createLLMModel(

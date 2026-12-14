@@ -17,7 +17,6 @@ import type {
 } from '@/types/run'
 import type { WorkflowDefinition } from '@/types/workflow'
 import type {
-  PaginatedWorkflowRunsV2,
   WorkflowRunStatisticsV2,
   WorkflowRunV2,
 } from '@/types/workflow-v2'
@@ -37,28 +36,6 @@ export async function newRunInstance(
     method: 'POST',
     body: JSON.stringify(workflow),
   })
-}
-
-/**
- * 获取所有运行实例（分页）
- */
-export async function getRuns(
-  offset: number = 0,
-  limit: number = 20,
-): Promise<PaginatedWorkflowRunsV2> {
-  return await clientFetchV2<PaginatedWorkflowRunsV2>('/runs', {
-    params: {
-      offset: String(offset),
-      limit: String(limit),
-    },
-  })
-}
-
-/**
- * 获取运行实例总数
- */
-export async function getRunCount(): Promise<number> {
-  return (await getRunStats()).total
 }
 
 /**

@@ -7,14 +7,11 @@ import {
   deleteLLMModel,
   deleteLLMProvider,
   downloadLLMStatisticsDetails,
-  getLLMModel,
   getLLMModels,
-  getLLMProvider,
   getLLMProviders,
   getLLMSettings,
   getLLMStatisticsDetails,
   getLLMStatisticsOverview,
-  getProviderModels,
   testLLMModel,
   updateLLMModel,
   updateLLMProvider,
@@ -46,30 +43,6 @@ export function useLLMModels() {
     queryKey: settingQueryKeys.models(),
     queryFn: getLLMModels,
     staleTime: 60 * 1000,
-  })
-}
-
-export function useProviderModels(providerId: number) {
-  return useQuery({
-    queryKey: settingQueryKeys.providerModels(providerId),
-    queryFn: () => getProviderModels(providerId),
-    enabled: !!providerId,
-  })
-}
-
-export function useLLMProvider(id: number) {
-  return useQuery({
-    queryKey: settingQueryKeys.provider(id),
-    queryFn: () => getLLMProvider(id),
-    enabled: !!id,
-  })
-}
-
-export function useLLMModel(id: number) {
-  return useQuery({
-    queryKey: settingQueryKeys.model(id),
-    queryFn: () => getLLMModel(id),
-    enabled: !!id,
   })
 }
 
@@ -167,9 +140,6 @@ export function useCreateLLMModel() {
     mutationFn: (data: LLMModelCreate) => createLLMModel(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingQueryKeys.models() })
-      queryClient.invalidateQueries({
-        queryKey: settingQueryKeys.providerModelsAll,
-      })
       queryClient.invalidateQueries({ queryKey: settingQueryKeys.providers() })
     },
   })
@@ -182,9 +152,6 @@ export function useUpdateLLMModel() {
       updateLLMModel(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingQueryKeys.models() })
-      queryClient.invalidateQueries({
-        queryKey: settingQueryKeys.providerModelsAll,
-      })
       queryClient.invalidateQueries({ queryKey: settingQueryKeys.providers() })
     },
   })
@@ -196,9 +163,6 @@ export function useDeleteLLMModel() {
     mutationFn: (id: number) => deleteLLMModel(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingQueryKeys.models() })
-      queryClient.invalidateQueries({
-        queryKey: settingQueryKeys.providerModelsAll,
-      })
       queryClient.invalidateQueries({ queryKey: settingQueryKeys.providers() })
     },
   })

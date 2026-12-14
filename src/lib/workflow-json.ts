@@ -6,8 +6,8 @@ import type {
   WorkflowNode,
 } from '@/types/workflow'
 
-export const WORKFLOW_JSON_FORMAT = 'bioflow-workflow'
-export const WORKFLOW_JSON_VERSION = 1
+const WORKFLOW_JSON_FORMAT = 'bioflow-workflow'
+const WORKFLOW_JSON_VERSION = 1
 
 export type WorkflowImportErrorCode =
   | 'duplicate_node_id'

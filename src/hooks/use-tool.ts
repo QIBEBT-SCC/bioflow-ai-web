@@ -138,7 +138,6 @@ export const useToolUsage = (
     queryKey: toolQueryKeys.usage(uid, workflowOffset, runOffset, limit),
     queryFn: () => getToolUsage(uid, workflowOffset, runOffset, limit),
     enabled: enabled && !!uid,
-    staleTime: 30 * 1000,
   })
 }
 

@@ -37,7 +37,6 @@ export const useRecentTasks = (
   return useQuery<NodeRunRecordV2[]>({
     queryKey: nodeRunQueryKeys.recent(hours),
     queryFn: () => getRecentTasks(hours),
-    staleTime: 30 * 1000,
     refetchInterval,
   })
 }
@@ -54,7 +53,6 @@ export const useRunTasks = (
     queryKey: nodeRunQueryKeys.byRun(runUid),
     queryFn: () => getRunTasks(runUid),
     enabled: enabled && !!runUid,
-    staleTime: 30 * 1000,
     refetchInterval,
   })
 }
@@ -67,7 +65,6 @@ export const useTask = (uid: string) => {
     queryKey: nodeRunQueryKeys.detail(uid),
     queryFn: () => getTask(uid),
     enabled: !!uid,
-    staleTime: 30 * 1000,
     refetchInterval: (query) => {
       const status = query.state.data?.status
       return status && TERMINAL_NODE_RUN_STATUSES.has(status) ? false : 3_000
@@ -83,7 +80,6 @@ export const useTaskMonitor = (uid: string) => {
     queryKey: nodeRunQueryKeys.monitor(uid),
     queryFn: () => getTaskMonitor(uid),
     enabled: !!uid,
-    staleTime: 30 * 1000,
     refetchInterval: 30 * 1000,
   })
 }
