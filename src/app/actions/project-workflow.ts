@@ -1,4 +1,5 @@
 import { clientFetch, clientFetchV2 } from '@/lib/api-client'
+import { triggerNativeDownload } from '@/lib/download'
 import type {
   AddWorkflowRequest,
   ProjectWorkflow,
@@ -137,21 +138,26 @@ export async function getProjectRunStats(
   )
 }
 
+export function getWorkflowPackageDownloadUrl(
+  projectId: string,
+  workflowUid: string,
+): string {
+  return `/api/v2/projects/${projectId}/workflows/${workflowUid}/package`
+}
+
 /**
  * 下载工作流所有运行结果打包（zip）
  */
 export async function downloadWorkflowPackage(
   projectId: string,
   workflowUid: string,
-): Promise<{ blob: Blob; filename: string }> {
-  const res = await clientFetchV2(
+): Promise<void> {
+  await clientFetchV2(
     `/projects/${projectId}/workflows/${workflowUid}/package`,
-    { raw: true },
+    {
+      method: 'HEAD',
+      raw: true,
+    },
   )
-
-  const blob = await res.blob()
-  const disposition = res.headers.get('content-disposition') ?? ''
-  const match = disposition.match(/filename="?([^"]+)"?/)
-  const filename = match?.[1] ?? `${workflowUid}_results.zip`
-  return { blob, filename }
+  triggerNativeDownload(getWorkflowPackageDownloadUrl(projectId, workflowUid))
 }

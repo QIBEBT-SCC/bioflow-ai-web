@@ -1,4 +1,5 @@
 import { clientFetch } from '@/lib/api-client'
+import { triggerNativeDownload } from '@/lib/download'
 import type {
   AvailableInputsResponse,
   DownstreamEnvSyncResponse,
@@ -331,43 +332,30 @@ export async function getDownstreamOutputFileContent(
   return response.text()
 }
 
-export async function getDownstreamOutputFileBlobUrl(
+export function getDownstreamExportUrl(
   projectId: string | number,
   wfUid: string,
-  relPath: string,
-): Promise<string> {
-  const response = await clientFetch(
-    `${basePath(projectId)}/${wfUid}/outputs/${encodeOutputPath(relPath)}`,
-    {
-      params: { download: 'false' },
-      raw: true,
-    },
-  )
-  const blob = await response.blob()
-  return URL.createObjectURL(blob)
+  options: { includeData: boolean; maxDataMb: number },
+): string {
+  const params = new URLSearchParams({
+    include_data: String(options.includeData),
+    max_data_mb: String(options.maxDataMb),
+  })
+  return `${API_BASE}${basePath(projectId)}/${wfUid}/export?${params.toString()}`
 }
 
 export async function downloadDownstreamExport(
   projectId: string | number,
   wfUid: string,
   options: { includeData: boolean; maxDataMb: number },
-): Promise<{ blob: Blob; filename: string }> {
-  const response = await clientFetch(`${basePath(projectId)}/${wfUid}/export`, {
+): Promise<void> {
+  await clientFetch(`${basePath(projectId)}/${wfUid}/export`, {
+    method: 'HEAD',
     params: {
       include_data: String(options.includeData),
       max_data_mb: String(options.maxDataMb),
     },
     raw: true,
   })
-  const disposition = response.headers.get('content-disposition') ?? ''
-  const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
-  const asciiMatch = /filename="([^"]+)"/i.exec(disposition)
-  const rawName = utf8Match?.[1]
-    ? decodeURIComponent(utf8Match[1])
-    : asciiMatch?.[1]
-  const blob = await response.blob()
-  return {
-    blob,
-    filename: rawName || 'downstream-workflow-export.zip',
-  }
+  triggerNativeDownload(getDownstreamExportUrl(projectId, wfUid, options))
 }

@@ -318,11 +318,12 @@ function VisualPreview({
     )
   }
 
-  if (fileType === 'image' && blobUrl) {
+  const imageSrc = blobUrl || viewUrl
+  if (fileType === 'image' && imageSrc) {
     return (
       <div className='relative size-full bg-[repeating-conic-gradient(var(--muted)_0%_25%,transparent_0%_50%)] bg-size-[16px_16px]'>
         <Image
-          src={blobUrl}
+          src={imageSrc}
           alt={fileName}
           fill
           unoptimized

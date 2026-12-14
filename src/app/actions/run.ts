@@ -84,24 +84,6 @@ export async function getRunFileContent(
   return response.text()
 }
 
-/**
- * 获取运行实例输出图片的 Blob Object URL
- * 调用方负责在不再使用时调用 URL.revokeObjectURL() 释放内存
- */
-export async function getRunFileBlobUrl(
-  runUid: string,
-  path: string,
-): Promise<string> {
-  const res = await clientFetchV2(`/runs/${runUid}/files/content`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path }),
-    raw: true,
-  })
-  const blob = await res.blob()
-  return URL.createObjectURL(blob)
-}
-
 /** Fetch only metadata; native parsing is bounded and isolated on the server. */
 export async function getRunFilePreviewMeta(
   runUid: string,

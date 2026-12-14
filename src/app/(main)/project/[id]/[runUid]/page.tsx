@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { getRunFileBlobUrl, getRunFileContent } from '@/app/actions/run'
+import { getRunFileContent } from '@/app/actions/run'
 import { ChatSidebar } from '@/components/chat/chat-sidebar'
 import {
   getRunFileType,
@@ -360,8 +360,7 @@ function RunFlowContent({
       const requestGeneration = run?.generation
       const fileType = getRunFileType(name)
       const textPreview = usesRunTextPreview(name, fileType)
-      const needsContent =
-        textPreview || fileType === 'json' || fileType === 'image'
+      const needsContent = textPreview || fileType === 'json'
       dispatchTabs({
         type: 'OPEN_TAB',
         tab: {
@@ -374,26 +373,13 @@ function RunFlowContent({
       })
       if (!needsContent) return
       try {
-        if (fileType === 'image') {
-          const blobUrl = await getRunFileBlobUrl(runUid, path)
-          if (activeGenerationRef.current !== requestGeneration) {
-            URL.revokeObjectURL(blobUrl)
-            return
-          }
-          dispatchTabs({
-            type: 'UPDATE_TAB',
-            id: path,
-            updates: { loading: false, blobUrl },
-          })
-        } else {
-          const content = await getRunFileContent(runUid, path)
-          if (activeGenerationRef.current !== requestGeneration) return
-          dispatchTabs({
-            type: 'UPDATE_TAB',
-            id: path,
-            updates: { loading: false, content },
-          })
-        }
+        const content = await getRunFileContent(runUid, path)
+        if (activeGenerationRef.current !== requestGeneration) return
+        dispatchTabs({
+          type: 'UPDATE_TAB',
+          id: path,
+          updates: { loading: false, content },
+        })
       } catch (err) {
         if (activeGenerationRef.current !== requestGeneration) return
         dispatchTabs({

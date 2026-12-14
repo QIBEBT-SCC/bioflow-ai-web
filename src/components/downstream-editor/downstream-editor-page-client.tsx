@@ -32,7 +32,6 @@ import {
 import { toast } from 'sonner'
 import {
   getDownstreamNodeLogDownloadUrl,
-  getDownstreamOutputFileBlobUrl,
   getDownstreamOutputFileContent,
   getDownstreamOutputFileUrl,
 } from '@/app/actions/downstream'
@@ -503,8 +502,7 @@ function DownstreamFlowContent({
       }
       const fileType = getRunFileType(name)
       const textPreview = usesRunTextPreview(name, fileType)
-      const needsContent =
-        textPreview || fileType === 'json' || fileType === 'image'
+      const needsContent = textPreview || fileType === 'json'
       dispatchTabs({
         type: 'OPEN_TAB',
         tab: {
@@ -518,29 +516,16 @@ function DownstreamFlowContent({
       })
       if (!needsContent) return
       try {
-        if (fileType === 'image') {
-          const blobUrl = await getDownstreamOutputFileBlobUrl(
-            projectId,
-            wfUid,
-            path,
-          )
-          dispatchTabs({
-            type: 'UPDATE_TAB',
-            id: path,
-            updates: { loading: false, blobUrl },
-          })
-        } else {
-          const content = await getDownstreamOutputFileContent(
-            projectId,
-            wfUid,
-            path,
-          )
-          dispatchTabs({
-            type: 'UPDATE_TAB',
-            id: path,
-            updates: { loading: false, content },
-          })
-        }
+        const content = await getDownstreamOutputFileContent(
+          projectId,
+          wfUid,
+          path,
+        )
+        dispatchTabs({
+          type: 'UPDATE_TAB',
+          id: path,
+          updates: { loading: false, content },
+        })
       } catch (err) {
         dispatchTabs({
           type: 'UPDATE_TAB',
