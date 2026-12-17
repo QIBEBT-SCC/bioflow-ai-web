@@ -283,7 +283,7 @@
       "events_empty": "No subscribable events are available yet.",
       "event_groups": {
         "tool_create": "Tool creation",
-        "workflow_build": "Workflow build"
+        "workflow_build": "Workflow editing"
       },
       "subscription_save_success": "Event subscriptions saved",
       "subscription_save_failed": "Could not save event subscriptions",

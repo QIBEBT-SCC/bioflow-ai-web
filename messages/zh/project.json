@@ -177,9 +177,8 @@
         "update": "更新日志"
       },
       "agents": {
-        "workflow-builder": "工作流构建助手",
+        "workflow-editor": "工作流编辑助手",
         "workflow-assistant": "工作流助手",
-        "workflow-fixer": "工作流修复助手",
         "project-planner": "项目规划助手",
         "tool-generator": "工具生成助手"
       },

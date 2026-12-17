@@ -177,9 +177,8 @@
         "update": "Update log"
       },
       "agents": {
-        "workflow-builder": "Workflow builder",
+        "workflow-editor": "Workflow editor",
         "workflow-assistant": "Workflow assistant",
-        "workflow-fixer": "Workflow fixer",
         "project-planner": "Project planner",
         "tool-generator": "Tool generator"
       },

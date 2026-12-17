@@ -65,7 +65,7 @@ import {
 import { useChatSidebarStore } from '@/stores/chat-sidebar-store'
 import { useNodeEditorStore } from '@/stores/nodeviewStore'
 import type { CodeInfo } from '@/types/code'
-import { WorkflowType } from '@/types/workflow'
+import { type WorkflowDefinition, WorkflowType } from '@/types/workflow'
 
 function buildEditorBaseCrumbs({
   isProjectMode,
@@ -278,6 +278,25 @@ function EditorToolbar({
   )
 }
 
+// React Flow changes selections and measured dimensions without changing the template.
+function canvasSnapshot(graph: WorkflowDefinition) {
+  return JSON.stringify({
+    nodes: graph.nodes.map(({ id, type, data, position }) => [
+      id,
+      type,
+      data,
+      position,
+    ]),
+    edges: graph.edges.map(({ source, sourceHandle, target, targetHandle }) => [
+      source,
+      sourceHandle,
+      target,
+      targetHandle,
+    ]),
+    ports: graph.interface,
+  })
+}
+
 function FlowContent() {
   const t = useTranslations('editor')
   const tProject = useTranslations('Project.detail.breadcrumb')
@@ -327,6 +346,7 @@ function FlowContent() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [interfacePanelOpen, setInterfacePanelOpen] = useState(true)
   const prevWorkflowUidParamRef = useRef<string | null>(null)
+  const savedCanvas = useRef<string | null>(null)
   const loadedWorkflowUidRef = useRef<string | null>(null)
   const skipNextReloadUidRef = useRef<string | null>(null)
   const preparedWorkflow = useMemo(() => {
@@ -380,7 +400,20 @@ function FlowContent() {
 
   const [edgesReady, setEdgesReady] = useState(false)
 
+  const recordCanvas = useCallback(() => {
+    savedCanvas.current = canvasSnapshot(
+      useNodeEditorStore.getState().getRootGraph(),
+    )
+  }, [])
+  const hasUnsavedChanges = useCallback(
+    () =>
+      savedCanvas.current !==
+      canvasSnapshot(useNodeEditorStore.getState().getRootGraph()),
+    [],
+  )
+
   useInitialWorkflowLayout({
+    onLayout: recordCanvas,
     edges,
     layoutKey: preparedWorkflow?.layoutKey ?? null,
     nodesReady: allToolsLoaded,
@@ -410,6 +443,10 @@ function FlowContent() {
       return
     }
     const preservePath = loadedWorkflowUidRef.current === currentWorkflowUid
+    if (preservePath && isProjectMode && hasUnsavedChanges()) {
+      toast.warning(t('external_change'))
+      return
+    }
     loadedWorkflowUidRef.current = currentWorkflowUid
     const effectiveInterface =
       workflowData.workflow.interface ??
@@ -424,7 +461,16 @@ function FlowContent() {
       },
       { preservePath },
     )
-  }, [currentWorkflowUid, preparedWorkflow, workflowData])
+    recordCanvas()
+  }, [
+    currentWorkflowUid,
+    preparedWorkflow,
+    workflowData,
+    recordCanvas,
+    hasUnsavedChanges,
+    t,
+    isProjectMode,
+  ])
 
   // Tool 节点的 handles 依赖异步 tool args；等 handles commit 到 DOM 后再渲染 edges，避免 React Flow 008 警告。
   useEffect(() => {
@@ -520,13 +566,17 @@ function FlowContent() {
     }
 
     const savingUid = currentWorkflowUid
+    const graph = useNodeEditorStore.getState().getRootGraph()
     updateWorkflowMutation.mutate(
       {
         uid: savingUid,
-        data: { workflow: useNodeEditorStore.getState().getRootGraph() },
+        data: { workflow: graph },
       },
       {
         onSuccess: () => {
+          if (savingUid !== useNodeEditorStore.getState().currentWorkflowUid)
+            return
+          savedCanvas.current = canvasSnapshot(graph)
           skipNextReloadUidRef.current = savingUid
         },
       },
@@ -773,6 +823,13 @@ function FlowContent() {
       {isOpen && (
         <ChatSidebar
           projectId={projectId ?? undefined}
+          workflowUid={currentWorkflowUid || undefined}
+          hasUnsavedChangesAction={() =>
+            Boolean(currentWorkflowUid) &&
+            (updateWorkflowMutation.isPending ||
+              loadedWorkflowUidRef.current !== currentWorkflowUid ||
+              hasUnsavedChanges())
+          }
           width={chatSidebarWidth}
           onResizeStartAction={handleChatResizeStart}
         />

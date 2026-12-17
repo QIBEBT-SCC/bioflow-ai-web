@@ -481,6 +481,7 @@ export function useCreateAgentRun() {
       pdfs,
       node,
       downstreamWorkflowUid,
+      workflowUid,
     }: {
       sessionId: string
       agentName: AgentName
@@ -491,6 +492,7 @@ export function useCreateAgentRun() {
       pdfs?: AgentPDFPart[]
       node?: AgentWorkflowNodeReference
       downstreamWorkflowUid?: string
+      workflowUid?: string
     }) =>
       createAgentRun(
         sessionId,
@@ -502,6 +504,7 @@ export function useCreateAgentRun() {
         pdfs,
         node,
         downstreamWorkflowUid,
+        workflowUid,
       ),
     onSuccess: (run) => syncRunStarted(queryClient, run),
   })
