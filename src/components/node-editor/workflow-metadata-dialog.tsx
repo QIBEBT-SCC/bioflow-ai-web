@@ -1,4 +1,5 @@
 'use client'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -28,10 +29,14 @@ function MetadataForm({
 }) {
   const t = useTranslations('editor.save_as_dialog')
   const id = useId()
+  const [base] = useState(initialWorkflow)
+  const [enabled, setEnabled] = useState(initialWorkflow.enabled ?? true)
   const [name, setName] = useState(initialWorkflow.name)
   const [description, setDescription] = useState(initialWorkflow.description)
   const [isPublic, setPublic] = useState(initialWorkflow.public)
-  const mutation = useUpdateWorkflow()
+  const mutation = useUpdateWorkflow(
+    initialWorkflow.project_id ? String(initialWorkflow.project_id) : undefined,
+  )
   return (
     <form
       className='space-y-4'
@@ -43,8 +48,9 @@ function MetadataForm({
             data: {
               name: name.trim(),
               description: description.trim(),
-              public: isPublic,
-              workflow: useNodeEditorStore.getState().getRootGraph(),
+              public: initialWorkflow.project_id ? undefined : isPublic,
+              revision: base.revision,
+              enabled: base.project_id ? enabled : undefined,
             },
           },
           { onSuccess: onSaved },
@@ -69,14 +75,22 @@ function MetadataForm({
           required={initialWorkflow.wf_type === WorkflowType.SUBMODULE}
         />
       </div>
-      <div className='flex items-center gap-2'>
-        <Switch
-          id={`${id}-public`}
-          checked={isPublic}
-          onCheckedChange={setPublic}
-        />
-        <Label htmlFor={`${id}-public`}>{t('public')}</Label>
-      </div>
+      {initialWorkflow.project_id && (
+        <div className='flex items-center gap-2'>
+          <Switch id={id} checked={enabled} onCheckedChange={setEnabled} />
+          <Label htmlFor={id}>{t('enabled')}</Label>
+        </div>
+      )}
+      {!initialWorkflow.project_id && (
+        <div className='flex items-center gap-2'>
+          <Switch
+            id={`${id}-public`}
+            checked={isPublic}
+            onCheckedChange={setPublic}
+          />
+          <Label htmlFor={`${id}-public`}>{t('public')}</Label>
+        </div>
+      )}
       <Button
         type='submit'
         disabled={
@@ -101,7 +115,8 @@ export function WorkflowMetadataDialog({
 }) {
   const t = useTranslations('editor.subgraph')
   const uid = useNodeEditorStore((state) => state.currentWorkflowUid)
-  const { data } = useWorkflow(uid)
+  const projectId = useSearchParams().get('projectId') ?? undefined
+  const { data } = useWorkflow(uid, projectId)
   if (!uid || !data) return null
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

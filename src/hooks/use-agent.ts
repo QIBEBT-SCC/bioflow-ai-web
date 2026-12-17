@@ -140,17 +140,17 @@ function invalidateResource(
   const projectId = String(event.payload.project_id ?? '')
   switch (event.payload.resource) {
     case 'workflow': {
-      const keys: (readonly unknown[])[] = [
+      void invalidateAndBroadcast(queryClient, [
         projectQueryKeys.workflowsAll(projectId),
-        workflowQueryKeys.all,
-        libraryQueryKeys.all,
-      ]
-      if (event.payload.uid) {
-        keys.push(workflowQueryKeys.detail(String(event.payload.uid)))
-      }
-      void invalidateAndBroadcast(queryClient, keys)
+      ])
       break
     }
+    case 'subgraph':
+      void invalidateAndBroadcast(queryClient, [
+        workflowQueryKeys.all,
+        libraryQueryKeys.all,
+      ])
+      break
     case 'sample':
       void invalidateAndBroadcast(queryClient, [
         sampleQueryKeys.project(projectId),

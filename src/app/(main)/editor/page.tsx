@@ -4,7 +4,8 @@ import { EditorPageClient } from '@/app/(main)/editor/editor-page-client'
 
 export const metadata: Metadata = {
   title: 'Workflow Editor',
-  description: 'Build, save, load, and run BioFlow AI workflows.',
+  description:
+    'Browse public templates and edit project workflows or subgraphs.',
 }
 
 export default function EditorPage() {

@@ -1490,14 +1490,19 @@ function WorkflowArtifactCard({
   subgraph?: boolean
 }) {
   const t = useTranslations('Chat.artifact')
-  const { data: workflow } = useWorkflow(uid)
+  const { data: workflow } = useWorkflow(
+    subgraph || projectId ? uid : '',
+    !subgraph && projectId ? String(projectId) : undefined,
+  )
 
   return (
     <ArtifactLinkCard
       href={
         projectId && !subgraph
           ? `/editor?workflowUid=${uid}&projectId=${projectId}`
-          : `/editor?workflowUid=${uid}`
+          : subgraph
+            ? `/editor?workflowUid=${uid}&from=subgraph`
+            : '/project'
       }
       title={uid}
       icon={WaypointsIcon}
@@ -1555,11 +1560,13 @@ export function AgentRunArtifacts({ run }: { run: AgentRun }) {
         ]
       : []
 
-  const workflowUids = Array.isArray(payload.workflow_uids)
-    ? payload.workflow_uids.filter(
-        (workflowUid): workflowUid is string => typeof workflowUid === 'string',
-      )
-    : []
+  const workflowUids = [
+    ...new Set(
+      [payload.workflow_uids, payload.changed_workflow_uids].flatMap((ids) =>
+        Array.isArray(ids) ? ids.filter((uid) => typeof uid === 'string') : [],
+      ),
+    ),
+  ]
   const subgraphUids = Array.isArray(payload.subgraph_uids)
     ? payload.subgraph_uids.filter(
         (subgraphUid): subgraphUid is string => typeof subgraphUid === 'string',

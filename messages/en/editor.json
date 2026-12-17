@@ -198,6 +198,8 @@
       "workflow_loaded": "Workflow loaded: {name}"
     },
     "save_as_dialog": {
+      "enabled": "Enable workflow",
+      "new": "Save workflow",
       "title": "Save As Copy",
       "description": "Create a complete copy of the current workflow. You can modify the name and set new properties.",
       "name_label": "Workflow Name",

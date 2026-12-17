@@ -701,10 +701,10 @@
       }
     },
     "workflow": {
-      "title": "工作流模板",
+      "title": "项目工作流",
       "description": "管理项目工作流，展开后查看项目或样本的运行状态",
-      "emptyTitle": "暂无工作流模板",
-      "emptyDescription": "从工作流库导入模板后，可以在这里运行并追踪执行状态",
+      "emptyTitle": "暂无工作流",
+      "emptyDescription": "新建工作流或导入公共模板，在这里运行并查看结果。",
       "enabled": "已启用",
       "disabled": "已禁用",
       "projectLevel": "全局分析",
@@ -733,7 +733,7 @@
       "removeSuccess": "工作流移除成功",
       "removeFailed": "工作流移除失败",
       "removeDialogTitle": "确认移除",
-      "removeDialogDescription": "确定要从项目中移除这个工作流模板吗？这不会删除工作流本身，只是解除与项目的关联。",
+      "removeDialogDescription": "永久删除此项目工作流、运行记录和本地结果文件？公共模板与其他副本不受影响。",
       "cancel": "取消",
       "removing": "移除中...",
       "confirmRemove": "确认移除",
@@ -747,7 +747,7 @@
       "import": {
         "trigger": "导入工作流",
         "title": "导入工作流模板",
-        "description": "从工作流库中选择要导入到项目的工作流模板",
+        "description": "导入会创建独立的项目副本。运行前请检查代码、工具和项目资源绑定。",
         "searchPlaceholder": "搜索工作流...",
         "noMatches": "未找到匹配的工作流",
         "empty": "暂无可用的工作流",
@@ -809,7 +809,17 @@
         "waitingActiveTasks": "仍有节点运行中，请等待全部节点结束后再重新运行",
         "loadFailed": "加载运行记录失败，请重试",
         "retry": "重试"
-      }
+      },
+      "create": "新建工作流",
+      "library": "公共模板库",
+      "preview": "查看",
+      "share": "分享为公共模板",
+      "shared": "已发布独立模板",
+      "review": "将公开下面的已保存版本，包括代码、参数和嵌入的子图。请检查路径、样本信息、凭据和依赖。之后的修改不会同步。",
+      "checked": "我已核对内容并确认可以公开",
+      "deleteTemplate": "删除模板",
+      "deleteTemplateConfirm": "删除公共模板？已导入的项目副本不受影响。",
+      "chooseProject": "选择要导入的项目"
     }
   }
 }

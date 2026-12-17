@@ -198,6 +198,8 @@
       "workflow_loaded": "已加载工作流: {name}"
     },
     "save_as_dialog": {
+      "enabled": "启用工作流",
+      "new": "保存工作流",
       "title": "另存为副本",
       "description": "创建一个当前工作流的完整副本。您可以修改名称并设置新的属性。",
       "name_label": "工作流名称",

@@ -29,7 +29,7 @@
         "label": "工作流助手"
       },
       "workflow-editor": {
-        "description": "创建、编辑或修复项目中的上游工作流模板",
+        "description": "创建、编辑或修复项目中的上游工作流",
         "label": "工作流编辑助手"
       },
       "downstream-builder": {

@@ -7,8 +7,8 @@ import {
   GlobeIcon,
   LayersIcon,
   LockIcon,
-  TypeIcon,
 } from 'lucide-react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useReducer, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -31,7 +31,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { useSaveWorkflow } from '@/hooks/use-workflow'
+import { useSaveWorkflow, useWorkflow } from '@/hooks/use-workflow'
 import { cleanGraph, emptyInterface } from '@/lib/subgraph'
 import { useNodeEditorStore } from '@/stores/nodeviewStore'
 import {
@@ -56,22 +56,25 @@ type SaveState = {
   name: string
   description: string
   isPublic: boolean
-  workflowType: WorkflowType
   executionScope: ExecutionScope
 }
 type SaveAction =
   | { type: 'SET_NAME'; value: string }
   | { type: 'SET_DESCRIPTION'; value: string }
   | { type: 'SET_PUBLIC'; value: boolean }
-  | { type: 'SET_TYPE'; value: WorkflowType }
   | { type: 'SET_SCOPE'; value: ExecutionScope }
-  | { type: 'RESET'; name?: string }
+  | {
+      type: 'RESET'
+      name?: string
+      description?: string
+      scope?: ExecutionScope
+    }
 
 const INITIAL_SAVE: SaveState = {
   name: '',
   description: '',
   isPublic: false,
-  workflowType: WorkflowType.TEMPLATE,
+
   executionScope: ExecutionScope.SAMPLE_LEVEL,
 }
 
@@ -83,12 +86,16 @@ function saveReducer(state: SaveState, action: SaveAction): SaveState {
       return { ...state, description: action.value }
     case 'SET_PUBLIC':
       return { ...state, isPublic: action.value }
-    case 'SET_TYPE':
-      return { ...state, workflowType: action.value }
+
     case 'SET_SCOPE':
       return { ...state, executionScope: action.value }
     case 'RESET':
-      return { ...INITIAL_SAVE, name: action.name ?? '' }
+      return {
+        ...INITIAL_SAVE,
+        name: action.name ?? '',
+        description: action.description ?? '',
+        executionScope: action.scope ?? ExecutionScope.SAMPLE_LEVEL,
+      }
   }
 }
 
@@ -100,13 +107,15 @@ export function SaveAsDialog({
 }: SaveAsDialogProps) {
   const t = useTranslations('editor')
   const td = useTranslations('editor.save_as_dialog')
-  const [
-    { name, description, isPublic, workflowType, executionScope },
-    dispatch,
-  ] = useReducer(saveReducer, {
-    ...INITIAL_SAVE,
-    workflowType: selection ? WorkflowType.SUBMODULE : WorkflowType.TEMPLATE,
-  })
+  const [{ name, description, isPublic, executionScope }, dispatch] =
+    useReducer(saveReducer, {
+      ...INITIAL_SAVE,
+    })
+  const params = useSearchParams()
+  const { data: source } = useWorkflow(
+    currentWorkflowName ? (params.get('workflowUid') ?? '') : '',
+    params.get('projectId') ?? undefined,
+  )
   const [uncontrolledOpen, setUncontrolledOpen] = useState(Boolean(selection))
   const open = controlledOpen ?? uncontrolledOpen
   const [prevOpen, setPrevOpen] = useState(open)
@@ -115,6 +124,8 @@ export function SaveAsDialog({
     if (open && currentWorkflowName) {
       dispatch({
         type: 'RESET',
+        description: source?.description,
+        scope: source?.execution_scope,
         name: `${currentWorkflowName} - ${td('copy_suffix')}`,
       })
     }
@@ -125,8 +136,14 @@ export function SaveAsDialog({
     onOpenChange?.(next)
   }
 
-  const { setCurrentWorkflowUid } = useNodeEditorStore()
-  const saveWorkflowMutation = useSaveWorkflow()
+  const router = useRouter()
+  const projectId = selection
+    ? undefined
+    : (params.get('projectId') ?? undefined)
+  const workflowType = projectId
+    ? WorkflowType.TEMPLATE
+    : WorkflowType.SUBMODULE
+  const saveWorkflowMutation = useSaveWorkflow(projectId)
 
   const handleSaveAs = () => {
     if (
@@ -156,7 +173,10 @@ export function SaveAsDialog({
 
     saveWorkflowMutation.mutate(workflow, {
       onSuccess: (uid) => {
-        if (workflowType !== WorkflowType.SUBMODULE) setCurrentWorkflowUid(uid)
+        if (!selection)
+          router.replace(
+            `/editor?workflowUid=${uid}&${projectId ? `projectId=${projectId}` : 'from=subgraph'}`,
+          )
         selection?.onSaved(uid, name.trim(), description.trim())
         selection?.onClose()
         setOpen(false)
@@ -180,7 +200,11 @@ export function SaveAsDialog({
               <CopyIcon className='size-5 text-primary' />
             </div>
             <DialogTitle>
-              {selection ? t('subgraph.save_selection') : td('title')}
+              {selection
+                ? t('subgraph.save_selection')
+                : currentWorkflowName
+                  ? td('title')
+                  : td('new')}
             </DialogTitle>
           </div>
           <DialogDescription className='pt-2'>
@@ -232,59 +256,32 @@ export function SaveAsDialog({
             />
           </div>
 
-          <div className='grid grid-cols-2 gap-4'>
-            <div className='grid gap-2'>
-              <Label htmlFor='type' className='flex items-center gap-2'>
-                <TypeIcon className='size-4 text-muted-foreground' />
-                {td('type_label')}
-              </Label>
-              <Select
-                disabled={Boolean(selection)}
-                value={String(workflowType)}
-                onValueChange={(value) =>
-                  dispatch({
-                    type: 'SET_TYPE',
-                    value: Number(value) as WorkflowType,
-                  })
-                }
-              >
-                <SelectTrigger id='type'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={String(WorkflowType.TEMPLATE)}>
-                    {td('type_template')}
-                  </SelectItem>
-                  <SelectItem value={String(WorkflowType.SUBMODULE)}>
-                    {td('type_submodule')}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className='grid gap-2'>
-              <Label htmlFor='public' className='flex items-center gap-2'>
-                {isPublic ? (
-                  <GlobeIcon className='size-4 text-primary' />
-                ) : (
-                  <LockIcon className='size-4 text-muted-foreground' />
-                )}
-                {td('visibility_label')}
-              </Label>
-              <div className='flex items-center justify-between rounded-md border p-2 h-10'>
-                <span className='text-sm text-muted-foreground'>
-                  {isPublic ? td('public') : td('private')}
-                </span>
-                <Switch
-                  id='public'
-                  checked={isPublic}
-                  onCheckedChange={(v) =>
-                    dispatch({ type: 'SET_PUBLIC', value: v as boolean })
-                  }
-                />
+          {!projectId && (
+            <div>
+              <div className='grid gap-2'>
+                <Label htmlFor='public' className='flex items-center gap-2'>
+                  {isPublic ? (
+                    <GlobeIcon className='size-4 text-primary' />
+                  ) : (
+                    <LockIcon className='size-4 text-muted-foreground' />
+                  )}
+                  {td('visibility_label')}
+                </Label>
+                <div className='flex items-center justify-between rounded-md border p-2 h-10'>
+                  <span className='text-sm text-muted-foreground'>
+                    {isPublic ? td('public') : td('private')}
+                  </span>
+                  <Switch
+                    id='public'
+                    checked={isPublic}
+                    onCheckedChange={(v) =>
+                      dispatch({ type: 'SET_PUBLIC', value: v as boolean })
+                    }
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {!selection && (
             <div className='grid gap-2'>

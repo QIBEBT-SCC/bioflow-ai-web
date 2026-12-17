@@ -6,7 +6,9 @@ import type { ExecutionScope } from '@/types/workflow'
 export interface ProjectWorkflow {
   workflow_uid: string
   workflow_name: string
-  import_time: string
+  create_time: string
+  update_time: string
+  revision: number
   enabled: boolean
   execution_scope?: ExecutionScope
   active_run_count?: number
@@ -17,7 +19,7 @@ export interface ProjectWorkflow {
  * 添加工作流到项目请求
  */
 export interface AddWorkflowRequest {
-  workflow_uid: string
+  template_uid: string
 }
 
 /**

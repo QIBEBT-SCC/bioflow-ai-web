@@ -128,8 +128,16 @@ export function useRemoveWorkflowFromProject() {
       projectId: string
       workflowUid: string
     }) => removeWorkflowFromProject(projectId, workflowUid),
-    onSuccess: (_, { projectId }) => {
+    onSuccess: (_, { projectId, workflowUid }) => {
+      queryClient.removeQueries({
+        queryKey: projectQueryKeys.workflow(projectId, workflowUid),
+      })
       void invalidateAndBroadcast(queryClient, [
+        projectQueryKeys.runsAll(projectId),
+        runQueryKeys.all,
+        nodeRunQueryKeys.all,
+        sampleQueryKeys.project(projectId),
+        sampleQueryKeys.fileMappingsAll(projectId),
         projectQueryKeys.workflowsAll(projectId),
       ])
     },

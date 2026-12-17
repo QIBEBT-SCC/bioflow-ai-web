@@ -4,16 +4,8 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
-import { toast } from 'sonner'
-import {
-  cancelRun,
-  getRun,
-  getRunFiles,
-  getRunStats,
-  newRunInstance,
-} from '@/app/actions/run'
+import { cancelRun, getRun, getRunFiles, getRunStats } from '@/app/actions/run'
 import { invalidateAndBroadcast } from '@/lib/cache-sync'
 import {
   downstreamQueryKeys,
@@ -23,7 +15,7 @@ import {
 } from '@/lib/query-keys'
 import { applyRunPatch } from '@/lib/run-patch'
 import type { RunFileNode } from '@/types/run'
-import type { WorkflowDefinition } from '@/types/workflow'
+
 import type {
   WorkflowRunPatchV2,
   WorkflowRunStatisticsV2,
@@ -35,40 +27,6 @@ const V2_API_URL = '/api/v2'
 // ============================================
 // Run Instance Query Hooks (运行实例查询)
 // ============================================
-
-/**
- * 创建运行实例
- */
-export const useNewRunInstance = () => {
-  const t = useTranslations('Toast.run')
-  const tUnknown = useTranslations('Toast')
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({
-      workflow,
-      template_name,
-    }: {
-      workflow: WorkflowDefinition
-      template_name?: string
-    }) => newRunInstance(workflow, template_name),
-    onSuccess: () => {
-      toast.success(t('submitSuccess'))
-      // 刷新运行实例列表
-      void invalidateAndBroadcast(queryClient, [
-        runQueryKeys.all,
-        runQueryKeys.stats(),
-      ])
-    },
-    onError: (error: Error) => {
-      toast.error(
-        t('submitFailed', {
-          message: error.message || tUnknown('unknownError'),
-        }),
-      )
-    },
-  })
-}
 
 /**
  * 获取运行实例统计信息

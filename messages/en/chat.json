@@ -29,7 +29,7 @@
         "label": "Workflow Assistant"
       },
       "workflow-editor": {
-        "description": "Create, edit or repair upstream workflow templates in this project",
+        "description": "Create, edit or repair upstream workflows in this project",
         "label": "Workflow editor"
       },
       "downstream-builder": {

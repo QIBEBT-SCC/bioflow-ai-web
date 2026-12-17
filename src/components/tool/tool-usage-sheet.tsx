@@ -130,7 +130,11 @@ function WorkflowUsageItem({
 }) {
   return (
     <Link
-      href={`/editor?workflowUid=${usage.uid}`}
+      href={
+        usage.project_id
+          ? `/editor?workflowUid=${usage.uid}&projectId=${usage.project_id}`
+          : `/editor?workflowUid=${usage.uid}${usage.subgraph ? '&from=subgraph' : ''}`
+      }
       onClick={close}
       className='group block rounded-lg border p-4 transition-colors hover:bg-muted/50'
     >
