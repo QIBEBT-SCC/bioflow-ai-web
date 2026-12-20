@@ -8,6 +8,7 @@
       "unhandled": "本轮已结束，此条补充未处理",
       "text_only": "运行中的补充仅支持文本，请先移除附件。"
     },
+    "save_before_edit": "画布有未保存的修改，请先保存再使用工作流编辑助手。",
     "approve": "批准",
     "assistant": "AI 助手",
     "assistants": {
@@ -27,13 +28,9 @@
         "description": "回答当前工作流运行的问题，并按需诊断故障、生成报告",
         "label": "工作流助手"
       },
-      "workflow-fixer": {
-        "description": "根据具体要求和可用的诊断报告修复当前工作流模板",
-        "label": "工作流修复助手"
-      },
-      "workflow-builder": {
-        "description": "根据项目规划助手确认的样本信息和分析计划构建工作流",
-        "label": "工作流构建助手"
+      "workflow-editor": {
+        "description": "创建、编辑或修复项目中的上游工作流",
+        "label": "工作流编辑助手"
       },
       "downstream-builder": {
         "description": "基于上游结果在 Python/Polars 工作空间构建并验证下游统计分析与图表",
@@ -48,11 +45,11 @@
     "command_required": "请先使用 / 选择一条智能体命令。",
     "default_requests": {
       "workflow-assistant": "请诊断本次工作流运行，分析错误、日志和相关输出，并给出修复建议。",
-      "workflow-fixer": "请检查本次运行关联的当前工作流，修复能够确认的问题；如果信息不足，请说明需要补充哪些错误细节。",
-      "workflow-builder": "请根据已确认的样本信息和分析计划构建工作流。",
+      "fix": "请检查本次运行关联的当前工作流，修复能够确认的问题；如果信息不足，请说明需要补充哪些错误细节。",
+      "build": "请根据已确认的样本信息和分析计划构建工作流。",
       "downstream-builder": "请基于已产出的上游结果构建并验证下游统计分析与可视化工作流。"
     },
-    "run_context_required": "工作流助手和修复助手只能从具体运行详情页发起，请重新打开该运行后再试。",
+    "run_context_required": "请打开具体运行详情页后再使用工作流助手。",
     "delete": "删除",
     "delete_active": "运行期间不可删除",
     "delete_confirm_action": "确认删除",
@@ -117,7 +114,7 @@
     "progress": {
       "answer": "回答",
       "fallback_activity": "正在处理请求",
-      "builder": {
+      "editor": {
         "read_node_memory": {
           "active": "正在读取工具 Memory",
           "complete": "已读取工具 Memory"
@@ -321,10 +318,6 @@
           "active": "正在等待确认写入工具 Memory",
           "complete": "{count, plural, =0 {未写入工具 Memory} other {已写入 # 条工具 Memory}}"
         },
-        "finalize_workflow_fix": {
-          "active": "正在完成工作流修复",
-          "complete": "已完成工作流修复"
-        },
         "biodb_download_command": {
           "active": "正在下载与准备数据库",
           "complete": "已完成数据库命令"
@@ -512,7 +505,7 @@
     "node": {
       "add": "添加到聊天",
       "type": "节点 · {type}",
-      "assistant_required": "节点附件仅支持直接发送或使用 /workflow-assistant、/workflow-fixer 发送。",
+      "assistant_required": "节点附件仅支持直接发送或使用 /workflow-assistant、/workflow-editor 发送。",
       "stale": "运行已重新执行，请移除此节点附件并重新添加。"
     },
     "images": {

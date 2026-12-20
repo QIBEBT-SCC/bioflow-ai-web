@@ -2,7 +2,7 @@ import type { AgentName, AgentRun } from '@/types/agent'
 
 type WorkflowSuggestionAgent = Extract<
   AgentName,
-  'workflow-assistant' | 'workflow-fixer'
+  'workflow-assistant' | 'workflow-editor'
 >
 
 export function getSuggestedWorkflowAgent(
@@ -14,22 +14,16 @@ export function getSuggestedWorkflowAgent(
       run.status === 'completed' &&
       run.result_payload?.source_run_uid === sourceRunUid,
   )
-  if (completed.some((run) => run.agent_name === 'workflow-fixer')) return null
+  if (completed.some((run) => run.agent_name === 'workflow-editor')) return null
   const hasDiagnosis = completed.some(
     (run) =>
       run.agent_name === 'workflow-assistant' &&
       Boolean(run.result_payload?.diagnosis_path?.trim()),
   )
-  return hasDiagnosis ? 'workflow-fixer' : 'workflow-assistant'
+  return hasDiagnosis ? 'workflow-editor' : 'workflow-assistant'
 }
 
-/**
- * Suggest building once the session's planner has produced an approved plan.
- *
- * Planning and building are separate runs: the builder only reads the planner's
- * PLAN.md and SAMPLES.md, so it is offered after the latest completed planner
- * run until a builder run has been started from it.
- */
+/** Offer a build until the editor creates a workflow after the latest plan. */
 export function shouldSuggestBuild(runs: AgentRun[], hasProjectPlan: boolean) {
   if (!hasProjectPlan) return false
   const plannedAt = runs
@@ -45,6 +39,8 @@ export function shouldSuggestBuild(runs: AgentRun[], hasProjectPlan: boolean) {
   if (plannedAt === null) return false
   return !runs.some(
     (run) =>
-      run.agent_name === 'workflow-builder' && run.create_time > plannedAt,
+      run.agent_name === 'workflow-editor' &&
+      run.create_time > plannedAt &&
+      Boolean(run.result_payload?.workflow_uids?.length),
   )
 }

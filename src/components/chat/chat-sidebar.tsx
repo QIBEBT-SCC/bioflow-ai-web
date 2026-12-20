@@ -108,6 +108,8 @@ import {
 } from '@/types/agent'
 
 interface NodeAttachmentProps {
+  workflowUid?: string
+  hasUnsavedChangesAction?: () => boolean
   nodeAttachment?: AgentWorkflowNodePart | null
   sourceGeneration?: number
   onRemoveNodeAction?: () => void
@@ -219,6 +221,8 @@ function ActiveAgentPill({ command }: { command: AgentSlashCommand }) {
 function ChatSidebarInner({
   scope,
   scopeKey,
+  workflowUid,
+  hasUnsavedChangesAction,
   sourceRunUid,
   downstreamWorkflowUid,
   width,
@@ -334,7 +338,6 @@ function ChatSidebarInner({
   const { data: projectArtifacts = [] } = useProjectAgentArtifacts(
     scope.scope === 'project' ? scope.projectId : '',
   )
-  // The builder only reads the planner's documents, so it is offered once both exist.
   const hasProjectPlan =
     projectArtifacts.some((file) => file.kind === 'plan') &&
     projectArtifacts.some((file) => file.kind === 'samples')
@@ -347,7 +350,7 @@ function ChatSidebarInner({
           ? AGENT_NAMES.filter(
               (name) =>
                 name === 'workflow-assistant' ||
-                name === 'workflow-fixer' ||
+                name === 'workflow-editor' ||
                 name === 'tool-generator',
             )
           : downstreamWorkflowUid
@@ -355,12 +358,7 @@ function ChatSidebarInner({
                 (name) =>
                   name === 'downstream-builder' || name === 'tool-generator',
               )
-            : AGENT_NAMES.filter(
-                (name) =>
-                  name !== 'workflow-assistant' &&
-                  name !== 'workflow-fixer' &&
-                  (hasProjectPlan || name !== 'workflow-builder'),
-              )
+            : AGENT_NAMES.filter((name) => name !== 'workflow-assistant')
         : AGENT_NAMES.filter((name) => name === 'tool-generator')
     return names.map<AgentSlashCommand>((name) => ({
       key: name,
@@ -368,7 +366,7 @@ function ChatSidebarInner({
       label: t(`assistants.${name}.label`),
       description: t(`assistants.${name}.description`),
     }))
-  }, [downstreamWorkflowUid, hasProjectPlan, scope.scope, sourceRunUid, t])
+  }, [downstreamWorkflowUid, scope.scope, sourceRunUid, t])
   const slashCommand = useSlashCommand({
     commands: availableCommands,
     value: text,
@@ -384,7 +382,7 @@ function ChatSidebarInner({
       ? t('node.stale')
       : parsedCommand &&
           parsedCommand.command.key !== 'workflow-assistant' &&
-          parsedCommand.command.key !== 'workflow-fixer'
+          parsedCommand.command.key !== 'workflow-editor'
         ? t('node.assistant_required')
         : null
     : null
@@ -421,21 +419,36 @@ function ChatSidebarInner({
             ? 'suggestions.diagnose'
             : 'suggestions.fix',
         ),
-        prompt: t(`default_requests.${runAgent}`),
+        prompt: t(
+          runAgent === 'workflow-assistant'
+            ? 'default_requests.workflow-assistant'
+            : 'default_requests.fix',
+        ),
       })
     }
     if (
       scope.scope === 'project' &&
+      !sourceRunUid &&
+      !workflowUid &&
+      !downstreamWorkflowUid &&
       shouldSuggestBuild(displayRuns, hasProjectPlan)
     ) {
       suggestions.push({
-        agentName: 'workflow-builder',
+        agentName: 'workflow-editor',
         label: t('suggestions.build'),
-        prompt: t('default_requests.workflow-builder'),
+        prompt: t('default_requests.build'),
       })
     }
     return suggestions
-  }, [displayRuns, hasProjectPlan, scope.scope, sourceRunUid, t])
+  }, [
+    displayRuns,
+    hasProjectPlan,
+    scope.scope,
+    sourceRunUid,
+    workflowUid,
+    downstreamWorkflowUid,
+    t,
+  ])
 
   const unmatchedMessages = useMemo(() => {
     const runIds = new Set(displayRuns.map((storedRun) => storedRun.uid))
@@ -459,10 +472,7 @@ function ChatSidebarInner({
   const runWorkflowSuggestion = async (
     suggestion: (typeof workflowSuggestions)[number],
   ) => {
-    const requiresSourceRun =
-      suggestion.agentName === 'workflow-assistant' ||
-      suggestion.agentName === 'workflow-fixer'
-    if ((requiresSourceRun && !sourceRunUid) || isBusy) return
+    if (isBusy) return
     setLocalError(null)
     try {
       let targetSessionId = sessionId
@@ -475,7 +485,7 @@ function ChatSidebarInner({
         agentName: suggestion.agentName,
         text: suggestion.prompt,
         language,
-        sourceRunUid: requiresSourceRun ? sourceRunUid : undefined,
+        sourceRunUid,
       })
       if (targetSessionId !== sessionId) {
         setSessionId(scopeKey, targetSessionId)
@@ -529,16 +539,19 @@ function ChatSidebarInner({
       setLocalError(t('command_prompt_required'))
       return
     }
-    const requiresSourceRun =
-      agentName === 'workflow-assistant' || agentName === 'workflow-fixer'
+    const requiresSourceRun = agentName === 'workflow-assistant'
     if (requiresSourceRun && !sourceRunUid) {
       setLocalError(t('run_context_required'))
       return
     }
+    const canEditWorkflow =
+      agentName === 'workflow-editor' || agentName === 'auto'
+    if (canEditWorkflow && workflowUid && hasUnsavedChangesAction?.()) {
+      setLocalError(t('save_before_edit'))
+      return
+    }
     const passSourceRunUid =
-      requiresSourceRun || (agentName === 'auto' && Boolean(sourceRunUid))
-        ? sourceRunUid
-        : undefined
+      requiresSourceRun || canEditWorkflow ? sourceRunUid : undefined
     const passDownstreamWorkflowUid =
       !passSourceRunUid &&
       Boolean(downstreamWorkflowUid) &&
@@ -560,6 +573,10 @@ function ChatSidebarInner({
         pdfs: attachments.pdfs,
         node: nodeAttachment ?? undefined,
         language,
+        workflowUid:
+          canEditWorkflow && !passSourceRunUid && !passDownstreamWorkflowUid
+            ? workflowUid
+            : undefined,
         sourceRunUid: passSourceRunUid,
         downstreamWorkflowUid: passDownstreamWorkflowUid,
       })

@@ -12,7 +12,11 @@ import {
   updateWorkflow,
 } from '@/app/actions/workflow'
 import { invalidateAndBroadcast } from '@/lib/cache-sync'
-import { libraryQueryKeys, workflowQueryKeys } from '@/lib/query-keys'
+import {
+  libraryQueryKeys,
+  projectQueryKeys,
+  workflowQueryKeys,
+} from '@/lib/query-keys'
 import type {
   ExecutionScope,
   PaginatedWorkflows,
@@ -57,10 +61,13 @@ export const useSearchSubgraphs = (query: string, limit: number = 20) => {
 /**
  * 获取单个workflow详情
  */
-export const useWorkflow = (uid: string) => {
+export const useWorkflow = (uid: string, projectId?: string) => {
   return useQuery({
-    queryKey: workflowQueryKeys.detail(uid),
-    queryFn: () => getWorkflow(uid),
+    queryKey: projectId
+      ? projectQueryKeys.workflow(projectId, uid)
+      : workflowQueryKeys.detail(uid),
+    queryFn: () => getWorkflow(uid, projectId),
+    refetchOnMount: 'always',
     enabled: !!uid, // 只有uid存在时才查询
     staleTime: 5 * 60 * 1000,
   })
@@ -73,16 +80,21 @@ export const useWorkflow = (uid: string) => {
 /**
  * 保存新workflow
  */
-export const useSaveWorkflow = () => {
+export const useSaveWorkflow = (projectId?: string) => {
   const t = useTranslations('Toast.workflow')
   const tUnknown = useTranslations('Toast')
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (workflow: Workflow) => saveWorkflow(workflow),
+    mutationFn: (workflow: Workflow) => saveWorkflow(workflow, projectId),
     onSuccess: () => {
       toast.success(t('saveSuccess'))
-      // 刷新workflow列表
+      if (projectId) {
+        void invalidateAndBroadcast(queryClient, [
+          projectQueryKeys.workflowsAll(projectId),
+        ])
+        return
+      }
       void invalidateAndBroadcast(queryClient, [
         workflowQueryKeys.all,
         libraryQueryKeys.all,
@@ -99,7 +111,7 @@ export const useSaveWorkflow = () => {
 /**
  * 更新workflow
  */
-export const useUpdateWorkflow = () => {
+export const useUpdateWorkflow = (projectId?: string) => {
   const t = useTranslations('Toast.workflow')
   const tUnknown = useTranslations('Toast')
   const queryClient = useQueryClient()
@@ -111,15 +123,23 @@ export const useUpdateWorkflow = () => {
     }: {
       uid: string
       data: {
+        enabled?: boolean
+        revision?: number
         name?: string
         description?: string
         public?: boolean
         workflow?: WorkflowDefinition
         execution_scope?: ExecutionScope
       }
-    }) => updateWorkflow(uid, data),
+    }) => updateWorkflow(uid, data, projectId),
     onSuccess: (_, { uid }) => {
       toast.success(t('updateSuccess'))
+      if (projectId) {
+        void invalidateAndBroadcast(queryClient, [
+          projectQueryKeys.workflowsAll(projectId),
+        ])
+        return
+      }
       void invalidateAndBroadcast(queryClient, [
         workflowQueryKeys.detail(uid),
         workflowQueryKeys.all,
@@ -146,7 +166,8 @@ export const useDeleteWorkflow = () => {
 
   return useMutation({
     mutationFn: (uid: string) => deleteWorkflow(uid),
-    onSuccess: () => {
+    onSuccess: (_, uid) => {
+      queryClient.removeQueries({ queryKey: workflowQueryKeys.detail(uid) })
       toast.success(t('deleteSuccess'))
       void invalidateAndBroadcast(queryClient, [
         workflowQueryKeys.all,

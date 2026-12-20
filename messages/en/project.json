@@ -177,9 +177,8 @@
         "update": "Update log"
       },
       "agents": {
-        "workflow-builder": "Workflow builder",
+        "workflow-editor": "Workflow editor",
         "workflow-assistant": "Workflow assistant",
-        "workflow-fixer": "Workflow fixer",
         "project-planner": "Project planner",
         "tool-generator": "Tool generator"
       },
@@ -702,10 +701,10 @@
       }
     },
     "workflow": {
-      "title": "Workflow Templates",
+      "title": "Project workflows",
       "description": "Manage project workflows and expand them to inspect project or sample run status",
-      "emptyTitle": "No Workflow Templates",
-      "emptyDescription": "Import templates from the workflow library to run and track executions here",
+      "emptyTitle": "No workflows yet",
+      "emptyDescription": "Create a workflow or import a template to run it and track results here.",
       "enabled": "Enabled",
       "disabled": "Disabled",
       "projectLevel": "Project-level Analysis",
@@ -734,7 +733,7 @@
       "removeSuccess": "Workflow removed successfully",
       "removeFailed": "Failed to remove workflow",
       "removeDialogTitle": "Confirm Removal",
-      "removeDialogDescription": "Are you sure you want to remove this workflow template from the project? This does not delete the workflow itself; it only removes the project association.",
+      "removeDialogDescription": "Permanently delete this project workflow, run history and local results? Templates and other copies will remain intact.",
       "cancel": "Cancel",
       "removing": "Removing...",
       "confirmRemove": "Confirm Remove",
@@ -748,7 +747,7 @@
       "import": {
         "trigger": "Import Workflow",
         "title": "Import Workflow Templates",
-        "description": "Select workflow templates from the workflow library to import into this project",
+        "description": "Import creates an independent project copy. Review code, tools and project bindings before running.",
         "searchPlaceholder": "Search workflows...",
         "noMatches": "No matching workflows found",
         "empty": "No workflows available",
@@ -810,7 +809,17 @@
         "waitingActiveTasks": "Nodes are still active. Wait for all nodes to finish before rerunning.",
         "loadFailed": "Failed to load run records. Please try again.",
         "retry": "Retry"
-      }
+      },
+      "create": "New workflow",
+      "library": "Public templates",
+      "preview": "Preview",
+      "share": "Share as public template",
+      "shared": "Public snapshot published",
+      "review": "The saved version below will be public, including code, parameters and embedded graphs. Check paths, sample data, credentials and dependencies. Later edits stay separate.",
+      "checked": "I reviewed this content and approve public sharing",
+      "deleteTemplate": "Delete template",
+      "deleteTemplateConfirm": "Delete this template? Imported copies will remain intact.",
+      "chooseProject": "Choose a destination project"
     }
   }
 }

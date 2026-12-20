@@ -7,14 +7,13 @@ import {
   DownloadIcon,
   FileJsonIcon,
   FileTextIcon,
-  FolderOpenIcon,
   InfoIcon,
   UploadIcon,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type ChangeEvent, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { LoadWorkflowDialog } from '@/components/node-editor/load-workflow-dialog'
+
 import { SaveAsDialog } from '@/components/node-editor/save-as-dialog'
 import { WorkflowMetadataDialog } from '@/components/node-editor/workflow-metadata-dialog'
 import {
@@ -49,13 +48,10 @@ import { useNodeEditorStore } from '@/stores/nodeviewStore'
 
 const MAX_IMPORT_SIZE = 10 * 1024 * 1024
 
-type FileDialog = 'load' | 'save_as' | 'metadata' | null
+type FileDialog = 'save_as' | 'metadata' | null
 
 interface WorkflowFileMenuProps {
   workflowName?: string
-  /** Offer opening another workflow from the library (standalone editor only). */
-  allowLoad?: boolean
-  onWorkflowLoaded?: (uid: string) => void
 }
 
 function getExportFilename(name?: string): string {
@@ -68,11 +64,7 @@ function getExportFilename(name?: string): string {
 }
 
 /** Toolbar "File" menu: library, save-as, JSON import/export and metadata. */
-export function WorkflowFileMenu({
-  workflowName,
-  allowLoad,
-  onWorkflowLoaded,
-}: WorkflowFileMenuProps) {
+export function WorkflowFileMenu({ workflowName }: WorkflowFileMenuProps) {
   const t = useTranslations('editor')
   const td = useTranslations('editor.workflow_json')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -153,12 +145,6 @@ export function WorkflowFileMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='start' className='w-52'>
-          {allowLoad && (
-            <DropdownMenuItem onSelect={() => setDialog('load')}>
-              <FolderOpenIcon />
-              {t('open_workflow')}
-            </DropdownMenuItem>
-          )}
           <DropdownMenuItem
             disabled={nodes.length === 0}
             onSelect={() => setDialog('save_as')}
@@ -198,12 +184,6 @@ export function WorkflowFileMenu({
         onChange={handleFileChange}
       />
 
-      {allowLoad && (
-        <LoadWorkflowDialog
-          {...dialogProps('load')}
-          onWorkflowLoaded={onWorkflowLoaded}
-        />
-      )}
       <SaveAsDialog
         currentWorkflowName={workflowName}
         {...dialogProps('save_as')}

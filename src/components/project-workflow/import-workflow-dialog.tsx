@@ -5,6 +5,7 @@ import { LayersIcon, Loader2, PlusIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { TemplatePreview } from '@/components/node-editor/load-workflow-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -40,6 +41,7 @@ export function ImportWorkflowDialog({ projectId }: ImportWorkflowDialogProps) {
   const [selectedWorkflows, setSelectedWorkflows] = useState<Set<string>>(
     new Set(),
   )
+  const [preview, setPreview] = useState('')
   const pageSize = 20
   const search = useWorkflowLibrarySearch(open, pageSize, WorkflowType.TEMPLATE)
   const workflows = search.results
@@ -70,30 +72,22 @@ export function ImportWorkflowDialog({ projectId }: ImportWorkflowDialogProps) {
       return
     }
 
-    try {
-      // 逐个导入工作流
-      const promises = Array.from(selectedWorkflows).map((workflowUid) =>
-        addWorkflowMutation.mutateAsync({
+    const failed = new Set<string>()
+    for (const template_uid of selectedWorkflows) {
+      try {
+        await addWorkflowMutation.mutateAsync({
           projectId,
-          data: { workflow_uid: workflowUid },
-        }),
-      )
-
-      await Promise.all(promises)
-
-      toast.success(t('importSuccess', { count: selectedWorkflows.size }))
-      setSelectedWorkflows(new Set())
-      handleOpenChange(false)
-    } catch (error) {
-      // 错误处理已在 mutation 中完成
-      if (error instanceof Error) {
-        if (error.message.includes('409')) {
-          toast.error(t('someAlreadyExist'))
-        } else {
-          toast.error(t('importFailed'))
-        }
+          data: { template_uid },
+        })
+      } catch (error) {
+        failed.add(template_uid)
+        toast.error(error instanceof Error ? error.message : t('importFailed'))
       }
     }
+    const count = selectedWorkflows.size - failed.size
+    if (count) toast.success(t('importSuccess', { count }))
+    setSelectedWorkflows(failed)
+    if (!failed.size) handleOpenChange(false)
   }
 
   return (
@@ -181,6 +175,13 @@ export function ImportWorkflowDialog({ projectId }: ImportWorkflowDialogProps) {
                         {workflow.description || t('noDescription')}
                       </p>
                     </button>
+                    <Button
+                      variant='outline'
+                      size='sm'
+                      onClick={() => setPreview(workflow.uid)}
+                    >
+                      {tWorkflow('preview')}
+                    </Button>
                   </div>
                 )
               })}
@@ -190,6 +191,9 @@ export function ImportWorkflowDialog({ projectId }: ImportWorkflowDialogProps) {
 
         <WorkflowSearchFooter search={search} pageSize={pageSize} />
 
+        {preview && (
+          <TemplatePreview uid={preview} onClose={() => setPreview('')} />
+        )}
         <DialogFooter>
           <Button variant='outline' onClick={() => handleOpenChange(false)}>
             {t('cancel')}

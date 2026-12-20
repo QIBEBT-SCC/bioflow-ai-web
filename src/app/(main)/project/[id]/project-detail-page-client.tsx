@@ -7,7 +7,7 @@ import {
   FlaskConical,
   TestTubeDiagonal,
 } from 'lucide-react'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ProjectAgentArtifacts } from '@/components/agent-artifact/project-agent-artifacts'
 import { ChatSidebar } from '@/components/chat/chat-sidebar'
@@ -21,9 +21,11 @@ import { SampleList } from '@/components/sample/sample-list'
 import { SidebarInset } from '@/components/ui/sidebar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useAuth } from '@/hooks/use-auth-query'
 import { useChatSidebarResize } from '@/hooks/use-chat-sidebar-resize'
 import { useProject } from '@/hooks/use-project'
 import { useChatSidebarStore } from '@/stores/chat-sidebar-store'
+import { UserRole } from '@/types/auth'
 
 export default function ProjectDetailPageClient({
   projectListHref,
@@ -31,6 +33,8 @@ export default function ProjectDetailPageClient({
   projectListHref: string
 }) {
   const t = useTranslations('Project.detail')
+  const { user } = useAuth()
+  const tab = useSearchParams().get('tab')
   const params = useParams()
   const projectId = params.id as string
   const { data: project } = useProject(projectId)
@@ -60,6 +64,10 @@ export default function ProjectDetailPageClient({
     )
   }
 
+  const canManage =
+    user &&
+    (user.role === UserRole.ADMIN ||
+      (user.role >= UserRole.MEMBER && user.id === project.owner.id))
   return (
     <SidebarInset className='flex h-screen flex-row overflow-hidden'>
       <div className='flex min-h-0 min-w-0 flex-1 flex-col'>
@@ -71,7 +79,12 @@ export default function ProjectDetailPageClient({
           </div>
 
           {/* 项目内容标签页 */}
-          <Tabs defaultValue='samples' className='w-full lg:min-h-0 lg:flex-1'>
+          <Tabs
+            defaultValue={
+              tab === 'workflows' && canManage ? 'workflows' : 'samples'
+            }
+            className='w-full lg:min-h-0 lg:flex-1'
+          >
             <TabsList className='grid h-auto shrink-0 grid-cols-2 md:inline-flex md:w-auto'>
               <TabsTrigger value='samples'>
                 <TestTubeDiagonal className='size-4' />
@@ -81,10 +94,12 @@ export default function ProjectDetailPageClient({
                 <FileCode className='size-4' />
                 {t('tabs.fileMappings')}
               </TabsTrigger>
-              <TabsTrigger value='workflows'>
-                <FlaskConical className='size-4' />
-                {t('tabs.workflows')}
-              </TabsTrigger>
+              {canManage && (
+                <TabsTrigger value='workflows'>
+                  <FlaskConical className='size-4' />
+                  {t('tabs.workflows')}
+                </TabsTrigger>
+              )}
               <TabsTrigger value='downstream'>
                 <BarChart3 className='size-4' />
                 {t('tabs.downstream')}

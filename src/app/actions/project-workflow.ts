@@ -18,14 +18,11 @@ import type {
 export async function addWorkflowToProject(
   projectId: string,
   data: AddWorkflowRequest,
-): Promise<ProjectWorkflow> {
-  return await clientFetch<ProjectWorkflow>(
-    `/projects/${projectId}/workflows`,
-    {
-      method: 'POST',
-      body: JSON.stringify(data),
-    },
-  )
+): Promise<string> {
+  return await clientFetch<string>(`/projects/${projectId}/workflows/import`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
 }
 
 /**
@@ -160,4 +157,15 @@ export async function downloadWorkflowPackage(
     },
   )
   triggerNativeDownload(getWorkflowPackageDownloadUrl(projectId, workflowUid))
+}
+
+export function shareWorkflow(
+  projectId: string,
+  uid: string,
+  revision: number,
+) {
+  return clientFetch<string>(`/projects/${projectId}/workflows/${uid}/share`, {
+    method: 'POST',
+    body: JSON.stringify({ revision }),
+  })
 }

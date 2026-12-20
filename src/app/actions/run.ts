@@ -15,28 +15,11 @@ import type {
   VcfPreviewPage,
   VcfVariantType,
 } from '@/types/run'
-import type { WorkflowDefinition } from '@/types/workflow'
+
 import type {
   WorkflowRunStatisticsV2,
   WorkflowRunV2,
 } from '@/types/workflow-v2'
-
-/**
- * 创建新的运行实例
- */
-export async function newRunInstance(
-  workflow: WorkflowDefinition,
-  template_name?: string,
-): Promise<WorkflowRunV2> {
-  const endpoint = template_name
-    ? `/workflows/run?template_name=${encodeURIComponent(template_name)}`
-    : '/workflows/run'
-
-  return await clientFetchV2<WorkflowRunV2>(endpoint, {
-    method: 'POST',
-    body: JSON.stringify(workflow),
-  })
-}
 
 /**
  * 获取运行实例统计信息

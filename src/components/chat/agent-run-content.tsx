@@ -93,7 +93,7 @@ interface ProgressActivity {
   manager?: string
   operation?: string
   subject?: string
-  /** Search keywords of a builder manager search. */
+  /** Search keywords of an editor manager search. */
   keywords?: string[]
   /** Number of matches a finished search returned. */
   resultCount?: number
@@ -273,7 +273,6 @@ const AGENT_TOOL_ICONS: Record<string, LucideIcon> = {
   read_node_memory: BrainIcon,
   write_node_memory: BrainIcon,
   fix_subgraph: HammerIcon,
-  finalize_workflow_fix: ClipboardCheckIcon,
   wait_tool_generation: HourglassIcon,
   return_to_parent: ArrowUpRightIcon,
   container_command: TerminalIcon,
@@ -814,79 +813,79 @@ function useProgressActivities(events: AgentEvent[]) {
       switch (activity.kind) {
         case 'workflow_manager_action': {
           if (activity.action === 'read_node_memory') {
-            message = t('builder.read_node_memory.active')
-            completeMessage = t('builder.read_node_memory.complete')
+            message = t('editor.read_node_memory.active')
+            completeMessage = t('editor.read_node_memory.complete')
             break
           }
           if (activity.action === 'add_new_code') {
-            message = t('builder.add_new_code.active')
-            completeMessage = t('builder.add_new_code.complete')
+            message = t('editor.add_new_code.active')
+            completeMessage = t('editor.add_new_code.complete')
             break
           }
           const manager =
             activity.manager === 'tool_node'
-              ? t('builder.manager.tool_node')
+              ? t('editor.manager.tool_node')
               : activity.manager === 'resource_node'
-                ? t('builder.manager.resource_node')
+                ? t('editor.manager.resource_node')
                 : activity.manager === 'utility_node'
-                  ? t('builder.manager.utility_node')
+                  ? t('editor.manager.utility_node')
                   : activity.manager === 'subgraph'
-                    ? t('builder.manager.subgraph')
-                    : t('builder.manager.workflow')
+                    ? t('editor.manager.subgraph')
+                    : t('editor.manager.workflow')
           const operation = activity.operation ?? 'update'
           const values = { manager, subject: activity.subject ?? manager }
           switch (operation) {
             case 'search':
               // Keywords expand under the step; older events only carry a subject.
               if (activity.keywords?.length) {
-                message = t('builder.operation.search.searching', values)
+                message = t('editor.operation.search.searching', values)
                 completeMessage =
                   activity.resultCount === undefined
-                    ? t('builder.operation.search.searched', values)
-                    : t('builder.operation.search.found', {
+                    ? t('editor.operation.search.searched', values)
+                    : t('editor.operation.search.found', {
                         ...values,
                         count: activity.resultCount,
                       })
               } else {
-                message = t('builder.operation.search.active', values)
-                completeMessage = t('builder.operation.search.complete', values)
+                message = t('editor.operation.search.active', values)
+                completeMessage = t('editor.operation.search.complete', values)
               }
               break
             case 'inspect':
-              message = t('builder.operation.inspect.active', values)
-              completeMessage = t('builder.operation.inspect.complete', values)
+              message = t('editor.operation.inspect.active', values)
+              completeMessage = t('editor.operation.inspect.complete', values)
               break
             case 'list':
-              message = t('builder.operation.list.active', values)
-              completeMessage = t('builder.operation.list.complete', values)
+              message = t('editor.operation.list.active', values)
+              completeMessage = t('editor.operation.list.complete', values)
               break
             case 'add':
-              message = t('builder.operation.add.active', values)
-              completeMessage = t('builder.operation.add.complete', values)
+              message = t('editor.operation.add.active', values)
+              completeMessage = t('editor.operation.add.complete', values)
               break
             case 'create':
-              message = t('builder.operation.create.active', values)
-              completeMessage = t('builder.operation.create.complete', values)
+              message = t('editor.operation.create.active', values)
+              completeMessage = t('editor.operation.create.complete', values)
               break
             case 'delete':
-              message = t('builder.operation.delete.active', values)
-              completeMessage = t('builder.operation.delete.complete', values)
+              message = t('editor.operation.delete.active', values)
+              completeMessage = t('editor.operation.delete.complete', values)
               break
             case 'switch':
-              message = t('builder.operation.switch.active', values)
-              completeMessage = t('builder.operation.switch.complete', values)
+              message = t('editor.operation.switch.active', values)
+              completeMessage = t('editor.operation.switch.complete', values)
               break
             case 'save':
-              message = t('builder.operation.save.active', values)
-              completeMessage = t('builder.operation.save.complete', values)
+              message = t('editor.operation.save.active', values)
+              completeMessage = t('editor.operation.save.complete', values)
               break
             case 'fix':
-              message = t('builder.operation.fix.active', values)
-              completeMessage = t('builder.operation.fix.complete', values)
+              message = t('editor.operation.fix.active', values)
+              completeMessage = t('editor.operation.fix.complete', values)
               break
             default:
-              message = t('builder.operation.update.active', values)
-              completeMessage = t('builder.operation.update.complete', values)
+              message = t('editor.operation.update.active', values)
+              completeMessage = t('editor.operation.update.complete', values)
           }
           break
         }
@@ -967,8 +966,8 @@ function useProgressActivities(events: AgentEvent[]) {
               completeMessage = t('tool.write_diagnosis.complete')
               break
             case 'read_node_memory':
-              message = t('builder.read_node_memory.active')
-              completeMessage = t('builder.read_node_memory.complete')
+              message = t('editor.read_node_memory.active')
+              completeMessage = t('editor.read_node_memory.complete')
               break
             case 'write_node_memory':
               message = t('tool.write_node_memory.active')
@@ -1000,10 +999,6 @@ function useProgressActivities(events: AgentEvent[]) {
                     'tool.fix_subgraph.view_interface.complete',
                   )
               }
-              break
-            case 'finalize_workflow_fix':
-              message = t('tool.finalize_workflow_fix.active')
-              completeMessage = t('tool.finalize_workflow_fix.complete')
               break
             case 'biodb_download_command':
               message = t('tool.biodb_download_command.active')
@@ -1495,14 +1490,19 @@ function WorkflowArtifactCard({
   subgraph?: boolean
 }) {
   const t = useTranslations('Chat.artifact')
-  const { data: workflow } = useWorkflow(uid)
+  const { data: workflow } = useWorkflow(
+    subgraph || projectId ? uid : '',
+    !subgraph && projectId ? String(projectId) : undefined,
+  )
 
   return (
     <ArtifactLinkCard
       href={
         projectId && !subgraph
           ? `/editor?workflowUid=${uid}&projectId=${projectId}`
-          : `/editor?workflowUid=${uid}`
+          : subgraph
+            ? `/editor?workflowUid=${uid}&from=subgraph`
+            : '/project'
       }
       title={uid}
       icon={WaypointsIcon}
@@ -1560,11 +1560,13 @@ export function AgentRunArtifacts({ run }: { run: AgentRun }) {
         ]
       : []
 
-  const workflowUids = Array.isArray(payload.workflow_uids)
-    ? payload.workflow_uids.filter(
-        (workflowUid): workflowUid is string => typeof workflowUid === 'string',
-      )
-    : []
+  const workflowUids = [
+    ...new Set(
+      [payload.workflow_uids, payload.changed_workflow_uids].flatMap((ids) =>
+        Array.isArray(ids) ? ids.filter((uid) => typeof uid === 'string') : [],
+      ),
+    ),
+  ]
   const subgraphUids = Array.isArray(payload.subgraph_uids)
     ? payload.subgraph_uids.filter(
         (subgraphUid): subgraphUid is string => typeof subgraphUid === 'string',

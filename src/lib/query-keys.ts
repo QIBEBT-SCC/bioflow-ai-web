@@ -29,6 +29,8 @@ export const projectQueryKeys = {
   recent: (limit: number) => ['projects', 'recent', limit] as const,
   detail: (id: string) => ['projects', 'detail', id] as const,
   tags: () => ['project-tags'] as const,
+  workflow: (projectId: string, uid: string) =>
+    ['projects', projectId, 'workflows', uid] as const,
   workflowsAll: (projectId: string) =>
     ['projects', projectId, 'workflows'] as const,
   workflows: (projectId: string, offset: number, limit: number) =>

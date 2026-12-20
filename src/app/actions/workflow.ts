@@ -33,13 +33,13 @@ export async function searchSubgraphs(
   limit: number = 20,
 ): Promise<SimpleWorkflowInfo[]> {
   return await clientFetch<SimpleWorkflowInfo[]>('/workflows/search', {
-    params: { q: query, limit: String(limit) },
+    params: { q: query, wf_type: '0', limit: String(limit) },
   })
 }
 
 export async function searchWorkflows(
   query: string,
-  wfType: WorkflowType | 'all',
+  wfType: WorkflowType,
 ): Promise<WorkflowSearchResult[]> {
   return await clientFetch<WorkflowSearchResult[]>('/workflows/search', {
     params: { q: query, wf_type: String(wfType), limit: '20' },
@@ -49,14 +49,34 @@ export async function searchWorkflows(
 /**
  * 获取单个workflow详情
  */
-export async function getWorkflow(uid: string): Promise<Workflow> {
-  return await clientFetch<Workflow>(`/workflows/${uid}`)
+export async function getWorkflow(
+  uid: string,
+  projectId?: string,
+): Promise<Workflow> {
+  return await clientFetch<Workflow>(
+    projectId ? `/projects/${projectId}/workflows/${uid}` : `/workflows/${uid}`,
+  )
 }
 
 /**
  * 保存新的workflow
  */
-export async function saveWorkflow(workflow: Workflow): Promise<string> {
+export async function saveWorkflow(
+  workflow: Workflow,
+  projectId?: string,
+): Promise<string> {
+  if (projectId) {
+    const { name, description, execution_scope, workflow: graph } = workflow
+    return clientFetch<string>(`/projects/${projectId}/workflows`, {
+      method: 'POST',
+      body: JSON.stringify({
+        name,
+        description,
+        execution_scope,
+        workflow: graph,
+      }),
+    })
+  }
   return await clientFetch<string>('/workflows', {
     method: 'POST',
     body: JSON.stringify(workflow),
@@ -69,17 +89,23 @@ export async function saveWorkflow(workflow: Workflow): Promise<string> {
 export async function updateWorkflow(
   uid: string,
   data: {
+    enabled?: boolean
+    revision?: number
     name?: string
     description?: string
     public?: boolean
     workflow?: WorkflowDefinition
     execution_scope?: ExecutionScope
   },
-): Promise<void> {
-  await clientFetch(`/workflows/${uid}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  })
+  projectId?: string,
+): Promise<number | string> {
+  return clientFetch<number | string>(
+    projectId ? `/projects/${projectId}/workflows/${uid}` : `/workflows/${uid}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    },
+  )
 }
 
 /**

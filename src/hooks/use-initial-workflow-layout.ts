@@ -11,6 +11,7 @@ import { layoutSubgraph } from '@/lib/subgraph-interface'
 import { useNodeEditorStore } from '@/stores/nodeviewStore'
 
 interface UseInitialWorkflowLayoutOptions {
+  onLayout: () => void
   edges: Edge[]
   layoutKey: string | null
   nodesReady: boolean
@@ -18,6 +19,7 @@ interface UseInitialWorkflowLayoutOptions {
 }
 
 export function useInitialWorkflowLayout({
+  onLayout,
   edges,
   layoutKey,
   nodesReady,
@@ -50,6 +52,7 @@ export function useInitialWorkflowLayout({
       )
       setNodes(layouted.nodes)
       if (layouted.interface) store.setInterface(layouted.interface)
+      onLayout()
 
       fitViewFrame = requestAnimationFrame(() => {
         completedLayoutKey.current = layoutKey
@@ -65,6 +68,7 @@ export function useInitialWorkflowLayout({
     }
   }, [
     edges,
+    onLayout,
     fitView,
     getNodes,
     layoutKey,

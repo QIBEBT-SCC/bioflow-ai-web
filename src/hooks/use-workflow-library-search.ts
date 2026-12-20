@@ -11,7 +11,7 @@ export type WorkflowSearchMode = 'name' | 'semantic'
 export function useWorkflowLibrarySearch(
   open: boolean,
   pageSize: number,
-  wfType?: WorkflowType,
+  wfType: WorkflowType,
 ) {
   const [mode, setMode] = useState<WorkflowSearchMode>('name')
   const [query, setQueryState] = useState('')
@@ -94,7 +94,7 @@ export function useWorkflowLibrarySearch(
     setSemanticPending(true)
     setSemanticError(null)
     try {
-      const results = await searchWorkflows(submitted, wfType ?? 'all')
+      const results = await searchWorkflows(submitted, wfType)
       if (id === requestId.current) setSemanticResults(results)
     } catch (error) {
       if (id === requestId.current) {
