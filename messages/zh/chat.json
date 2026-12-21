@@ -113,6 +113,7 @@
     },
     "progress": {
       "answer": "回答",
+      "feedback": "反馈",
       "fallback_activity": "正在处理请求",
       "editor": {
         "read_node_memory": {
@@ -196,7 +197,9 @@
         },
         "confirm_plan": {
           "active": "正在等待计划审批",
-          "complete": "已审阅分析计划"
+          "complete": "已审阅分析计划",
+          "approved": "已批准分析计划",
+          "feedback_sent": "已反馈计划修改意见"
         },
         "list_project_samples": {
           "active": "正在检查项目已有样本",
