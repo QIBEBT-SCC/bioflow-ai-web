@@ -109,6 +109,7 @@ interface ProgressActivity {
   elapsedSeconds?: number
   logTail?: string
   questionAnswers?: AgentQuestionAnswer[]
+  feedback?: string
   /** Sub-agent nesting depth; 0 is the main agent. */
   depth: number
   /** Step whose task runs the sub-agent that emitted this activity. */
@@ -461,6 +462,19 @@ export function CommandDetail({ command }: { command: string }) {
   )
 }
 
+function FeedbackDetail({ feedback }: { feedback: string }) {
+  const t = useTranslations('Chat.progress')
+
+  return (
+    <p className='whitespace-pre-wrap text-xs'>
+      <span className='mr-1 font-medium text-foreground/70'>
+        {t('feedback')}:
+      </span>
+      {feedback}
+    </p>
+  )
+}
+
 function QuestionAnswerDetail({ answers }: { answers: AgentQuestionAnswer[] }) {
   const t = useTranslations('Chat.progress')
 
@@ -515,6 +529,16 @@ function asksHuman(activity: ProgressActivity) {
     activity.kind === 'planner_ask_human' ||
     (activity.kind === 'agent_tool' &&
       (activity.tool === 'ask_human' || activity.tool === 'write_node_memory'))
+  )
+}
+
+/** Steps whose interrupt is answered through an approval or choice card. */
+function requestsApproval(activity: ProgressActivity) {
+  return (
+    activity.kind === 'planner_confirm_plan' ||
+    (activity.kind === 'agent_tool' &&
+      (activity.tool === 'request_biodb_download' ||
+        activity.tool === 'search_biodb'))
   )
 }
 
@@ -576,6 +600,7 @@ function activityDetail(activity: ProgressActivity) {
     return <p className='text-xs'>{activity.memoryDescription}</p>
   if (asksHuman(activity) && activity.questionAnswers?.length)
     return <QuestionAnswerDetail answers={activity.questionAnswers} />
+  if (activity.feedback) return <FeedbackDetail feedback={activity.feedback} />
   if (isBioDbShellProgress(activity)) {
     if (!activity.command && !activity.logTail) return null
     return (
@@ -1150,29 +1175,62 @@ function useProgressActivities(events: AgentEvent[]) {
       return { ...activity, message, completeMessage }
     })
 
-    return translatedActivities.map((activity) => {
-      if (!asksHuman(activity)) return activity
+    return translatedActivities.map((activity, index) => {
+      if (!asksHuman(activity) && !requestsApproval(activity)) return activity
 
-      const resumeEvent = events.find(
+      const nextStepId =
+        translatedActivities
+          .slice(index + 1)
+          .find((item) => item.kind !== 'todo')?.id ?? Number.POSITIVE_INFINITY
+      const interruptEvent = events.find(
         (event) =>
           event.id > activity.id &&
+          event.id < nextStepId &&
+          event.event_type === 'run.interrupted',
+      )
+      if (!interruptEvent) return activity
+      const resumeEvent = events.find(
+        (event) =>
+          event.id > interruptEvent.id &&
           event.event_type === 'run.queued' &&
           event.payload.resume === true,
       )
-      const feedback = stringValue(resumeEvent?.payload.feedback)
-      if (!feedback) return activity
-      const interrupt = events.find(
-        (event) =>
-          event.id > activity.id && event.event_type === 'run.interrupted',
-      )?.payload.value
-      const question =
-        interrupt && typeof interrupt === 'object'
-          ? stringValue((interrupt as Record<string, unknown>).question)
-          : undefined
-      const questionAnswers =
-        parseAgentQuestionAnswers(feedback) ??
-        (question ? [{ question, answer: feedback.trim() }] : undefined)
-      return questionAnswers ? { ...activity, questionAnswers } : activity
+      if (!resumeEvent) return activity
+      const feedback = stringValue(resumeEvent.payload.feedback)
+
+      if (asksHuman(activity)) {
+        if (!feedback) return activity
+        const interrupt = interruptEvent.payload.value
+        const question =
+          interrupt && typeof interrupt === 'object'
+            ? stringValue((interrupt as Record<string, unknown>).question)
+            : undefined
+        const questionAnswers =
+          parseAgentQuestionAnswers(feedback) ??
+          (question ? [{ question, answer: feedback.trim() }] : undefined)
+        return questionAnswers
+          ? { ...activity, questionAnswers }
+          : { ...activity, feedback: feedback.trim() }
+      }
+
+      if (activity.kind === 'planner_confirm_plan') {
+        if (feedback) {
+          return {
+            ...activity,
+            completeMessage: t('planner.confirm_plan.feedback_sent'),
+            feedback: feedback.trim(),
+          }
+        }
+        if (resumeEvent.payload.approved === true) {
+          return {
+            ...activity,
+            completeMessage: t('planner.confirm_plan.approved'),
+          }
+        }
+        return activity
+      }
+
+      return feedback ? { ...activity, feedback: feedback.trim() } : activity
     })
   }, [events, t])
 }

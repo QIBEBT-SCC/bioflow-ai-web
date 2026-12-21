@@ -90,7 +90,6 @@ import {
   acceptsAgentInput,
   agentInputStatuses,
 } from '@/lib/agent-inputs'
-import { parseAgentQuestionAnswers } from '@/lib/agent-questions'
 import { ClientApiError } from '@/lib/api-client'
 import { agentQueryKeys } from '@/lib/query-keys'
 import {
@@ -994,15 +993,6 @@ function ChatSidebarInner({
                       const userMessages = runMessages.filter(
                         (message) => message.role === 'user',
                       )
-                      const visibleUserMessages = userMessages.filter(
-                        (message, index) =>
-                          !(
-                            index > 0 &&
-                            message.parts.length === 1 &&
-                            message.parts[0].type === 'text' &&
-                            parseAgentQuestionAnswers(message.parts[0].text)
-                          ),
-                      )
                       const assistantMessages = runMessages.filter(
                         (message) => message.role === 'assistant',
                       )
@@ -1010,6 +1000,11 @@ function ChatSidebarInner({
                       const inputStatuses = agentInputStatuses(
                         displayRun,
                         runEvents,
+                      )
+                      const initialUserMessage = userMessages[0]
+                      const queuedInputMessages = userMessages.filter(
+                        (message, index) =>
+                          index > 0 && inputStatuses.has(message.uid),
                       )
                       const isLatestRun = runIndex === visibleRuns.length - 1
                       const hideCancelledTrace =
@@ -1026,27 +1021,23 @@ function ChatSidebarInner({
                           scrollAnchor
                           className='flex flex-col gap-3'
                         >
-                          {visibleUserMessages
-                            .filter(
-                              (message) => !inputStatuses.has(message.uid),
-                            )
-                            .map((message, index) => (
+                          {initialUserMessage &&
+                            !inputStatuses.has(initialUserMessage.uid) && (
                               <ChatMessage
-                                key={message.uid}
-                                message={message}
+                                message={initialUserMessage}
                                 isSubmittingEdit={isSubmitting}
                                 onEditSubmit={
-                                  canEditCancelledRun && index === 0
+                                  canEditCancelledRun
                                     ? (editedText) =>
                                         editCancelledMessage(
                                           displayRun,
-                                          message,
+                                          initialUserMessage,
                                           editedText,
                                         )
                                     : undefined
                                 }
                               />
-                            ))}
+                            )}
                           {!hideCancelledTrace && (
                             <AgentRunTrace
                               run={displayRun}
@@ -1059,15 +1050,13 @@ function ChatSidebarInner({
                               isRetrying={isRetrying}
                             />
                           )}
-                          {visibleUserMessages
-                            .filter((message) => inputStatuses.has(message.uid))
-                            .map((message) => (
-                              <ChatMessage
-                                key={message.uid}
-                                message={message}
-                                inputStatus={inputStatuses.get(message.uid)}
-                              />
-                            ))}
+                          {queuedInputMessages.map((message) => (
+                            <ChatMessage
+                              key={message.uid}
+                              message={message}
+                              inputStatus={inputStatuses.get(message.uid)}
+                            />
+                          ))}
                           {assistantMessages.map((message) => (
                             <ChatMessage key={message.uid} message={message} />
                           ))}

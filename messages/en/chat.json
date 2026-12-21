@@ -113,6 +113,7 @@
     },
     "progress": {
       "answer": "Answer",
+      "feedback": "Feedback",
       "fallback_activity": "Working on the request",
       "editor": {
         "read_node_memory": {
@@ -196,7 +197,9 @@
         },
         "confirm_plan": {
           "active": "Waiting for plan approval",
-          "complete": "Reviewed the analysis plan"
+          "complete": "Reviewed the analysis plan",
+          "approved": "Approved the analysis plan",
+          "feedback_sent": "Sent plan revision feedback"
         },
         "list_project_samples": {
           "active": "Checking existing project samples",
