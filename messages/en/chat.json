@@ -490,6 +490,9 @@
         }
       }
     },
+    "copy": "Copy",
+    "edit": "Edit message",
+    "edit_placeholder": "Edit your message…",
     "rename": "Rename",
     "resize": "Resize chat sidebar",
     "retry": "Retry",

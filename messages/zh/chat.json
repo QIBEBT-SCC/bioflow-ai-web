@@ -490,6 +490,9 @@
         }
       }
     },
+    "copy": "复制",
+    "edit": "编辑消息",
+    "edit_placeholder": "编辑消息内容…",
     "rename": "重命名",
     "resize": "调整对话侧栏宽度",
     "retry": "重试",

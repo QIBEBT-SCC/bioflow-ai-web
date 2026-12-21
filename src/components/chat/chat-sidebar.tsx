@@ -7,6 +7,7 @@ import {
   ArrowUpIcon,
   BotIcon,
   Loader2Icon,
+  PencilIcon,
   PlusIcon,
   SparklesIcon,
   SquareIcon,
@@ -46,6 +47,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AttachmentGroup } from '@/components/ui/attachment'
 import { Bubble, BubbleContent } from '@/components/ui/bubble'
 import { Button } from '@/components/ui/button'
+import { CopyButton } from '@/components/ui/copy-button'
 import {
   InputGroup,
   InputGroupAddon,
@@ -98,11 +100,14 @@ import {
 import { useChatSidebarStore } from '@/stores/chat-sidebar-store'
 import {
   ACTIVE_AGENT_STATUSES,
+  type AgentImagePart,
   type AgentMessage,
   type AgentMessagePart,
   type AgentName,
+  type AgentPDFPart,
   type AgentRun,
   type AgentWorkflowNodePart,
+  type AgentWorkflowNodeReference,
   type SelectableAgentName,
   STREAMING_AGENT_STATUSES,
 } from '@/types/agent'
@@ -147,16 +152,44 @@ function attachmentKey(part: AgentMessagePart) {
 function ChatMessage({
   message,
   inputStatus,
+  isSubmittingEdit = false,
+  onEditSubmit,
 }: {
   message: AgentMessage
   inputStatus?: AgentInputStatus
+  isSubmittingEdit?: boolean
+  onEditSubmit?: (text: string) => Promise<boolean>
 }) {
   const t = useTranslations('Chat')
   const isUser = message.role === 'user'
+  const canEdit = Boolean(onEditSubmit)
   const attachments = message.parts.filter((part) => part.type !== 'text')
   const texts = message.parts.flatMap((part) =>
     part.type === 'text' && part.text.trim() ? [part.text] : [],
   )
+  const copyText = texts.join('\n\n')
+  const [isEditing, setIsEditing] = useState(false)
+  const [draft, setDraft] = useState(copyText)
+
+  const startEdit = () => {
+    setDraft(copyText)
+    setIsEditing(true)
+  }
+
+  const cancelEdit = () => {
+    setDraft(copyText)
+    setIsEditing(false)
+  }
+
+  const submitEdit = async () => {
+    const trimmed = draft.trim()
+    if (!trimmed || isSubmittingEdit || !onEditSubmit) return
+    const result = await onEditSubmit(trimmed)
+    if (result !== false) {
+      setIsEditing(false)
+    }
+  }
+
   return (
     <Message align={isUser ? 'end' : 'start'}>
       <MessageContent>
@@ -172,21 +205,108 @@ function ChatMessage({
             ))}
           </AttachmentGroup>
         )}
-        {texts.map((text) =>
-          isUser ? (
-            <Bubble key={`${message.uid}-${text}`} align='end' variant='tinted'>
-              <BubbleContent>
-                <Markdown>{text}</Markdown>
-              </BubbleContent>
-            </Bubble>
-          ) : (
-            <Markdown
-              key={`${message.uid}-${text}`}
-              className='leading-relaxed'
-            >
-              {text}
-            </Markdown>
-          ),
+        {isEditing ? (
+          <div className='w-full rounded-xl border bg-background p-2.5 shadow-xs focus-within:ring-1 focus-within:ring-ring'>
+            <textarea
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  cancelEdit()
+                } else if (
+                  event.key === 'Enter' &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing
+                ) {
+                  event.preventDefault()
+                  void submitEdit()
+                }
+              }}
+              placeholder={t('edit_placeholder')}
+              rows={3}
+              // biome-ignore lint/a11y/noAutofocus: inline edit opens directly from an explicit user click on the edit button.
+              autoFocus
+              disabled={isSubmittingEdit}
+              className='w-full resize-none bg-transparent text-sm leading-relaxed outline-none placeholder:text-muted-foreground'
+            />
+            <div className='mt-2 flex items-center justify-end gap-1.5'>
+              <Button
+                type='button'
+                variant='ghost'
+                size='xs'
+                onClick={cancelEdit}
+                disabled={isSubmittingEdit}
+              >
+                {t('cancel')}
+              </Button>
+              <Button
+                type='button'
+                size='xs'
+                onClick={() => void submitEdit()}
+                disabled={!draft.trim() || isSubmittingEdit}
+              >
+                {isSubmittingEdit && (
+                  <Loader2Icon className='size-3.5 animate-spin' />
+                )}
+                {t('send')}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {texts.map((text) =>
+              isUser ? (
+                <Bubble
+                  key={`${message.uid}-${text}`}
+                  align='end'
+                  variant='tinted'
+                >
+                  <BubbleContent>
+                    <Markdown>{text}</Markdown>
+                  </BubbleContent>
+                </Bubble>
+              ) : (
+                <Markdown
+                  key={`${message.uid}-${text}`}
+                  className='leading-relaxed'
+                >
+                  {text}
+                </Markdown>
+              ),
+            )}
+            {(copyText.length > 0 || canEdit) && (
+              <div
+                className={cn(
+                  '-mt-1 flex items-center gap-0.5',
+                  isUser ? 'self-end' : 'self-start',
+                )}
+              >
+                {copyText.length > 0 && (
+                  <CopyButton
+                    code={copyText}
+                    aria-label={t('copy')}
+                    title={t('copy')}
+                    className='size-6 text-muted-foreground hover:text-foreground'
+                  />
+                )}
+                {canEdit && (
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='icon'
+                    aria-label={t('edit')}
+                    title={t('edit')}
+                    disabled={isSubmittingEdit}
+                    className='size-6 text-muted-foreground hover:text-foreground'
+                    onClick={startEdit}
+                  >
+                    <PencilIcon className='size-3.5' />
+                  </Button>
+                )}
+              </div>
+            )}
+          </>
         )}
       </MessageContent>
     </Message>
@@ -319,6 +439,15 @@ function ChatSidebarInner({
     return runs
   }, [run, storedRuns])
 
+  const visibleRuns = useMemo(() => {
+    const retriedRunIds = new Set(
+      displayRuns.flatMap((item) =>
+        item.retry_of_uid ? [item.retry_of_uid] : [],
+      ),
+    )
+    return displayRuns.filter((item) => !retriedRunIds.has(item.uid))
+  }, [displayRuns])
+
   const streamingRunId =
     run && STREAMING_AGENT_STATUSES.includes(run.status) ? run.uid : null
 
@@ -327,12 +456,16 @@ function ChatSidebarInner({
     sessionId,
     projectId: run?.project_id,
   })
-  const eventHistory = useAgentRunEventHistory(displayRuns, streamingRunId)
+  const eventHistory = useAgentRunEventHistory(visibleRuns, streamingRunId)
 
   const sessionEvents = useMemo(
     () =>
-      displayRuns.flatMap((displayRun) => eventHistory[displayRun.uid] ?? []),
-    [displayRuns, eventHistory],
+      visibleRuns
+        .filter(
+          (item) => item.status !== 'failed' && item.status !== 'cancelled',
+        )
+        .flatMap((visibleRun) => eventHistory[visibleRun.uid] ?? []),
+    [visibleRuns, eventHistory],
   )
 
   const { data: projectArtifacts = [] } = useProjectAgentArtifacts(
@@ -626,6 +759,88 @@ function ChatSidebarInner({
     }
   }
 
+  const editCancelledMessage = async (
+    cancelledRun: AgentRun,
+    originalMessage: AgentMessage,
+    editedText: string,
+  ): Promise<boolean> => {
+    if (!sessionId || isBusy) return false
+    const parsed = parseAgentCommand(editedText, availableCommands)
+    const agentName: AgentName = parsed
+      ? parsed.command.key
+      : supportsAutoRoute
+        ? 'auto'
+        : 'tool-generator'
+    const prompt = (parsed ? parsed.prompt : editedText).trim()
+    if (!prompt) {
+      setLocalError(t('command_prompt_required'))
+      return false
+    }
+    const requiresSourceRun = agentName === 'workflow-assistant'
+    if (requiresSourceRun && !sourceRunUid) {
+      setLocalError(t('run_context_required'))
+      return false
+    }
+    const canEditWorkflow =
+      agentName === 'workflow-editor' || agentName === 'auto'
+    if (canEditWorkflow && workflowUid && hasUnsavedChangesAction?.()) {
+      setLocalError(t('save_before_edit'))
+      return false
+    }
+    const passSourceRunUid =
+      requiresSourceRun || canEditWorkflow ? sourceRunUid : undefined
+    const passDownstreamWorkflowUid =
+      !passSourceRunUid &&
+      Boolean(downstreamWorkflowUid) &&
+      (agentName === 'downstream-builder' || agentName === 'auto')
+        ? downstreamWorkflowUid
+        : undefined
+    const images = originalMessage.parts.filter(
+      (part): part is AgentImagePart => part.type === 'image',
+    )
+    const pdfs = originalMessage.parts.filter(
+      (part): part is AgentPDFPart => part.type === 'pdf',
+    )
+    const originalNode = originalMessage.parts.find(
+      (part): part is AgentWorkflowNodePart => part.type === 'workflow_node',
+    )
+    const node: AgentWorkflowNodeReference | undefined =
+      originalNode &&
+      passSourceRunUid === originalNode.run_uid &&
+      sourceGeneration === originalNode.generation
+        ? {
+            run_uid: originalNode.run_uid,
+            generation: originalNode.generation,
+            subgraph_path: originalNode.subgraph_path,
+            node_id: originalNode.node_id,
+          }
+        : undefined
+    setLocalError(null)
+    try {
+      const created = await createRun({
+        sessionId,
+        agentName,
+        text: prompt,
+        images,
+        pdfs,
+        node,
+        language,
+        workflowUid:
+          canEditWorkflow && !passSourceRunUid && !passDownstreamWorkflowUid
+            ? workflowUid
+            : undefined,
+        sourceRunUid: passSourceRunUid,
+        downstreamWorkflowUid: passDownstreamWorkflowUid,
+        retryOfUid: cancelledRun.uid,
+      })
+      setRunId(created.uid)
+      return true
+    } catch (error) {
+      setLocalError(error instanceof Error ? error.message : String(error))
+      return false
+    }
+  }
+
   const chooseCommand = (command: AgentSlashCommand) => {
     slashCommand.select(command)
     requestAnimationFrame(() => textareaRef.current?.focus())
@@ -772,7 +987,7 @@ function ChatSidebarInner({
                   </MessageScrollerItem>
                 ) : (
                   <>
-                    {displayRuns.map((displayRun: AgentRun) => {
+                    {visibleRuns.map((displayRun: AgentRun, runIndex) => {
                       const runMessages = messages.filter(
                         (message) => message.run_uid === displayRun.uid,
                       )
@@ -796,7 +1011,13 @@ function ChatSidebarInner({
                         displayRun,
                         runEvents,
                       )
-                      const isCurrentRun = displayRun.uid === run?.uid
+                      const isLatestRun = runIndex === visibleRuns.length - 1
+                      const hideCancelledTrace =
+                        displayRun.status === 'cancelled' && !isLatestRun
+                      const canEditCancelledRun =
+                        isLatestRun &&
+                        displayRun.status === 'cancelled' &&
+                        !isBusy
 
                       return (
                         <MessageScrollerItem
@@ -809,22 +1030,35 @@ function ChatSidebarInner({
                             .filter(
                               (message) => !inputStatuses.has(message.uid),
                             )
-                            .map((message) => (
+                            .map((message, index) => (
                               <ChatMessage
                                 key={message.uid}
                                 message={message}
+                                isSubmittingEdit={isSubmitting}
+                                onEditSubmit={
+                                  canEditCancelledRun && index === 0
+                                    ? (editedText) =>
+                                        editCancelledMessage(
+                                          displayRun,
+                                          message,
+                                          editedText,
+                                        )
+                                    : undefined
+                                }
                               />
                             ))}
-                          <AgentRunTrace
-                            run={displayRun}
-                            events={runEvents}
-                            onRetry={
-                              isCurrentRun
-                                ? () => void retry(displayRun)
-                                : undefined
-                            }
-                            isRetrying={isRetrying}
-                          />
+                          {!hideCancelledTrace && (
+                            <AgentRunTrace
+                              run={displayRun}
+                              events={runEvents}
+                              onRetry={
+                                isLatestRun
+                                  ? () => void retry(displayRun)
+                                  : undefined
+                              }
+                              isRetrying={isRetrying}
+                            />
+                          )}
                           {visibleUserMessages
                             .filter((message) => inputStatuses.has(message.uid))
                             .map((message) => (
@@ -837,7 +1071,9 @@ function ChatSidebarInner({
                           {assistantMessages.map((message) => (
                             <ChatMessage key={message.uid} message={message} />
                           ))}
-                          <AgentRunArtifacts run={displayRun} />
+                          {!hideCancelledTrace && (
+                            <AgentRunArtifacts run={displayRun} />
+                          )}
                         </MessageScrollerItem>
                       )
                     })}

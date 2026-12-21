@@ -482,6 +482,7 @@ export function useCreateAgentRun() {
       node,
       downstreamWorkflowUid,
       workflowUid,
+      retryOfUid,
     }: {
       sessionId: string
       agentName: AgentName
@@ -493,6 +494,7 @@ export function useCreateAgentRun() {
       node?: AgentWorkflowNodeReference
       downstreamWorkflowUid?: string
       workflowUid?: string
+      retryOfUid?: string
     }) =>
       createAgentRun(
         sessionId,
@@ -505,6 +507,7 @@ export function useCreateAgentRun() {
         node,
         downstreamWorkflowUid,
         workflowUid,
+        retryOfUid,
       ),
     onSuccess: (run) => syncRunStarted(queryClient, run),
   })
