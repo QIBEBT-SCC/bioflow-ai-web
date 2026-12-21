@@ -75,6 +75,7 @@ export async function createAgentRun(
   node?: AgentWorkflowNodeReference,
   downstreamWorkflowUid?: string,
   workflowUid?: string,
+  retryOfUid?: string,
 ) {
   return await clientFetch<AgentRun>(`/agent-sessions/${sessionId}/runs`, {
     method: 'POST',
@@ -88,6 +89,7 @@ export async function createAgentRun(
       images,
       pdfs,
       node: node ?? null,
+      ...(retryOfUid ? { retry_of_uid: retryOfUid } : {}),
     }),
   })
 }
