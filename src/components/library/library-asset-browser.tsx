@@ -30,6 +30,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import type { NodeLibraryOverviewStats } from '@/hooks/use-node-library'
+import { libraryQueryKeys } from '@/lib/query-keys'
 import { WorkflowType } from '@/types/workflow'
 
 type BrowserTab = 'tool' | 'image' | 'code' | 'subgraph' | 'memory' | 'resource'
@@ -73,14 +74,14 @@ export function LibraryAssetBrowser({
   const debouncedQuery = useDebouncedValue(query.trim(), 300)
 
   const toolsQuery = useQuery({
-    queryKey: ['library', 'browser', 'tool', debouncedQuery],
+    queryKey: libraryQueryKeys.browser('tool', debouncedQuery),
     queryFn: () =>
       debouncedQuery ? searchTools(debouncedQuery, 0, 12) : getToolList(0, 12),
     enabled: activeTab === 'tool',
   })
 
   const imagesQuery = useQuery({
-    queryKey: ['library', 'browser', 'image', debouncedQuery],
+    queryKey: libraryQueryKeys.browser('image', debouncedQuery),
     queryFn: () =>
       debouncedQuery
         ? searchImages(debouncedQuery, 0, 12)
@@ -89,7 +90,7 @@ export function LibraryAssetBrowser({
   })
 
   const codesQuery = useQuery({
-    queryKey: ['library', 'browser', 'code', debouncedQuery],
+    queryKey: libraryQueryKeys.browser('code', debouncedQuery),
     queryFn: () =>
       getCodeList({
         query: debouncedQuery || undefined,
@@ -100,25 +101,25 @@ export function LibraryAssetBrowser({
   })
 
   const subgraphsQuery = useQuery({
-    queryKey: ['library', 'browser', 'subgraph', debouncedQuery],
+    queryKey: libraryQueryKeys.browser('subgraph', debouncedQuery),
     queryFn: () => getWorkflows(0, 12, WorkflowType.SUBMODULE, debouncedQuery),
     enabled: activeTab === 'subgraph',
   })
 
   const memoriesQuery = useQuery({
-    queryKey: ['library', 'browser', 'memory'],
+    queryKey: libraryQueryKeys.browser('memory'),
     queryFn: () => getToolMemories(undefined, 0, 24),
     enabled: activeTab === 'memory',
   })
 
   const dbsQuery = useQuery({
-    queryKey: ['library', 'browser', 'dbs'],
+    queryKey: libraryQueryKeys.browser('dbs'),
     queryFn: () => getDBList(0, 12),
     enabled: activeTab === 'resource',
   })
 
   const genomesQuery = useQuery({
-    queryKey: ['library', 'browser', 'genomes', debouncedQuery],
+    queryKey: libraryQueryKeys.browser('genomes', debouncedQuery),
     queryFn: () =>
       debouncedQuery ? searchGenome(debouncedQuery) : getGenomeList(0, 12),
     enabled: activeTab === 'resource',

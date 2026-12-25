@@ -7,21 +7,9 @@ import {
   getProjectAgentArtifacts,
   updateAgentArtifact,
 } from '@/app/actions/agent-artifact'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import { agentArtifactQueryKeys, agentQueryKeys } from '@/lib/query-keys'
 import type { AgentArtifact } from '@/types/agent-artifact'
-
-export const agentArtifactQueryKeys = {
-  project: (projectId: string) =>
-    ['projects', projectId, 'agent-files'] as const,
-  run: (runId: string) => ['agent-runs', runId, 'artifacts'] as const,
-  content: (file: AgentArtifact) =>
-    [
-      'projects',
-      String(file.project_id),
-      'agent-files',
-      file.id,
-      file.revision,
-    ] as const,
-}
 
 export function useProjectAgentArtifacts(projectId: string) {
   return useQuery({
@@ -60,18 +48,16 @@ export function useUpdateAgentArtifact() {
         agentArtifactQueryKeys.content(updated),
         variables.content,
       )
-      queryClient.invalidateQueries({
-        queryKey: agentArtifactQueryKeys.project(String(updated.project_id)),
-      })
-      queryClient.invalidateQueries({ queryKey: ['agent-runs'] })
+      void invalidateAndBroadcast(queryClient, [
+        agentArtifactQueryKeys.project(String(updated.project_id)),
+        agentQueryKeys.runsRoot,
+      ])
     },
     onError: (_error, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: agentArtifactQueryKeys.project(
-          String(variables.file.project_id),
-        ),
-      })
-      queryClient.invalidateQueries({ queryKey: ['agent-runs'] })
+      void invalidateAndBroadcast(queryClient, [
+        agentArtifactQueryKeys.project(String(variables.file.project_id)),
+        agentQueryKeys.runsRoot,
+      ])
     },
   })
 }

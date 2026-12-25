@@ -28,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { CancelRunButton } from '@/components/workflow/cancel-run-button'
 import { RunDurationDisplay } from '@/components/workflow/run-duration'
 import { RunStatusBadge } from '@/components/workflow/run-status'
 import { RunTaskList } from '@/components/workflow/run-task-list'
@@ -129,6 +130,9 @@ export function RunTables({
                 {t('table.startedAt')}
               </TableHead>
               <TableHead className='w-36'>{t('table.duration')}</TableHead>
+              <TableHead className='w-24 text-right'>
+                {t('table.actions')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -156,11 +160,14 @@ export function RunTables({
                   <TableCell>
                     <Skeleton className='h-5 w-16' />
                   </TableCell>
+                  <TableCell className='text-right'>
+                    <Skeleton className='ml-auto h-7 w-14' />
+                  </TableCell>
                 </TableRow>
               ))
             ) : runs.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className='h-32 text-center'>
+                <TableCell colSpan={8} className='h-32 text-center'>
                   <div className='flex flex-col items-center justify-center text-muted-foreground'>
                     <Clock3Icon className='mb-2 size-8' />
                     <p>{t('table.empty')}</p>
@@ -172,7 +179,11 @@ export function RunTables({
                 const displayStatus = getWorkflowRunDisplayStatus(run)
                 const appearance = RUN_STATUS_APPEARANCE[displayStatus]
                 const stats = run.node_statistics
-                const terminal = stats.succeeded + stats.failed + stats.blocked
+                const terminal =
+                  stats.succeeded +
+                  stats.failed +
+                  stats.blocked +
+                  (stats.cancelled ?? 0)
                 const progress =
                   stats.total > 0 ? (terminal / stats.total) * 100 : 0
                 const expanded = expandedRuns.has(run.uid)
@@ -232,6 +243,10 @@ export function RunTables({
                             <p className='text-[11px] text-muted-foreground'>
                               {t('table.unsettled')}
                             </p>
+                          ) : displayStatus === 'cancelling' ? (
+                            <p className='text-[11px] text-muted-foreground'>
+                              {t('table.cancellingHint')}
+                            </p>
                           ) : null}
                         </div>
                       </TableCell>
@@ -262,17 +277,31 @@ export function RunTables({
                       <TableCell className='whitespace-normal text-sm tabular-nums text-muted-foreground'>
                         <RunDurationDisplay run={run} />
                       </TableCell>
+                      <TableCell className='text-right'>
+                        {!run.settled ? (
+                          <CancelRunButton
+                            runUid={run.uid}
+                            runName={run.name}
+                            isCancelling={displayStatus === 'cancelling'}
+                            variant='ghost'
+                            size='sm'
+                            className='h-7 text-xs'
+                          />
+                        ) : null}
+                      </TableCell>
                     </TableRow>
                     {expanded ? (
                       <TableRow
                         id={`run-tasks-${run.uid}`}
                         className='bg-muted/15 hover:bg-muted/15'
                       >
-                        <TableCell colSpan={7} className='p-0'>
+                        <TableCell colSpan={8} className='p-0'>
                           <div className='border-y border-dashed p-4 sm:p-5'>
                             <RunTaskList
                               runUid={run.uid}
-                              refetchInterval={refetchInterval}
+                              refetchInterval={
+                                run.settled ? false : refetchInterval
+                              }
                             />
                           </div>
                         </TableCell>

@@ -1,10 +1,11 @@
 'use client'
 
 import { cn } from 'cn'
-import { TerminalIcon } from 'lucide-react'
+import { DownloadIcon, TerminalIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ComponentProps, ReactNode } from 'react'
 import { memo, useEffect, useMemo, useRef } from 'react'
+import { Button } from '@/components/ui/button'
 import {
   CodeBlock,
   CodeBlockActions,
@@ -41,6 +42,10 @@ export type LogViewerProps = Omit<
   autoScroll?: boolean
   /** Only the last lines are rendered; copying still copies the whole log. */
   maxLines?: number
+  /** Server or buffer-level truncation occurred earlier in the log. */
+  truncated?: boolean
+  /** Direct raw log download URL when full log download is supported. */
+  downloadUrl?: string
   contentClassName?: string
 }
 
@@ -51,6 +56,8 @@ export const LogViewer = memo(function LogViewer({
   streaming = false,
   autoScroll = false,
   maxLines = DEFAULT_MAX_LINES,
+  truncated = false,
+  downloadUrl,
   size = 'sm',
   className,
   contentClassName,
@@ -69,7 +76,24 @@ export const LogViewer = memo(function LogViewer({
     if (autoScroll && el && lines.length) el.scrollTop = el.scrollHeight
   }, [autoScroll, lines])
 
-  const copyButton = <CodeBlockCopyButton value={content} />
+  const actions = (
+    <>
+      {downloadUrl && content ? (
+        <Button
+          asChild
+          variant='ghost'
+          size='icon-xs'
+          title={t('downloadFull')}
+          aria-label={t('downloadFull')}
+        >
+          <a href={downloadUrl} download>
+            <DownloadIcon />
+          </a>
+        </Button>
+      ) : null}
+      <CodeBlockCopyButton value={content} />
+    </>
+  )
 
   return (
     <CodeBlock
@@ -86,23 +110,28 @@ export const LogViewer = memo(function LogViewer({
             <TerminalIcon />
             {title}
           </CodeBlockTitle>
-          <CodeBlockActions>{copyButton}</CodeBlockActions>
+          <CodeBlockActions>{actions}</CodeBlockActions>
         </CodeBlockHeader>
       ) : (
-        <CodeBlockActions>{copyButton}</CodeBlockActions>
+        <CodeBlockActions>{actions}</CodeBlockActions>
       )}
       <CodeBlockContent
         ref={contentRef}
         wrap
         className={cn('max-h-96', contentClassName)}
       >
+        {truncated && (
+          <CodeBlockLine className='text-muted-foreground italic select-none'>
+            {t('serverTruncated')}
+          </CodeBlockLine>
+        )}
         {omitted > 0 && (
           <CodeBlockLine className='text-muted-foreground italic select-none'>
             {t('truncated', { count: omitted })}
           </CodeBlockLine>
         )}
         {lines.map((line, index) => {
-          const content =
+          const lineContent =
             streaming && index === lines.length - 1 ? (
               <>
                 {line}
@@ -117,7 +146,7 @@ export const LogViewer = memo(function LogViewer({
               key={omitted + index} // react-doctor-disable-line react-doctor/no-array-index-as-key
               className='[content-visibility:auto] [contain-intrinsic-size:auto_1.25rem]'
             >
-              {content}
+              {lineContent}
             </CodeBlockLine>
           )
         })}

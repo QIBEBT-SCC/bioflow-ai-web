@@ -67,6 +67,8 @@ export interface PaginatedTools {
 }
 
 export interface ToolWorkflowUsage {
+  subgraph: boolean
+  project_id: number | null
   uid: string
   name: string
   description: string

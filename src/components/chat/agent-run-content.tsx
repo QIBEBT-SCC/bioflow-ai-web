@@ -16,6 +16,7 @@ import {
   ClipboardCheckIcon,
   ContainerIcon,
   DatabaseIcon,
+  DownloadIcon,
   FilePenLineIcon,
   FileTextIcon,
   FolderOpenIcon,
@@ -92,7 +93,7 @@ interface ProgressActivity {
   manager?: string
   operation?: string
   subject?: string
-  /** Search keywords of a builder manager search. */
+  /** Search keywords of an editor manager search. */
   keywords?: string[]
   /** Number of matches a finished search returned. */
   resultCount?: number
@@ -104,7 +105,11 @@ interface ProgressActivity {
   completeMessage?: string
   toolCallId?: string
   toolStatus?: 'running' | 'completed' | 'skipped' | 'error'
+  bytesWritten?: number
+  elapsedSeconds?: number
+  logTail?: string
   questionAnswers?: AgentQuestionAnswer[]
+  feedback?: string
   /** Sub-agent nesting depth; 0 is the main agent. */
   depth: number
   /** Step whose task runs the sub-agent that emitted this activity. */
@@ -211,6 +216,9 @@ function normalizeProgress(event: AgentEvent): ProgressActivity {
     action: stringValue(source.action),
     toolCallId: stringValue(source.tool_call_id),
     toolStatus: toolStatus(source.status),
+    bytesWritten: numberValue(source.bytes_written),
+    elapsedSeconds: numberValue(source.elapsed_seconds),
+    logTail: stringValue(source.log_tail),
     depth: numberValue(scope?.depth) ?? 0,
     parentId: stringValue(scope?.parent_id),
   }
@@ -266,7 +274,6 @@ const AGENT_TOOL_ICONS: Record<string, LucideIcon> = {
   read_node_memory: BrainIcon,
   write_node_memory: BrainIcon,
   fix_subgraph: HammerIcon,
-  finalize_workflow_fix: ClipboardCheckIcon,
   wait_tool_generation: HourglassIcon,
   return_to_parent: ArrowUpRightIcon,
   container_command: TerminalIcon,
@@ -281,6 +288,13 @@ const AGENT_TOOL_ICONS: Record<string, LucideIcon> = {
   set_command_detail: TerminalIcon,
   set_tool_info: PencilLineIcon,
   write_tool_report: FilePenLineIcon,
+  biodb_download_command: DownloadIcon,
+  biodb_wait_shell: HourglassIcon,
+  biodb_stop_shell: CircleSlashIcon,
+  biodb_inspect_local: FolderOpenIcon,
+  biodb_web_search: GlobeIcon,
+  request_biodb_download: ClipboardCheckIcon,
+  save_biodb: DatabaseIcon,
 }
 
 /** Tool-creation sub-agent tools whose labels take an optional subject. */
@@ -448,6 +462,19 @@ export function CommandDetail({ command }: { command: string }) {
   )
 }
 
+function FeedbackDetail({ feedback }: { feedback: string }) {
+  const t = useTranslations('Chat.progress')
+
+  return (
+    <p className='whitespace-pre-wrap text-xs'>
+      <span className='mr-1 font-medium text-foreground/70'>
+        {t('feedback')}:
+      </span>
+      {feedback}
+    </p>
+  )
+}
+
 function QuestionAnswerDetail({ answers }: { answers: AgentQuestionAnswer[] }) {
   const t = useTranslations('Chat.progress')
 
@@ -505,6 +532,16 @@ function asksHuman(activity: ProgressActivity) {
   )
 }
 
+/** Steps whose interrupt is answered through an approval or choice card. */
+function requestsApproval(activity: ProgressActivity) {
+  return (
+    activity.kind === 'planner_confirm_plan' ||
+    (activity.kind === 'agent_tool' &&
+      (activity.tool === 'request_biodb_download' ||
+        activity.tool === 'search_biodb'))
+  )
+}
+
 function KeywordsDetail({ keywords }: { keywords: string[] }) {
   return (
     <div className='flex flex-wrap gap-1'>
@@ -514,6 +551,40 @@ function KeywordsDetail({ keywords }: { keywords: string[] }) {
         </Badge>
       ))}
     </div>
+  )
+}
+
+function formatByteSize(bytes: number) {
+  let value = Math.max(0, bytes)
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let idx = 0
+  while (value >= 1024 && idx < units.length - 1) {
+    value /= 1024
+    idx += 1
+  }
+  return idx === 0
+    ? `${Math.round(value)} B`
+    : `${value.toFixed(2)} ${units[idx]}`
+}
+
+function formatElapsed(seconds: number) {
+  const total = Math.max(0, Math.floor(seconds))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const secs = total % 60
+  if (hours > 0) return `${hours}h ${minutes}m`
+  if (minutes > 0) return `${minutes}m ${secs}s`
+  return `${secs}s`
+}
+
+function isBioDbShellProgress(activity: ProgressActivity) {
+  return (
+    activity.kind === 'agent_tool' &&
+    (activity.tool === 'biodb_download_command' ||
+      activity.tool === 'biodb_wait_shell' ||
+      (activity.tool === 'container_command' &&
+        (activity.bytesWritten !== undefined ||
+          activity.logTail !== undefined)))
   )
 }
 
@@ -529,11 +600,26 @@ function activityDetail(activity: ProgressActivity) {
     return <p className='text-xs'>{activity.memoryDescription}</p>
   if (asksHuman(activity) && activity.questionAnswers?.length)
     return <QuestionAnswerDetail answers={activity.questionAnswers} />
+  if (activity.feedback) return <FeedbackDetail feedback={activity.feedback} />
+  if (isBioDbShellProgress(activity)) {
+    if (!activity.command && !activity.logTail) return null
+    return (
+      <div className='space-y-2'>
+        {activity.command && <CommandDetail command={activity.command} />}
+        {activity.logTail && (
+          <pre className='max-h-40 overflow-y-auto rounded-md border bg-muted/60 p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all text-muted-foreground'>
+            {activity.logTail}
+          </pre>
+        )}
+      </div>
+    )
+  }
   if (
     (activity.kind === 'planner_run_command' ||
       (activity.kind === 'agent_tool' &&
         (activity.tool === 'run_command' ||
-          activity.tool === 'container_command'))) &&
+          activity.tool === 'container_command' ||
+          activity.tool === 'biodb_inspect_local'))) &&
     activity.command
   )
     return <CommandDetail command={activity.command} />
@@ -688,6 +774,20 @@ function ActivityStep({
     : undefined
   const hasSubAgent = childSteps.length > 0 || childTodo !== undefined
   const detail = activityDetail(activity)
+  const isBioDbDownload = isBioDbShellProgress(activity)
+  const downloadDescription =
+    isBioDbDownload && status === 'running'
+      ? [
+          activity.bytesWritten !== undefined
+            ? formatByteSize(activity.bytesWritten)
+            : undefined,
+          activity.elapsedSeconds !== undefined
+            ? formatElapsed(activity.elapsedSeconds)
+            : undefined,
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined
+      : undefined
 
   return (
     <Step
@@ -697,10 +797,11 @@ function ActivityStep({
       description={
         childSteps.length > 0
           ? t('sub_step_count', { count: childSteps.length })
-          : undefined
+          : downloadDescription
       }
       defaultOpen={
-        status === 'running' && (hasSubAgent || Boolean(activity.command))
+        status === 'running' &&
+        (hasSubAgent || Boolean(activity.command) || isBioDbDownload)
       }
     >
       {detail || hasSubAgent ? (
@@ -737,79 +838,79 @@ function useProgressActivities(events: AgentEvent[]) {
       switch (activity.kind) {
         case 'workflow_manager_action': {
           if (activity.action === 'read_node_memory') {
-            message = t('builder.read_node_memory.active')
-            completeMessage = t('builder.read_node_memory.complete')
+            message = t('editor.read_node_memory.active')
+            completeMessage = t('editor.read_node_memory.complete')
             break
           }
           if (activity.action === 'add_new_code') {
-            message = t('builder.add_new_code.active')
-            completeMessage = t('builder.add_new_code.complete')
+            message = t('editor.add_new_code.active')
+            completeMessage = t('editor.add_new_code.complete')
             break
           }
           const manager =
             activity.manager === 'tool_node'
-              ? t('builder.manager.tool_node')
+              ? t('editor.manager.tool_node')
               : activity.manager === 'resource_node'
-                ? t('builder.manager.resource_node')
+                ? t('editor.manager.resource_node')
                 : activity.manager === 'utility_node'
-                  ? t('builder.manager.utility_node')
+                  ? t('editor.manager.utility_node')
                   : activity.manager === 'subgraph'
-                    ? t('builder.manager.subgraph')
-                    : t('builder.manager.workflow')
+                    ? t('editor.manager.subgraph')
+                    : t('editor.manager.workflow')
           const operation = activity.operation ?? 'update'
           const values = { manager, subject: activity.subject ?? manager }
           switch (operation) {
             case 'search':
               // Keywords expand under the step; older events only carry a subject.
               if (activity.keywords?.length) {
-                message = t('builder.operation.search.searching', values)
+                message = t('editor.operation.search.searching', values)
                 completeMessage =
                   activity.resultCount === undefined
-                    ? t('builder.operation.search.searched', values)
-                    : t('builder.operation.search.found', {
+                    ? t('editor.operation.search.searched', values)
+                    : t('editor.operation.search.found', {
                         ...values,
                         count: activity.resultCount,
                       })
               } else {
-                message = t('builder.operation.search.active', values)
-                completeMessage = t('builder.operation.search.complete', values)
+                message = t('editor.operation.search.active', values)
+                completeMessage = t('editor.operation.search.complete', values)
               }
               break
             case 'inspect':
-              message = t('builder.operation.inspect.active', values)
-              completeMessage = t('builder.operation.inspect.complete', values)
+              message = t('editor.operation.inspect.active', values)
+              completeMessage = t('editor.operation.inspect.complete', values)
               break
             case 'list':
-              message = t('builder.operation.list.active', values)
-              completeMessage = t('builder.operation.list.complete', values)
+              message = t('editor.operation.list.active', values)
+              completeMessage = t('editor.operation.list.complete', values)
               break
             case 'add':
-              message = t('builder.operation.add.active', values)
-              completeMessage = t('builder.operation.add.complete', values)
+              message = t('editor.operation.add.active', values)
+              completeMessage = t('editor.operation.add.complete', values)
               break
             case 'create':
-              message = t('builder.operation.create.active', values)
-              completeMessage = t('builder.operation.create.complete', values)
+              message = t('editor.operation.create.active', values)
+              completeMessage = t('editor.operation.create.complete', values)
               break
             case 'delete':
-              message = t('builder.operation.delete.active', values)
-              completeMessage = t('builder.operation.delete.complete', values)
+              message = t('editor.operation.delete.active', values)
+              completeMessage = t('editor.operation.delete.complete', values)
               break
             case 'switch':
-              message = t('builder.operation.switch.active', values)
-              completeMessage = t('builder.operation.switch.complete', values)
+              message = t('editor.operation.switch.active', values)
+              completeMessage = t('editor.operation.switch.complete', values)
               break
             case 'save':
-              message = t('builder.operation.save.active', values)
-              completeMessage = t('builder.operation.save.complete', values)
+              message = t('editor.operation.save.active', values)
+              completeMessage = t('editor.operation.save.complete', values)
               break
             case 'fix':
-              message = t('builder.operation.fix.active', values)
-              completeMessage = t('builder.operation.fix.complete', values)
+              message = t('editor.operation.fix.active', values)
+              completeMessage = t('editor.operation.fix.complete', values)
               break
             default:
-              message = t('builder.operation.update.active', values)
-              completeMessage = t('builder.operation.update.complete', values)
+              message = t('editor.operation.update.active', values)
+              completeMessage = t('editor.operation.update.complete', values)
           }
           break
         }
@@ -890,8 +991,8 @@ function useProgressActivities(events: AgentEvent[]) {
               completeMessage = t('tool.write_diagnosis.complete')
               break
             case 'read_node_memory':
-              message = t('builder.read_node_memory.active')
-              completeMessage = t('builder.read_node_memory.complete')
+              message = t('editor.read_node_memory.active')
+              completeMessage = t('editor.read_node_memory.complete')
               break
             case 'write_node_memory':
               message = t('tool.write_node_memory.active')
@@ -924,9 +1025,36 @@ function useProgressActivities(events: AgentEvent[]) {
                   )
               }
               break
-            case 'finalize_workflow_fix':
-              message = t('tool.finalize_workflow_fix.active')
-              completeMessage = t('tool.finalize_workflow_fix.complete')
+            case 'biodb_download_command':
+              message = t('tool.biodb_download_command.active')
+              completeMessage = t('tool.biodb_download_command.complete')
+              break
+            case 'biodb_wait_shell':
+              message = t('tool.biodb_wait_shell.active', values)
+              completeMessage = t('tool.biodb_wait_shell.complete', values)
+              break
+            case 'biodb_stop_shell':
+              message = t('tool.biodb_stop_shell.active', values)
+              completeMessage = t('tool.biodb_stop_shell.complete', values)
+              break
+            case 'biodb_inspect_local':
+              message = t('tool.biodb_inspect_local.active', values)
+              completeMessage = t('tool.biodb_inspect_local.complete', values)
+              break
+            case 'biodb_web_search':
+              message = t('tool.biodb_web_search.active')
+              completeMessage = t('tool.biodb_web_search.complete')
+              break
+            case 'request_biodb_download':
+              message = t('tool.request_biodb_download.active', values)
+              completeMessage = t(
+                'tool.request_biodb_download.complete',
+                values,
+              )
+              break
+            case 'save_biodb':
+              message = t('tool.save_biodb.active', values)
+              completeMessage = t('tool.save_biodb.complete', values)
               break
             default:
               if (activity.tool && TOOL_CREATION_TOOLS.has(activity.tool)) {
@@ -1047,29 +1175,62 @@ function useProgressActivities(events: AgentEvent[]) {
       return { ...activity, message, completeMessage }
     })
 
-    return translatedActivities.map((activity) => {
-      if (!asksHuman(activity)) return activity
+    return translatedActivities.map((activity, index) => {
+      if (!asksHuman(activity) && !requestsApproval(activity)) return activity
 
-      const resumeEvent = events.find(
+      const nextStepId =
+        translatedActivities
+          .slice(index + 1)
+          .find((item) => item.kind !== 'todo')?.id ?? Number.POSITIVE_INFINITY
+      const interruptEvent = events.find(
         (event) =>
           event.id > activity.id &&
+          event.id < nextStepId &&
+          event.event_type === 'run.interrupted',
+      )
+      if (!interruptEvent) return activity
+      const resumeEvent = events.find(
+        (event) =>
+          event.id > interruptEvent.id &&
           event.event_type === 'run.queued' &&
           event.payload.resume === true,
       )
-      const feedback = stringValue(resumeEvent?.payload.feedback)
-      if (!feedback) return activity
-      const interrupt = events.find(
-        (event) =>
-          event.id > activity.id && event.event_type === 'run.interrupted',
-      )?.payload.value
-      const question =
-        interrupt && typeof interrupt === 'object'
-          ? stringValue((interrupt as Record<string, unknown>).question)
-          : undefined
-      const questionAnswers =
-        parseAgentQuestionAnswers(feedback) ??
-        (question ? [{ question, answer: feedback.trim() }] : undefined)
-      return questionAnswers ? { ...activity, questionAnswers } : activity
+      if (!resumeEvent) return activity
+      const feedback = stringValue(resumeEvent.payload.feedback)
+
+      if (asksHuman(activity)) {
+        if (!feedback) return activity
+        const interrupt = interruptEvent.payload.value
+        const question =
+          interrupt && typeof interrupt === 'object'
+            ? stringValue((interrupt as Record<string, unknown>).question)
+            : undefined
+        const questionAnswers =
+          parseAgentQuestionAnswers(feedback) ??
+          (question ? [{ question, answer: feedback.trim() }] : undefined)
+        return questionAnswers
+          ? { ...activity, questionAnswers }
+          : { ...activity, feedback: feedback.trim() }
+      }
+
+      if (activity.kind === 'planner_confirm_plan') {
+        if (feedback) {
+          return {
+            ...activity,
+            completeMessage: t('planner.confirm_plan.feedback_sent'),
+            feedback: feedback.trim(),
+          }
+        }
+        if (resumeEvent.payload.approved === true) {
+          return {
+            ...activity,
+            completeMessage: t('planner.confirm_plan.approved'),
+          }
+        }
+        return activity
+      }
+
+      return feedback ? { ...activity, feedback: feedback.trim() } : activity
     })
   }, [events, t])
 }
@@ -1387,14 +1548,19 @@ function WorkflowArtifactCard({
   subgraph?: boolean
 }) {
   const t = useTranslations('Chat.artifact')
-  const { data: workflow } = useWorkflow(uid)
+  const { data: workflow } = useWorkflow(
+    subgraph || projectId ? uid : '',
+    !subgraph && projectId ? String(projectId) : undefined,
+  )
 
   return (
     <ArtifactLinkCard
       href={
         projectId && !subgraph
           ? `/editor?workflowUid=${uid}&projectId=${projectId}`
-          : `/editor?workflowUid=${uid}`
+          : subgraph
+            ? `/editor?workflowUid=${uid}&from=subgraph`
+            : '/project'
       }
       title={uid}
       icon={WaypointsIcon}
@@ -1452,11 +1618,13 @@ export function AgentRunArtifacts({ run }: { run: AgentRun }) {
         ]
       : []
 
-  const workflowUids = Array.isArray(payload.workflow_uids)
-    ? payload.workflow_uids.filter(
-        (workflowUid): workflowUid is string => typeof workflowUid === 'string',
-      )
-    : []
+  const workflowUids = [
+    ...new Set(
+      [payload.workflow_uids, payload.changed_workflow_uids].flatMap((ids) =>
+        Array.isArray(ids) ? ids.filter((uid) => typeof uid === 'string') : [],
+      ),
+    ),
+  ]
   const subgraphUids = Array.isArray(payload.subgraph_uids)
     ? payload.subgraph_uids.filter(
         (subgraphUid): subgraphUid is string => typeof subgraphUid === 'string',

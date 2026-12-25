@@ -35,7 +35,8 @@
         "pending": "等待",
         "running": "运行中",
         "succeeded": "成功",
-        "failed": "失败"
+        "failed": "失败",
+        "cancelled": "已取消"
       },
       "previous": "上一页",
       "next": "下一页"
@@ -124,6 +125,7 @@
     "exit": "退出",
     "layout_complete": "工作流排版完成",
     "node_added": "节点已添加",
+    "external_change": "服务器上的工作流已更新，已保留未保存的画布。再次保存会覆盖服务器上的修改。",
     "no_dirty_edges": "未发现脏边",
     "no_workflow_loaded": "请先加载一个workflow",
     "right_click_to_add": "右键点击画布添加节点",
@@ -196,6 +198,8 @@
       "workflow_loaded": "已加载工作流: {name}"
     },
     "save_as_dialog": {
+      "enabled": "启用工作流",
+      "new": "保存工作流",
       "title": "另存为副本",
       "description": "创建一个当前工作流的完整副本。您可以修改名称并设置新的属性。",
       "name_label": "工作流名称",
@@ -223,6 +227,7 @@
       "succeeded": "成功",
       "failed": "失败",
       "blocked": "已阻断",
+      "cancelled": "已取消",
       "start_time": "开始 {time}",
       "duration": "耗时 {duration}"
     },

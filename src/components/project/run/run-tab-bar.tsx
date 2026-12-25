@@ -36,7 +36,6 @@ export interface FileTab {
   name: string
   fileType: FileType
   content?: string // text / json
-  blobUrl?: string // image
   loading?: boolean
   error?: string
 }

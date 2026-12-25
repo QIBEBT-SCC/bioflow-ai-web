@@ -14,6 +14,7 @@ import { ReadOnlyProvider } from '@/components/node-editor/read-only-context'
 import { SubgraphNavigation } from '@/components/node-editor/subgraph-context'
 import { Progress } from '@/components/ui/progress'
 import { SidebarInset } from '@/components/ui/sidebar'
+import { CancelRunButton } from '@/components/workflow/cancel-run-button'
 import { RunDurationDisplay } from '@/components/workflow/run-duration'
 import { RunStatusBadge } from '@/components/workflow/run-status'
 import { StatusEdge } from '@/components/workflow/status-edge'
@@ -93,6 +94,15 @@ function RunFlowContent({ uid }: { uid: string }) {
                 <Progress value={progress} className='h-1.5 w-24' />
               </div>
             )}
+            {run && !run.settled && !run.parent_run_uid && (
+              <CancelRunButton
+                runUid={run.uid}
+                runName={run.item_name ?? run.name}
+                isCancelling={displayStatus === 'cancelling'}
+                variant='outline'
+                size='sm'
+              />
+            )}
           </>
         }
       />
@@ -108,6 +118,7 @@ function RunFlowContent({ uid }: { uid: string }) {
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
               nodesConnectable={false}
+              minZoom={0.05}
               fitView
               className='bg-gray-50'
             >

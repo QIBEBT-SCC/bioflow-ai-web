@@ -112,6 +112,7 @@ export const RunFlowCanvas = memo(function RunFlowCanvas({
                 nodeTypes={nodeTypes}
                 edgeTypes={edgeTypes}
                 nodesConnectable={false}
+                minZoom={0.05}
                 fitView
                 className='bg-gray-50'
               >

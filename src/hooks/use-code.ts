@@ -12,6 +12,8 @@ import {
   getCodeList,
   updateCode,
 } from '@/app/actions/code'
+import { broadcastInvalidate, invalidateAndBroadcast } from '@/lib/cache-sync'
+import { codeQueryKeys, libraryQueryKeys } from '@/lib/query-keys'
 import type {
   CodeCreate,
   CodeFormatRequest,
@@ -34,7 +36,7 @@ export function useCodeList({
   limit: number
 }) {
   return useQuery<PaginatedCodes>({
-    queryKey: ['codes', query, nodeType, offset, limit],
+    queryKey: codeQueryKeys.list(query, nodeType, offset, limit),
     queryFn: () => getCodeList({ query, nodeType, offset, limit }),
     staleTime: 2 * 60 * 1000,
   })
@@ -42,7 +44,7 @@ export function useCodeList({
 
 export function useCode(uid: string) {
   return useQuery<CodeInfo>({
-    queryKey: ['code', uid],
+    queryKey: codeQueryKeys.detail(uid),
     queryFn: () => getCode(uid),
     enabled: !!uid,
     staleTime: 5 * 60 * 1000,
@@ -56,7 +58,10 @@ export function useCreateCode() {
   return useMutation({
     mutationFn: (code: CodeCreate) => createCode(code),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['codes'] })
+      void invalidateAndBroadcast(queryClient, [
+        codeQueryKeys.all,
+        libraryQueryKeys.all,
+      ])
       toast.success(t('createSuccess'))
     },
     onError: (error: Error) => {
@@ -95,8 +100,15 @@ export function useUpdateCode() {
     mutationFn: ({ uid, code }: { uid: string; code: CodeUpdate }) =>
       updateCode(uid, code),
     onSuccess: (updatedCode) => {
-      queryClient.setQueryData(['code', updatedCode.uid], updatedCode)
-      queryClient.invalidateQueries({ queryKey: ['codes'] })
+      queryClient.setQueryData(
+        codeQueryKeys.detail(updatedCode.uid),
+        updatedCode,
+      )
+      broadcastInvalidate(codeQueryKeys.detail(updatedCode.uid))
+      void invalidateAndBroadcast(queryClient, [
+        codeQueryKeys.all,
+        libraryQueryKeys.all,
+      ])
       toast.success(t('updateSuccess'))
     },
     onError: (error: Error) => {
@@ -112,8 +124,11 @@ export function useDeleteCode() {
   return useMutation({
     mutationFn: (uid: string) => deleteCode(uid),
     onSuccess: (_data, uid) => {
-      queryClient.removeQueries({ queryKey: ['code', uid] })
-      queryClient.invalidateQueries({ queryKey: ['codes'] })
+      queryClient.removeQueries({ queryKey: codeQueryKeys.detail(uid) })
+      void invalidateAndBroadcast(queryClient, [
+        codeQueryKeys.all,
+        libraryQueryKeys.all,
+      ])
       toast.success(t('deleteSuccess'))
     },
     onError: (error: Error) => {

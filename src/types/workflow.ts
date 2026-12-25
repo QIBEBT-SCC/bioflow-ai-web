@@ -48,15 +48,19 @@ export interface WorkflowDefinition {
 }
 
 export interface Workflow {
+  enabled?: boolean
+  revision?: number
+  project_id?: number
   name: string
   description: string
   workflow: WorkflowDefinition
-  public: boolean
-  wf_type: WorkflowType
+  public?: boolean
+  wf_type?: WorkflowType
   execution_scope?: ExecutionScope
 }
 
 export interface SimpleWorkflowInfo {
+  owner_id: number
   wf_type: WorkflowType
   uid: string
   name: string

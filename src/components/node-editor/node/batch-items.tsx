@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { RunStatusBadge, RunStatusIcon } from '@/components/workflow/run-status'
 import { clientFetchV2 } from '@/lib/api-client'
+import { runQueryKeys } from '@/lib/query-keys'
 import { RUN_STATUS_APPEARANCE, statusToneClasses } from '@/lib/status'
 
 interface ChildPage {
@@ -33,6 +34,7 @@ interface ChildPage {
 const PROGRESS_SEGMENTS = [
   { key: 'succeeded', pulse: false },
   { key: 'failed', pulse: false },
+  { key: 'cancelled', pulse: false },
   { key: 'running', pulse: true },
 ] as const
 
@@ -41,6 +43,7 @@ const BREAKDOWN_STATUSES = [
   'running',
   'pending',
   'failed',
+  'cancelled',
 ] as const
 
 export function BatchItems({
@@ -56,14 +59,20 @@ export function BatchItems({
   const [open, setOpen] = useState(false)
   const runLink = useRunLink()
   const [offset, setOffset] = useState(0)
+  const hasActiveBatchItems =
+    (counts?.running ?? 0) + (counts?.pending ?? 0) > 0
   const items = useQuery({
-    queryKey: ['foreach-items', runUid, nodeUid, offset],
+    queryKey: runQueryKeys.foreachItems(runUid, nodeUid, offset),
     queryFn: () =>
       clientFetchV2<ChildPage>(`/runs/${runUid}/foreach/${nodeUid}/items`, {
         params: { offset: String(offset), limit: '50' },
       }),
     enabled: open,
-    refetchInterval: open ? 3000 : false,
+    refetchInterval: (query) => {
+      if (!open) return false
+      if (hasActiveBatchItems) return 3000
+      return query.state.data?.data.some((item) => !item.settled) ? 3000 : false
+    },
   })
 
   const total = Math.max(0, counts?.total ?? 0)
@@ -71,7 +80,12 @@ export function BatchItems({
   const running = Math.max(0, counts?.running ?? 0)
   const pending = Math.max(0, counts?.pending ?? 0)
   const failed = Math.max(0, counts?.failed ?? 0)
-  const statusCounts = { succeeded, running, pending, failed }
+  const cancelled = Math.max(0, counts?.cancelled ?? 0)
+  const statusCounts = { succeeded, running, pending, failed, cancelled }
+  const visibleBreakdownStatuses =
+    cancelled > 0
+      ? BREAKDOWN_STATUSES
+      : BREAKDOWN_STATUSES.filter((status) => status !== 'cancelled')
   const percent = total > 0 ? Math.round((succeeded / total) * 100) : 0
 
   return (
@@ -121,7 +135,7 @@ export function BatchItems({
           </div>
 
           <div className='grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]'>
-            {BREAKDOWN_STATUSES.map((status) => {
+            {visibleBreakdownStatuses.map((status) => {
               const count = statusCounts[status]
               const isEmpty = count === 0
               const tone = statusToneClasses[RUN_STATUS_APPEARANCE[status].tone]
@@ -183,7 +197,8 @@ export function BatchItems({
                     | 'pending'
                     | 'running'
                     | 'succeeded'
-                    | 'failed')
+                    | 'failed'
+                    | 'cancelled')
             const badgeStatus = item.started ? rawStatus : 'pending'
             return (
               <Link

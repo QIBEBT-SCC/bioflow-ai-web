@@ -2,22 +2,29 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { clientFetch } from '@/lib/api-client'
+import {
+  broadcastAuthChanged,
+  broadcastInvalidate,
+  invalidateAndBroadcast,
+} from '@/lib/cache-sync'
+import { authQueryKeys, userQueryKeys } from '@/lib/query-keys'
+import { useChatSidebarStore } from '@/stores/chat-sidebar-store'
 import type { User } from '@/types/auth'
 
 export function useAuth() {
   const { data: user, isLoading: loading } = useQuery({
-    queryKey: ['auth', 'me'],
+    queryKey: authQueryKeys.me(),
     queryFn: async () => {
       try {
-        return await clientFetch<User>('/auth/me')
+        const currentUser = await clientFetch<User>('/auth/me')
+        useChatSidebarStore.getState().syncOwner(currentUser.email)
+        return currentUser
       } catch {
         return null
       }
     },
     staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
     retry: false,
-    refetchOnWindowFocus: false,
   })
 
   return { user: user ?? null, loading }
@@ -30,24 +37,11 @@ export function useLogout() {
     mutationFn: async () => {
       await clientFetch('/auth/logout', { method: 'POST' })
     },
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.clear()
+      useChatSidebarStore.getState().resetSessions()
+      broadcastAuthChanged('logout')
       window.location.href = '/'
-    },
-    onError: () => {
-      queryClient.clear()
-      window.location.href = '/'
-    },
-  })
-}
-
-export function useRefreshUser() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: () => clientFetch<User>('/auth/me'),
-    onSuccess: (data) => {
-      queryClient.setQueryData(['auth', 'me'], data)
     },
   })
 }
@@ -62,8 +56,9 @@ export function useUpdateProfile() {
         body: JSON.stringify({ username }),
       }),
     onSuccess: (data) => {
-      queryClient.setQueryData(['auth', 'me'], data)
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.setQueryData(authQueryKeys.me(), data)
+      broadcastInvalidate(authQueryKeys.me())
+      void invalidateAndBroadcast(queryClient, [userQueryKeys.all])
     },
   })
 }

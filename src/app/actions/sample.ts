@@ -92,18 +92,6 @@ export async function deleteSample(
 }
 
 /**
- * 获取样本的文件列表
- */
-export async function getSampleFiles(
-  projectId: string,
-  sampleUid: string,
-): Promise<SampleFile[]> {
-  return await clientFetch<SampleFile[]>(
-    `/projects/${projectId}/samples/${sampleUid}/files`,
-  )
-}
-
-/**
  * 为样本添加文件
  */
 export async function addSampleFile(
@@ -160,18 +148,6 @@ export async function getProjectFileMappings(
 ): Promise<ProjectFileMapping[]> {
   return await clientFetch<ProjectFileMapping[]>(
     `/projects/${projectId}/file-mappings`,
-  )
-}
-
-/**
- * 获取特定的文件映射
- */
-export async function getProjectFileMapping(
-  projectId: string,
-  keyword: string,
-): Promise<ProjectFileMapping> {
-  return await clientFetch<ProjectFileMapping>(
-    `/projects/${projectId}/file-mappings/${keyword}`,
   )
 }
 

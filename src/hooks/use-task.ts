@@ -1,6 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import {
   getRecentTasks,
   getRunTasks,
@@ -8,6 +9,8 @@ import {
   getTaskLog,
   getTaskMonitor,
 } from '@/app/actions/task'
+import { appendLogChunk } from '@/lib/log-buffer'
+import { nodeRunQueryKeys } from '@/lib/query-keys'
 import type { MonitorPublic } from '@/types/task'
 import {
   type NodeRunRecordV2,
@@ -19,6 +22,7 @@ const TERMINAL_NODE_RUN_STATUSES = new Set<NodeRunStatusV2>([
   NodeRunStatusV2.SUCCEEDED,
   NodeRunStatusV2.FAILED,
   NodeRunStatusV2.BLOCKED,
+  NodeRunStatusV2.CANCELLED,
 ])
 
 // ============================================
@@ -33,9 +37,8 @@ export const useRecentTasks = (
   refetchInterval: number | false = 30 * 1000,
 ) => {
   return useQuery<NodeRunRecordV2[]>({
-    queryKey: ['node-runs', 'recent', hours],
+    queryKey: nodeRunQueryKeys.recent(hours),
     queryFn: () => getRecentTasks(hours),
-    staleTime: 30 * 1000,
     refetchInterval,
   })
 }
@@ -49,10 +52,9 @@ export const useRunTasks = (
   refetchInterval?: number | false,
 ) => {
   return useQuery<NodeRunRecordV2[]>({
-    queryKey: ['node-runs', 'run', runUid],
+    queryKey: nodeRunQueryKeys.byRun(runUid),
     queryFn: () => getRunTasks(runUid),
     enabled: enabled && !!runUid,
-    staleTime: 30 * 1000,
     refetchInterval,
   })
 }
@@ -62,10 +64,9 @@ export const useRunTasks = (
  */
 export const useTask = (uid: string) => {
   return useQuery<NodeRunV2>({
-    queryKey: ['node-runs', uid],
+    queryKey: nodeRunQueryKeys.detail(uid),
     queryFn: () => getTask(uid),
     enabled: !!uid,
-    staleTime: 30 * 1000,
     refetchInterval: (query) => {
       const status = query.state.data?.status
       return status && TERMINAL_NODE_RUN_STATUSES.has(status) ? false : 3_000
@@ -76,25 +77,91 @@ export const useTask = (uid: string) => {
 /**
  * 获取任务监控日志
  */
-export const useTaskMonitor = (uid: string) => {
+export const useTaskMonitor = (uid: string, isRunning = false) => {
   return useQuery<MonitorPublic[]>({
-    queryKey: ['node-runs', uid, 'monitor'],
+    queryKey: nodeRunQueryKeys.monitor(uid),
     queryFn: () => getTaskMonitor(uid),
     enabled: !!uid,
-    staleTime: 30 * 1000,
-    refetchInterval: 30 * 1000,
+    refetchInterval: isRunning ? 30 * 1000 : false,
   })
 }
 
-/**
- * 获取任务日志
- */
-export const useTaskLog = (uid: string, refetchInterval?: number | false) => {
-  return useQuery<{ content: string; offset: number }>({
-    queryKey: ['node-runs', uid, 'log'],
+export function useNodeRunLogStream(
+  uid: string,
+  isRunning: boolean,
+  enabled = true,
+) {
+  const {
+    data: initial,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: nodeRunQueryKeys.log(uid),
     queryFn: () => getTaskLog(uid),
-    enabled: !!uid,
-    staleTime: 5 * 60 * 1000,
-    refetchInterval,
+    enabled: enabled && !!uid,
+    staleTime: 5_000,
+    refetchOnWindowFocus: !isRunning,
   })
+  const [streamed, setStreamed] = useState<{
+    uid: string
+    content: string
+    trimmed: boolean
+  } | null>(null)
+  const initialContentRef = useRef('')
+  initialContentRef.current = initial?.content ?? ''
+  const initialOffset = initial?.offset
+
+  useEffect(() => {
+    if (!enabled || !uid || !isRunning || initialOffset === undefined) return
+    let hasOpenedOnce = false
+    const source = new EventSource(
+      `/api/v2/node-runs/${uid}/log/stream?offset=${initialOffset}`,
+      { withCredentials: true },
+    )
+    source.onopen = () => {
+      if (hasOpenedOnce) {
+        const reset = appendLogChunk('', initialContentRef.current)
+        setStreamed({
+          uid,
+          content: reset.content,
+          trimmed: reset.trimmed,
+        })
+      }
+      hasOpenedOnce = true
+    }
+    source.onmessage = (event) => {
+      try {
+        const chunk = (JSON.parse(event.data) as { content: string }).content
+        setStreamed((current) => {
+          const base =
+            current?.uid === uid ? current.content : initialContentRef.current
+          const next = appendLogChunk(base, chunk)
+          return {
+            uid,
+            content: next.content,
+            trimmed:
+              Boolean(current?.uid === uid && current.trimmed) || next.trimmed,
+          }
+        })
+      } catch {}
+    }
+    return () => source.close()
+  }, [uid, isRunning, enabled, initialOffset])
+
+  const hasStreamed = streamed?.uid === uid
+  const content = !enabled
+    ? null
+    : hasStreamed
+      ? streamed.content
+      : (initial?.content ?? null)
+  const truncated =
+    Boolean(initial?.truncated) || Boolean(hasStreamed && streamed.trimmed)
+
+  return {
+    content,
+    isLoading: enabled && Boolean(uid) ? isLoading : false,
+    error:
+      error instanceof Error ? error : error ? new Error(String(error)) : null,
+    truncated,
+  }
 }

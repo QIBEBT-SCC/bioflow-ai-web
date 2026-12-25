@@ -63,7 +63,7 @@
     "code_nodes": "代码",
     "homepage": "首页",
     "databases": "生物信息数据库",
-    "editor": "编辑器",
+    "editor": "公共模板库",
     "genomes": "参考基因组",
     "images": "镜像",
     "llm_management": "LLM 管理",
@@ -95,6 +95,8 @@
     "verifying": "验证身份中..."
   },
   "LogViewer": {
-    "truncated": "已省略前 {count} 行，复制可获取完整日志"
+    "truncated": "已省略前 {count} 行，复制可获取完整日志",
+    "serverTruncated": "日志过长，当前仅展示最新片段",
+    "downloadFull": "下载完整日志"
   }
 }

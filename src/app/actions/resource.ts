@@ -2,8 +2,6 @@ import { clientFetch } from '@/lib/api-client'
 import type {
   BioDb,
   BioDbCreate,
-  BioDbDownloadResponse,
-  BioDbDownloadStatusResponse,
   BioDbUpdate,
   PaginatedBioDbSimple,
   PaginatedBioDbs,
@@ -58,26 +56,6 @@ export async function deleteDB(id: number): Promise<void> {
   await clientFetch(`/bio_dbs/${id}`, {
     method: 'DELETE',
   })
-}
-
-/**
- * 提交数据库下载任务
- */
-export async function downloadDB(id: number): Promise<BioDbDownloadResponse> {
-  return await clientFetch<BioDbDownloadResponse>(`/bio_dbs/${id}/download`, {
-    method: 'POST',
-  })
-}
-
-/**
- * 获取数据库下载状态
- */
-export async function getDownloadStatus(
-  id: number,
-): Promise<BioDbDownloadStatusResponse> {
-  return await clientFetch<BioDbDownloadStatusResponse>(
-    `/bio_dbs/${id}/download/status`,
-  )
 }
 
 /**

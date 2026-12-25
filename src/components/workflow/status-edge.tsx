@@ -104,7 +104,10 @@ export const StatusEdge = memo(function StatusEdge({
     )
   }
 
-  if (status === NodeRunStatusV2.BLOCKED) {
+  if (
+    status === NodeRunStatusV2.BLOCKED ||
+    status === NodeRunStatusV2.CANCELLED
+  ) {
     return (
       <BaseEdge
         id={id}

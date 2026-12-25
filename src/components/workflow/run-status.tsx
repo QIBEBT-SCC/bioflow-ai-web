@@ -21,7 +21,9 @@ export function RunStatusIcon({
       className={cn(
         'size-3.5 shrink-0',
         statusToneClasses[appearance.tone].text,
-        (status === 'running' || status === 'failing') &&
+        (status === 'running' ||
+          status === 'failing' ||
+          status === 'cancelling') &&
           'animate-spin motion-reduce:animate-none',
         className,
       )}

@@ -7,7 +7,8 @@
       "running": "运行中",
       "failed": "失败",
       "succeeded": "成功",
-      "blocked": "已阻塞"
+      "blocked": "已阻塞",
+      "cancelled": "已取消"
     },
     "duration": {
       "seconds": "{seconds}秒",
@@ -104,8 +105,10 @@
       "pending": "等待中",
       "running": "运行中",
       "failing": "运行中（有失败）",
+      "cancelling": "取消中",
       "succeeded": "成功",
-      "failed": "失败"
+      "failed": "失败",
+      "cancelled": "已取消"
     },
     "stats": {
       "title": "运行统计",
@@ -123,6 +126,9 @@
       },
       "failed": {
         "label": "失败"
+      },
+      "cancelled": {
+        "label": "已取消"
       }
     },
     "table": {
@@ -137,6 +143,7 @@
       "owner": "创建者",
       "startedAt": "开始时间",
       "duration": "运行时长",
+      "actions": "操作",
       "empty": "暂无工作流运行实例",
       "page": "第 {current} / {total} 页",
       "previous": "上一页",
@@ -144,8 +151,21 @@
       "expand": "展开 {name} 的任务",
       "collapse": "收起 {name} 的任务",
       "unsettled": "仍有任务活动",
+      "cancellingHint": "正在停止运行中的节点",
       "completed": "{completed}/{total} 已结束",
       "ownerValue": "用户 #{id}"
+    },
+    "cancel": {
+      "stop": "停止",
+      "stopping": "停止中…",
+      "cancel": "取消",
+      "dialogTitle": "停止工作流运行？",
+      "dialogDescription": "将停止「{name}」：排队中和未开始的节点会立即取消，正在运行的容器会被终止；已完成节点的输出会保留并在重跑时自动复用。",
+      "confirm": "确认停止",
+      "stopped": "工作流运行已停止",
+      "cancellingToast": "已请求停止，正在终止运行中的任务",
+      "alreadyFinished": "该工作流运行已结束",
+      "failed": "停止工作流运行失败，请重试"
     },
     "tasks": {
       "name": "任务名称",

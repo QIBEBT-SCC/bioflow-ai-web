@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   ActivityIcon,
   CheckCircle2Icon,
+  CircleSlashIcon,
   Clock3Icon,
   Loader2Icon,
   RefreshCwIcon,
@@ -28,6 +29,7 @@ import {
 } from '@/components/ui/select'
 import { RunTables } from '@/components/workflow/run-table'
 import { useRunStats } from '@/hooks/use-run'
+import { nodeRunQueryKeys, runQueryKeys } from '@/lib/query-keys'
 import { useWorkflowStore } from '@/stores/workflowStore'
 import type { WorkflowRunStatisticsV2 } from '@/types/workflow-v2'
 
@@ -69,9 +71,9 @@ export default function WorkflowPage() {
 
   const handleForceRefresh = useCallback(() => {
     setLastRefreshTime(new Date())
-    queryClient.invalidateQueries({ queryKey: ['runs'] }).then()
-    queryClient.invalidateQueries({ queryKey: ['runStats'] }).then()
-    queryClient.invalidateQueries({ queryKey: ['node-runs'] }).then()
+    void queryClient.invalidateQueries({ queryKey: runQueryKeys.all })
+    void queryClient.invalidateQueries({ queryKey: runQueryKeys.stats() })
+    void queryClient.invalidateQueries({ queryKey: nodeRunQueryKeys.all })
   }, [queryClient])
 
   return (
@@ -186,6 +188,13 @@ function RunStatsSidebar({ stats }: { stats?: WorkflowRunStatisticsV2 }) {
       iconClassName: 'text-destructive',
       valueClassName: 'text-destructive',
     },
+    {
+      key: 'cancelled',
+      value: stats?.cancelled ?? 0,
+      icon: CircleSlashIcon,
+      iconClassName: 'text-muted-foreground',
+      valueClassName: 'text-muted-foreground',
+    },
   ] as const
 
   return (
@@ -194,7 +203,7 @@ function RunStatsSidebar({ stats }: { stats?: WorkflowRunStatisticsV2 }) {
         <CardHeader className='hidden border-b px-4 py-3 2xl:flex'>
           <CardTitle className='text-sm font-medium'>{t('title')}</CardTitle>
         </CardHeader>
-        <CardContent className='grid grid-cols-2 gap-1 p-2 sm:grid-cols-5 2xl:grid-cols-1'>
+        <CardContent className='grid grid-cols-2 gap-1 p-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-1'>
           {cards.map((card) => {
             const Icon = card.icon
             return (

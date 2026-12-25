@@ -7,7 +7,7 @@ export function acceptsAgentInput(
   events: AgentEvent[],
 ) {
   return Boolean(
-    run?.agent_name === 'workflow-builder' &&
+    run?.agent_name === 'workflow-editor' &&
       (run.status === 'queued' || run.status === 'running') &&
       !run.cancel_requested &&
       !events.some((event) => event.event_type === 'run.input_closed'),

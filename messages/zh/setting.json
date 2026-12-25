@@ -283,7 +283,7 @@
       "events_empty": "系统暂未提供可订阅的事件。",
       "event_groups": {
         "tool_create": "工具创建",
-        "workflow_build": "工作流构建"
+        "workflow_build": "工作流编辑"
       },
       "subscription_save_success": "事件订阅已保存",
       "subscription_save_failed": "事件订阅保存失败",

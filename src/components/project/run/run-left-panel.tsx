@@ -290,6 +290,14 @@ function useRunLeftPanelStatsRows(
       label: t('blockedTasks'),
       value: run?.node_statistics.blocked ?? '--',
     },
+    ...((run?.node_statistics.cancelled ?? 0) > 0
+      ? [
+          {
+            label: t('cancelledTasks'),
+            value: run?.node_statistics.cancelled ?? 0,
+          },
+        ]
+      : []),
     {
       label: t('readyQueued'),
       value: run

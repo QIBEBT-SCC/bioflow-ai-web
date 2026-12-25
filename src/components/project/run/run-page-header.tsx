@@ -2,6 +2,8 @@ import { useTranslations } from 'next-intl'
 import { memo } from 'react'
 import { ChatSidebarToggle } from '@/components/chat/chat-sidebar-toggle'
 import { PageTopbar } from '@/components/layout/page-shell'
+import { CancelRunButton } from '@/components/workflow/cancel-run-button'
+import { getWorkflowRunDisplayStatus } from '@/lib/status'
 import { withSubgraphCrumbs } from '@/lib/subgraph-crumbs'
 import type { WorkflowRunV2 } from '@/types/workflow-v2'
 
@@ -23,6 +25,10 @@ export const RunPageHeader = memo(function RunPageHeader({
   onNavigateSubgraph,
 }: RunPageHeaderProps) {
   const t = useTranslations('Project.detail.breadcrumb')
+  const canCancel = Boolean(run && !run.settled && !run.parent_run_uid)
+  const isCancelling = run
+    ? getWorkflowRunDisplayStatus(run) === 'cancelling'
+    : false
 
   return (
     <PageTopbar
@@ -44,7 +50,20 @@ export const RunPageHeader = memo(function RunPageHeader({
         subgraphLabels,
         onNavigateSubgraph,
       )}
-      actions={<ChatSidebarToggle />}
+      actions={
+        <>
+          {canCancel && run && (
+            <CancelRunButton
+              runUid={run.uid}
+              runName={run.item_name ?? run.name}
+              isCancelling={isCancelling}
+              variant='outline'
+              size='sm'
+            />
+          )}
+          <ChatSidebarToggle />
+        </>
+      }
     />
   )
 })

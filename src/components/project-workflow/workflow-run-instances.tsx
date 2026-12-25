@@ -23,11 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
+import { CancelRunButton } from '@/components/workflow/cancel-run-button'
 import { RunDurationDisplay } from '@/components/workflow/run-duration'
 import { RunStatusBadge } from '@/components/workflow/run-status'
 import { useProjectRuns, useRunWorkflow } from '@/hooks/use-project-workflow'
@@ -95,13 +91,19 @@ export function WorkflowRunInstances({
     refetch: refetchSamples,
   } = useSamples(projectId, 0, 100)
 
-  // 有运行中的实例时自动轮询
+  // 有未收敛的运行实例时按 5s 轮询，全部结束后自动停表
   const {
     data: allRuns,
     isLoading: runsLoading,
     isError: runsError,
     refetch: refetchRuns,
-  } = useProjectRuns(projectId, 0, 100, 5000, workflowUid)
+  } = useProjectRuns(
+    projectId,
+    0,
+    100,
+    (query) => (query.state.data?.some((r) => !r.settled) ? 5000 : false),
+    workflowUid,
+  )
 
   const isLoading = samplesLoading || runsLoading
 
@@ -270,24 +272,14 @@ export function WorkflowRunInstances({
                     <TableCell className='text-right'>
                       <div className='flex items-center justify-end'>
                         {!run.settled && !isRunning ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className='inline-flex'>
-                                <Button
-                                  variant='ghost'
-                                  size='sm'
-                                  className='h-7 text-xs'
-                                  disabled
-                                >
-                                  <PlayIcon className='size-3' />
-                                  {t('rerun')}
-                                </Button>
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              {t('waitingActiveTasks')}
-                            </TooltipContent>
-                          </Tooltip>
+                          <CancelRunButton
+                            runUid={run.uid}
+                            runName={run.name}
+                            isCancelling={displayStatus === 'cancelling'}
+                            variant='ghost'
+                            size='sm'
+                            className='h-7 text-xs'
+                          />
                         ) : (
                           <Button
                             variant='ghost'
@@ -426,24 +418,14 @@ export function WorkflowRunInstances({
                   <TableCell className='text-right'>
                     <div className='flex items-center justify-end'>
                       {run && !run.settled && !isRunning ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className='inline-flex'>
-                              <Button
-                                variant='ghost'
-                                size='sm'
-                                className='h-7 text-xs'
-                                disabled
-                              >
-                                <PlayIcon className='size-3' />
-                                {t('rerun')}
-                              </Button>
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {t('waitingActiveTasks')}
-                          </TooltipContent>
-                        </Tooltip>
+                        <CancelRunButton
+                          runUid={run.uid}
+                          runName={sample.sample_name}
+                          isCancelling={displayStatus === 'cancelling'}
+                          variant='ghost'
+                          size='sm'
+                          className='h-7 text-xs'
+                        />
                       ) : (
                         <Button
                           variant='ghost'

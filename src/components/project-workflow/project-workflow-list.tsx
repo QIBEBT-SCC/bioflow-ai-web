@@ -1,5 +1,6 @@
 'use client'
 
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { cn } from 'cn'
 import {
   ChevronDown,
@@ -8,6 +9,7 @@ import {
   Loader2,
   PencilIcon,
   PlayIcon,
+  Share2Icon,
   SparklesIcon,
   Trash2Icon,
 } from 'lucide-react'
@@ -15,6 +17,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { shareWorkflow } from '@/app/actions/project-workflow'
 import { WorkflowRunInstances } from '@/components/project-workflow/workflow-run-instances'
 import {
   AlertDialog,
@@ -49,11 +52,15 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { CancelWorkflowRunsButton } from '@/components/workflow/cancel-run-button'
 import {
   useDownloadWorkflowPackage,
   useProjectWorkflows,
   useRemoveWorkflowFromProject,
 } from '@/hooks/use-project-workflow'
+import { useWorkflow } from '@/hooks/use-workflow'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import { workflowQueryKeys } from '@/lib/query-keys'
 import { ExecutionScope } from '@/types/workflow'
 import { ImportWorkflowDialog } from './import-workflow-dialog'
 import { ResetWorkflowRunsDialog } from './reset-workflow-runs-dialog'
@@ -66,6 +73,7 @@ interface ProjectWorkflowListProps {
 export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
   const t = useTranslations('Project.workflow')
   const router = useRouter()
+  const [sharing, setSharing] = useState('')
   const [removingWorkflow, setRemovingWorkflow] = useState<string | null>(null)
   const [runningWorkflow, setRunningWorkflow] = useState<{
     uid: string
@@ -76,7 +84,15 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
     new Set(),
   )
 
-  const { data: workflows, isLoading } = useProjectWorkflows(projectId, 0, 100)
+  const { data: workflows, isLoading } = useProjectWorkflows(
+    projectId,
+    0,
+    100,
+    (query) =>
+      query.state.data?.some((wf) => (wf.active_run_count ?? 0) > 0)
+        ? 5000
+        : false,
+  )
   const removeWorkflowMutation = useRemoveWorkflowFromProject()
   const downloadMutation = useDownloadWorkflowPackage()
 
@@ -123,7 +139,15 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
                 {t('description')}
               </CardDescription>
             </div>
-            <ImportWorkflowDialog projectId={projectId} />
+            <div className='flex gap-2'>
+              <Button
+                variant='outline'
+                onClick={() => router.push(`/editor?projectId=${projectId}`)}
+              >
+                {t('create')}
+              </Button>
+              <ImportWorkflowDialog projectId={projectId} />
+            </div>
           </div>
         </CardHeader>
 
@@ -154,6 +178,11 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
                     downloadMutation.isPending &&
                     downloadMutation.variables?.workflowUid ===
                       workflow.workflow_uid
+                  const activeCount = workflow.active_run_count ?? 0
+                  const cancellingCount = workflow.cancelling_run_count ?? 0
+                  const hasActiveRuns = activeCount > 0
+                  const allCancelling =
+                    hasActiveRuns && cancellingCount >= activeCount
 
                   return (
                     <div
@@ -212,21 +241,41 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
 
                         <div className='flex shrink-0 items-center gap-2 self-end md:self-center'>
                           <Button
-                            size='sm'
-                            onClick={() =>
-                              setRunningWorkflow({
-                                uid: workflow.workflow_uid,
-                                name: workflow.workflow_name,
-                                executionScope:
-                                  workflow.execution_scope ??
-                                  ExecutionScope.SAMPLE_LEVEL,
-                              })
-                            }
-                            disabled={!workflow.enabled}
+                            size='icon'
+                            variant='outline'
+                            title={t('share')}
+                            aria-label={t('share')}
+                            onClick={() => setSharing(workflow.workflow_uid)}
                           >
-                            <PlayIcon className='size-4' />
-                            {t('run')}
+                            <Share2Icon />
                           </Button>
+                          {hasActiveRuns ? (
+                            <CancelWorkflowRunsButton
+                              projectId={projectId}
+                              workflowUid={workflow.workflow_uid}
+                              workflowName={workflow.workflow_name}
+                              activeCount={activeCount}
+                              isCancelling={allCancelling}
+                              isProjectLevel={isProjectLevel}
+                            />
+                          ) : (
+                            <Button
+                              size='sm'
+                              onClick={() =>
+                                setRunningWorkflow({
+                                  uid: workflow.workflow_uid,
+                                  name: workflow.workflow_name,
+                                  executionScope:
+                                    workflow.execution_scope ??
+                                    ExecutionScope.SAMPLE_LEVEL,
+                                })
+                              }
+                              disabled={!workflow.enabled}
+                            >
+                              <PlayIcon className='size-4' />
+                              {t('run')}
+                            </Button>
+                          )}
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button
@@ -312,7 +361,13 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
         </CardContent>
       </Card>
 
-      {/* 运行工作流对话框 */}
+      {sharing && (
+        <ShareDialog
+          uid={sharing}
+          projectId={projectId}
+          close={() => setSharing('')}
+        />
+      )}
       {runningWorkflow && (
         <RunWorkflowDialog
           projectId={projectId}
@@ -350,5 +405,87 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
         </AlertDialogContent>
       </AlertDialog>
     </>
+  )
+}
+
+function ShareDialog({
+  uid,
+  projectId,
+  close,
+}: {
+  uid: string
+  projectId: string
+  close: () => void
+}) {
+  const t = useTranslations('Project.workflow')
+  const client = useQueryClient()
+  const { data, error } = useWorkflow(uid, projectId)
+  const [reviewed, setReviewed] = useState<number>()
+  const publish = useMutation({
+    mutationFn: (revision: number) => shareWorkflow(projectId, uid, revision),
+    onSuccess: () => {
+      void invalidateAndBroadcast(client, [workflowQueryKeys.all])
+      toast.success(t('shared'))
+      close()
+    },
+    onError: (e) => toast.error(e.message),
+  })
+  return (
+    <AlertDialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !publish.isPending) close()
+      }}
+    >
+      <AlertDialogContent className='sm:max-w-2xl'>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {t('share')} · {data?.name}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {error?.message ?? t('review')}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {data && (
+          <>
+            <pre className='max-h-[44vh] overflow-auto rounded-md bg-muted p-3 text-xs'>
+              {JSON.stringify(
+                {
+                  name: data.name,
+                  description: data.description,
+                  execution_scope: data.execution_scope,
+                  workflow: data.workflow,
+                },
+                null,
+                2,
+              )}
+            </pre>
+            <label className='flex items-center gap-2 text-sm'>
+              <input
+                type='checkbox'
+                checked={!!reviewed && reviewed === data.revision}
+                onChange={(e) =>
+                  setReviewed(e.target.checked ? data.revision : undefined)
+                }
+              />
+              {t('checked')}
+            </label>
+          </>
+        )}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={publish.isPending}>
+            {t('cancel')}
+          </AlertDialogCancel>
+          <Button
+            disabled={
+              !reviewed || reviewed !== data?.revision || publish.isPending
+            }
+            onClick={() => reviewed && publish.mutate(reviewed)}
+          >
+            {t('share')}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

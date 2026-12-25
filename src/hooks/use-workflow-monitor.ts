@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { getWorkflowMonitorRuns } from '@/app/actions/workflow-monitor'
+import { runQueryKeys } from '@/lib/query-keys'
 import type {
   PaginatedWorkflowRunsV2,
   WorkflowRunStatusV2,
@@ -14,9 +15,9 @@ export function useWorkflowMonitorRuns(
   refetchInterval?: number | false,
 ) {
   return useQuery<PaginatedWorkflowRunsV2>({
-    queryKey: ['runs', 'monitor', offset, limit, status],
+    queryKey: runQueryKeys.monitor(offset, limit, status),
     queryFn: () => getWorkflowMonitorRuns(offset, limit, status),
-    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     refetchInterval,
   })
 }

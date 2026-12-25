@@ -185,7 +185,10 @@ export default function TaskDetailPage() {
                 </TabsContent>
                 <TabsContent value='monitor'>
                   <SectionCard title={t('detail.monitor')}>
-                    <TaskMonitor taskUid={taskUid} />
+                    <TaskMonitor
+                      taskUid={taskUid}
+                      isRunning={task.status === NodeRunStatusV2.RUNNING}
+                    />
                   </SectionCard>
                 </TabsContent>
               </Tabs>

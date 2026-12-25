@@ -56,7 +56,8 @@
         "pending": "等待中",
         "running": "运行中",
         "failed": "失败",
-        "succeeded": "成功"
+        "succeeded": "成功",
+        "cancelled": "已取消"
       }
     },
     "AddPage": {

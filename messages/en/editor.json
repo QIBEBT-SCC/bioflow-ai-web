@@ -35,7 +35,8 @@
         "pending": "Waiting",
         "running": "Running",
         "succeeded": "Succeeded",
-        "failed": "Failed"
+        "failed": "Failed",
+        "cancelled": "Cancelled"
       },
       "previous": "Previous",
       "next": "Next"
@@ -124,6 +125,7 @@
     "exit": "Exit",
     "layout_complete": "Workflow layout complete",
     "node_added": "Node added",
+    "external_change": "The workflow changed on the server. Your unsaved canvas was kept. Saving it will overwrite the server changes.",
     "no_dirty_edges": "No dirty edges found",
     "no_workflow_loaded": "Please load a workflow first",
     "right_click_to_add": "Right click on canvas to add nodes",
@@ -196,6 +198,8 @@
       "workflow_loaded": "Workflow loaded: {name}"
     },
     "save_as_dialog": {
+      "enabled": "Enable workflow",
+      "new": "Save workflow",
       "title": "Save As Copy",
       "description": "Create a complete copy of the current workflow. You can modify the name and set new properties.",
       "name_label": "Workflow Name",
@@ -223,6 +227,7 @@
       "succeeded": "Succeeded",
       "failed": "Failed",
       "blocked": "Blocked",
+      "cancelled": "Cancelled",
       "start_time": "Started {time}",
       "duration": "Duration {duration}"
     },

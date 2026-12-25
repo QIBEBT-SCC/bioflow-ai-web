@@ -8,6 +8,7 @@
       "unhandled": "本轮已结束，此条补充未处理",
       "text_only": "运行中的补充仅支持文本，请先移除附件。"
     },
+    "save_before_edit": "画布有未保存的修改，请先保存再使用工作流编辑助手。",
     "approve": "批准",
     "assistant": "AI 助手",
     "assistants": {
@@ -27,13 +28,9 @@
         "description": "回答当前工作流运行的问题，并按需诊断故障、生成报告",
         "label": "工作流助手"
       },
-      "workflow-fixer": {
-        "description": "根据具体要求和可用的诊断报告修复当前工作流模板",
-        "label": "工作流修复助手"
-      },
-      "workflow-builder": {
-        "description": "根据项目规划助手确认的样本信息和分析计划构建工作流",
-        "label": "工作流构建助手"
+      "workflow-editor": {
+        "description": "创建、编辑或修复项目中的上游工作流",
+        "label": "工作流编辑助手"
       },
       "downstream-builder": {
         "description": "基于上游结果在 Python/Polars 工作空间构建并验证下游统计分析与图表",
@@ -48,11 +45,11 @@
     "command_required": "请先使用 / 选择一条智能体命令。",
     "default_requests": {
       "workflow-assistant": "请诊断本次工作流运行，分析错误、日志和相关输出，并给出修复建议。",
-      "workflow-fixer": "请检查本次运行关联的当前工作流，修复能够确认的问题；如果信息不足，请说明需要补充哪些错误细节。",
-      "workflow-builder": "请根据已确认的样本信息和分析计划构建工作流。",
+      "fix": "请检查本次运行关联的当前工作流，修复能够确认的问题；如果信息不足，请说明需要补充哪些错误细节。",
+      "build": "请根据已确认的样本信息和分析计划构建工作流。",
       "downstream-builder": "请基于已产出的上游结果构建并验证下游统计分析与可视化工作流。"
     },
-    "run_context_required": "工作流助手和修复助手只能从具体运行详情页发起，请重新打开该运行后再试。",
+    "run_context_required": "请打开具体运行详情页后再使用工作流助手。",
     "delete": "删除",
     "delete_active": "运行期间不可删除",
     "delete_confirm_action": "确认删除",
@@ -64,6 +61,8 @@
     "feedback_placeholder": "也可以填写反馈来代替批准",
     "custom_answer_placeholder": "或输入自定义回答",
     "history": "对话历史",
+    "background_running": "有对话正在后台运行：{title}",
+    "view_running": "查看",
     "input_unavailable": "请先创建或载入一个对话",
     "new_conversation": "新建对话",
     "no_history": "暂无对话历史",
@@ -71,6 +70,35 @@
     "plan_title": "确认工作流计划",
     "plan_unavailable": "暂时无法读取计划内容，请重试本次任务后再批准。",
     "toggle_plan": "展开或收起工作流计划",
+    "biodb_choice": {
+      "title": "请求下载数据库",
+      "name_label": "名称：",
+      "description_label": "数据库描述：",
+      "download_option": "搜索并下载数据库",
+      "custom_option": "已经有现成的数据库或者其他意见？",
+      "custom_placeholder": "输入已有数据库的宿主机路径，或其他意见…",
+      "submit": "提交",
+      "unknown_name": "生物数据库"
+    },
+    "biodb_approval": {
+      "title": "确认下载生物数据库",
+      "register_title": "确认注册本地数据库",
+      "prompt": "请核对以下数据库信息、预计体积与磁盘剩余空间后批准开始下载，或发送反馈进行调整。",
+      "register_prompt": "请核对以下已验证的本地数据库信息后批准注册，或发送反馈进行调整。",
+      "toggle_details": "展开或收起详情",
+      "local_path": "本地路径",
+      "size": "大小",
+      "last_update": "版本 / 更新时间",
+      "verification": "检查摘要",
+      "estimated_download": "预计下载体积",
+      "estimated_disk": "解压/索引后体积",
+      "available_disk": "磁盘可用空间",
+      "image": "执行镜像",
+      "sources": "数据来源",
+      "strategy": "下载与准备方案",
+      "unknown_name": "生物数据库",
+      "unknown_value": "未知"
+    },
     "artifact": {
       "edit_workflow": "在工作流编辑器中打开",
       "open_tool": "查看工具详情",
@@ -85,8 +113,9 @@
     },
     "progress": {
       "answer": "回答",
+      "feedback": "反馈",
       "fallback_activity": "正在处理请求",
-      "builder": {
+      "editor": {
         "read_node_memory": {
           "active": "正在读取工具 Memory",
           "complete": "已读取工具 Memory"
@@ -104,24 +133,24 @@
         },
         "operation": {
           "add": {
-            "active": "正在添加{subject}",
-            "complete": "已添加{subject}"
+            "active": "正在添加 {subject}",
+            "complete": "已添加 {subject}"
           },
           "create": {
-            "active": "正在创建{subject}",
-            "complete": "已创建{subject}"
+            "active": "正在创建 {subject}",
+            "complete": "已创建 {subject}"
           },
           "delete": {
-            "active": "正在删除{subject}",
-            "complete": "已删除{subject}"
+            "active": "正在删除 {subject}",
+            "complete": "已删除 {subject}"
           },
           "fix": {
             "active": "正在修复{manager}",
             "complete": "已修复{manager}"
           },
           "inspect": {
-            "active": "正在查看{subject}",
-            "complete": "已查看{subject}"
+            "active": "正在查看 {subject}",
+            "complete": "已查看 {subject}"
           },
           "list": {
             "active": "正在列出{manager}",
@@ -139,12 +168,12 @@
             "found": "{count, plural, =0 {未搜索到{manager}} other {搜索到 # 个{manager}}}"
           },
           "switch": {
-            "active": "正在切换到{subject}",
-            "complete": "已切换到{subject}"
+            "active": "正在切换到 {subject}",
+            "complete": "已切换到 {subject}"
           },
           "update": {
-            "active": "正在更新{subject}",
-            "complete": "已更新{subject}"
+            "active": "正在更新 {subject}",
+            "complete": "已更新 {subject}"
           }
         }
       },
@@ -168,7 +197,9 @@
         },
         "confirm_plan": {
           "active": "正在等待计划审批",
-          "complete": "已审阅分析计划"
+          "complete": "已审阅分析计划",
+          "approved": "已批准分析计划",
+          "feedback_sent": "已反馈计划修改意见"
         },
         "list_project_samples": {
           "active": "正在检查项目已有样本",
@@ -290,9 +321,33 @@
           "active": "正在等待确认写入工具 Memory",
           "complete": "{count, plural, =0 {未写入工具 Memory} other {已写入 # 条工具 Memory}}"
         },
-        "finalize_workflow_fix": {
-          "active": "正在完成工作流修复",
-          "complete": "已完成工作流修复"
+        "biodb_download_command": {
+          "active": "正在下载与准备数据库",
+          "complete": "已完成数据库命令"
+        },
+        "biodb_wait_shell": {
+          "active": "正在等待数据库会话 {subject}",
+          "complete": "已结束等待数据库会话 {subject}"
+        },
+        "biodb_stop_shell": {
+          "active": "正在终止数据库会话 {subject}",
+          "complete": "已终止数据库会话 {subject}"
+        },
+        "biodb_inspect_local": {
+          "active": "正在检查本地路径 {subject}",
+          "complete": "已检查本地路径 {subject}"
+        },
+        "biodb_web_search": {
+          "active": "正在检索数据库官方来源",
+          "complete": "已检索数据库官方来源"
+        },
+        "request_biodb_download": {
+          "active": "正在请求下载 {subject}",
+          "complete": "已确认下载 {subject}"
+        },
+        "save_biodb": {
+          "active": "正在保存数据库 {subject}",
+          "complete": "已保存数据库 {subject}"
         }
       },
       "tool_generator": {
@@ -438,6 +493,9 @@
         }
       }
     },
+    "copy": "复制",
+    "edit": "编辑消息",
+    "edit_placeholder": "编辑消息内容…",
     "rename": "重命名",
     "resize": "调整对话侧栏宽度",
     "retry": "重试",
@@ -453,7 +511,7 @@
     "node": {
       "add": "添加到聊天",
       "type": "节点 · {type}",
-      "assistant_required": "节点附件仅支持直接发送或使用 /workflow-assistant、/workflow-fixer 发送。",
+      "assistant_required": "节点附件仅支持直接发送或使用 /workflow-assistant、/workflow-editor 发送。",
       "stale": "运行已重新执行，请移除此节点附件并重新添加。"
     },
     "images": {

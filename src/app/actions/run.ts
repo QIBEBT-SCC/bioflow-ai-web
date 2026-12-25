@@ -15,51 +15,11 @@ import type {
   VcfPreviewPage,
   VcfVariantType,
 } from '@/types/run'
-import type { WorkflowDefinition } from '@/types/workflow'
+
 import type {
-  PaginatedWorkflowRunsV2,
   WorkflowRunStatisticsV2,
   WorkflowRunV2,
 } from '@/types/workflow-v2'
-
-/**
- * 创建新的运行实例
- */
-export async function newRunInstance(
-  workflow: WorkflowDefinition,
-  template_name?: string,
-): Promise<WorkflowRunV2> {
-  const endpoint = template_name
-    ? `/workflows/run?template_name=${encodeURIComponent(template_name)}`
-    : '/workflows/run'
-
-  return await clientFetchV2<WorkflowRunV2>(endpoint, {
-    method: 'POST',
-    body: JSON.stringify(workflow),
-  })
-}
-
-/**
- * 获取所有运行实例（分页）
- */
-export async function getRuns(
-  offset: number = 0,
-  limit: number = 20,
-): Promise<PaginatedWorkflowRunsV2> {
-  return await clientFetchV2<PaginatedWorkflowRunsV2>('/runs', {
-    params: {
-      offset: String(offset),
-      limit: String(limit),
-    },
-  })
-}
-
-/**
- * 获取运行实例总数
- */
-export async function getRunCount(): Promise<number> {
-  return (await getRunStats()).total
-}
 
 /**
  * 获取运行实例统计信息
@@ -76,6 +36,15 @@ export async function getRun(uid: string): Promise<WorkflowRunV2> {
 }
 
 /**
+ * 取消正在等待或运行中的工作流实例
+ */
+export async function cancelRun(uid: string): Promise<WorkflowRunV2> {
+  return await clientFetchV2<WorkflowRunV2>(`/runs/${uid}/cancel`, {
+    method: 'POST',
+  })
+}
+
+/**
  * 获取运行实例输出文件树
  */
 export async function getRunFiles(runUid: string): Promise<RunFileNode[]> {
@@ -88,32 +57,15 @@ export async function getRunFiles(runUid: string): Promise<RunFileNode[]> {
  */
 export async function getRunFileContent(
   runUid: string,
+  generation: number,
   path: string,
 ): Promise<string> {
-  const response = await clientFetchV2(`/runs/${runUid}/files/content`, {
-    method: 'POST',
-    body: JSON.stringify({ path }),
-    raw: true,
-  })
+  const encodedPath = path.split('/').map(encodeURIComponent).join('/')
+  const response = await clientFetchV2(
+    `/runs/${encodeURIComponent(runUid)}/files/view/${generation}/${encodedPath}`,
+    { raw: true },
+  )
   return response.text()
-}
-
-/**
- * 获取运行实例输出图片的 Blob Object URL
- * 调用方负责在不再使用时调用 URL.revokeObjectURL() 释放内存
- */
-export async function getRunFileBlobUrl(
-  runUid: string,
-  path: string,
-): Promise<string> {
-  const res = await clientFetchV2(`/runs/${runUid}/files/content`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path }),
-    raw: true,
-  })
-  const blob = await res.blob()
-  return URL.createObjectURL(blob)
 }
 
 /** Fetch only metadata; native parsing is bounded and isolated on the server. */

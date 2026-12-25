@@ -1,14 +1,17 @@
 import { ChevronDownIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, type ReactNode } from 'react'
+import { getTaskLogDownloadUrl } from '@/app/actions/task'
 import { LogViewer } from '@/components/workflow/log-viewer'
-import { useNodeRunLogStream } from '@/hooks/use-node-run-v2'
+import { useNodeRunLogStream } from '@/hooks/use-task'
 
 export interface TerminalPanelProps {
   title?: ReactNode
   headerExtra?: ReactNode
   content: string
   isStreaming?: boolean
+  truncated?: boolean
+  downloadUrl?: string
   isOpen: boolean
   onToggle: () => void
   height: number
@@ -20,6 +23,8 @@ export const TerminalPanel = memo(function TerminalPanel({
   headerExtra,
   content,
   isStreaming = false,
+  truncated = false,
+  downloadUrl,
   isOpen,
   onToggle,
   height,
@@ -74,6 +79,8 @@ export const TerminalPanel = memo(function TerminalPanel({
             content={content}
             streaming={isStreaming}
             autoScroll
+            truncated={truncated}
+            downloadUrl={downloadUrl}
             className='rounded-none border-0'
             contentClassName='max-h-none flex-1'
             style={{ height }}
@@ -101,12 +108,18 @@ export const RunTerminal = memo(function RunTerminal({
   height,
   onResizeStart,
 }: RunTerminalProps) {
-  const logContent = useNodeRunLogStream(taskUid ?? '', isStreaming, isOpen)
+  const { content: logContent, truncated } = useNodeRunLogStream(
+    taskUid ?? '',
+    isStreaming,
+    isOpen,
+  )
 
   return (
     <TerminalPanel
       content={logContent ?? ''}
       isStreaming={isStreaming}
+      truncated={truncated}
+      downloadUrl={taskUid ? getTaskLogDownloadUrl(taskUid) : undefined}
       isOpen={isOpen}
       onToggle={onToggle}
       height={height}

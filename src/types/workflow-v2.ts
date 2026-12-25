@@ -6,6 +6,7 @@ export enum WorkflowRunStatusV2 {
   RUNNING = 'running',
   SUCCEEDED = 'succeeded',
   FAILED = 'failed',
+  CANCELLED = 'cancelled',
 }
 
 export enum NodeRunStatusV2 {
@@ -16,6 +17,7 @@ export enum NodeRunStatusV2 {
   SUCCEEDED = 'succeeded',
   FAILED = 'failed',
   BLOCKED = 'blocked',
+  CANCELLED = 'cancelled',
 }
 
 export interface NodeRunStatisticsV2 {
@@ -27,6 +29,7 @@ export interface NodeRunStatisticsV2 {
   succeeded: number
   failed: number
   blocked: number
+  cancelled?: number
   reused?: number
 }
 
@@ -36,6 +39,7 @@ export interface WorkflowRunStatisticsV2 {
   running: number
   succeeded: number
   failed: number
+  cancelled?: number
 }
 
 export interface NodeRunDataV2 {
@@ -66,6 +70,7 @@ export interface WorkflowRunSummaryV2 {
   base_dir: string
   status: WorkflowRunStatusV2
   settled: boolean
+  cancel_requested?: boolean
   create_time: string | null
   start_time: string | null
   end_time: string | null
@@ -77,6 +82,20 @@ export interface WorkflowRunV2 extends WorkflowRunSummaryV2 {
   nodes: WorkflowNode[]
   edges: Edge[]
   interface?: WorkflowInterface | null
+}
+
+export interface WorkflowRunPatchV2 {
+  uid: string
+  generation: number
+  status: WorkflowRunStatusV2
+  settled: boolean
+  cancel_requested?: boolean
+  start_time: string | null
+  end_time: string | null
+  node_statistics: NodeRunStatisticsV2
+  reused_duration_seconds?: number
+  node_runs: Record<string, NodeRunDataV2>
+  preview_data: Record<string, Record<string, string | number>>
 }
 
 export interface PaginatedWorkflowRunsV2 {

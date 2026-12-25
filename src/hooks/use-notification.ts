@@ -9,24 +9,24 @@ import {
   testNotificationChannel,
   updateNotificationChannel,
 } from '@/app/actions/notification'
+import { invalidateAndBroadcast } from '@/lib/cache-sync'
+import { notificationQueryKeys } from '@/lib/query-keys'
 import type {
   NotificationChannelCreate,
   NotificationChannelUpdate,
 } from '@/types/notification'
 
-const CHANNELS_QUERY_KEY = ['notification-channels']
-
 export function useNotificationChannels() {
   return useQuery({
-    queryKey: CHANNELS_QUERY_KEY,
+    queryKey: notificationQueryKeys.channels(),
     queryFn: getNotificationChannels,
-    refetchInterval: 10_000,
+    refetchOnWindowFocus: true,
   })
 }
 
 export function useNotificationEvents() {
   return useQuery({
-    queryKey: ['notification-events'],
+    queryKey: notificationQueryKeys.events(),
     queryFn: getNotificationEvents,
     staleTime: Number.POSITIVE_INFINITY,
   })
@@ -38,7 +38,9 @@ export function useCreateNotificationChannel() {
     mutationFn: (data: NotificationChannelCreate) =>
       createNotificationChannel(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CHANNELS_QUERY_KEY })
+      void invalidateAndBroadcast(queryClient, [
+        notificationQueryKeys.channels(),
+      ])
     },
   })
 }
@@ -54,7 +56,9 @@ export function useUpdateNotificationChannel() {
       data: NotificationChannelUpdate
     }) => updateNotificationChannel(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CHANNELS_QUERY_KEY })
+      void invalidateAndBroadcast(queryClient, [
+        notificationQueryKeys.channels(),
+      ])
     },
   })
 }
@@ -64,7 +68,9 @@ export function useDeleteNotificationChannel() {
   return useMutation({
     mutationFn: deleteNotificationChannel,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CHANNELS_QUERY_KEY })
+      void invalidateAndBroadcast(queryClient, [
+        notificationQueryKeys.channels(),
+      ])
     },
   })
 }
@@ -75,7 +81,9 @@ export function useTestNotificationChannel() {
     mutationFn: testNotificationChannel,
     onSuccess: () => {
       window.setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: CHANNELS_QUERY_KEY })
+        void invalidateAndBroadcast(queryClient, [
+          notificationQueryKeys.channels(),
+        ])
       }, 1_500)
     },
   })

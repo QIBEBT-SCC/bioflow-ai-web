@@ -25,7 +25,7 @@ export const Markdown = memo(function Markdown({
     <Streamdown
       className={cn(
         // Streamdown frames tables, code and diagrams with bg-sidebar; use the card surface instead.
-        'size-full [--sidebar:var(--card)] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
+        'size-full min-w-0 wrap-break-word [--sidebar:var(--card)] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
         className,
       )}
       mode={mode}

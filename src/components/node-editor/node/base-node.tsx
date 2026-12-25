@@ -13,6 +13,7 @@ import {
   BanIcon,
   CheckCircle2Icon,
   CircleDashedIcon,
+  CircleSlashIcon,
   ClockIcon,
   InfoIcon,
   ListTodoIcon,
@@ -330,6 +331,11 @@ const statusConfig = {
   [NodeRunStatusV2.BLOCKED]: {
     labelKey: 'blocked' as const,
     icon: BanIcon,
+    className: 'bg-gray-100 text-gray-600 border-gray-300',
+  },
+  [NodeRunStatusV2.CANCELLED]: {
+    labelKey: 'cancelled' as const,
+    icon: CircleSlashIcon,
     className: 'bg-gray-100 text-gray-600 border-gray-300',
   },
 }

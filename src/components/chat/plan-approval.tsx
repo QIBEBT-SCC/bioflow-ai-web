@@ -91,12 +91,12 @@ export function PlanApproval({ plan, ...feedbackProps }: PlanApprovalProps) {
       <Item
         variant='outline'
         size='sm'
-        className='rounded-xl bg-card shadow-xs'
+        className='min-w-0 rounded-xl bg-card shadow-xs'
       >
         <ItemMedia variant='icon'>
           <ClipboardCheckIcon />
         </ItemMedia>
-        <ItemContent>
+        <ItemContent className='min-w-0'>
           <ItemTitle>{t('plan_title')}</ItemTitle>
           <ItemDescription className='line-clamp-none'>
             {t('plan_approval_prompt')}
@@ -114,14 +114,14 @@ export function PlanApproval({ plan, ...feedbackProps }: PlanApprovalProps) {
             </Button>
           </CollapsibleTrigger>
         </ItemActions>
-        <CollapsibleContent className='basis-full'>
+        <CollapsibleContent className='w-full min-w-0 basis-full'>
           <div className='max-h-[min(48vh,28rem)] overflow-y-auto rounded-lg border bg-background p-4'>
             <Markdown className='leading-relaxed'>
               {plan || t('plan_unavailable')}
             </Markdown>
           </div>
         </CollapsibleContent>
-        <ItemFooter className='flex-col items-stretch'>
+        <ItemFooter className='min-w-0 flex-col items-stretch'>
           <ApprovalFeedback {...feedbackProps} />
         </ItemFooter>
       </Item>

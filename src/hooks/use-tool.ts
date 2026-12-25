@@ -26,6 +26,8 @@ import {
   searchTools,
   updateTool,
 } from '@/app/actions/tool'
+import { broadcastInvalidate, invalidateAndBroadcast } from '@/lib/cache-sync'
+import { libraryQueryKeys, toolQueryKeys } from '@/lib/query-keys'
 import type { ToolArgPublic } from '@/types/node'
 import type {
   DockerToolCreate,
@@ -46,7 +48,7 @@ import type {
  */
 export const useToolArg = (uid: string) => {
   return useQuery<ToolArgPublic>({
-    queryKey: ['toolArg', uid],
+    queryKey: toolQueryKeys.arg(uid),
     queryFn: () => getToolArg(uid),
     enabled: !!uid,
     staleTime: 10 * 60 * 1000,
@@ -58,7 +60,7 @@ export const useToolArg = (uid: string) => {
  */
 export const useToolGroupList = () => {
   return useQuery<ToolGroup[]>({
-    queryKey: ['toolGroupList'],
+    queryKey: toolQueryKeys.groups(),
     queryFn: () => getToolGroupList(),
     staleTime: 10 * 60 * 1000,
   })
@@ -69,7 +71,7 @@ export const useToolGroupList = () => {
  */
 export const useGroupTools = (parent_id?: number) => {
   return useQuery<SimpleToolInfo[]>({
-    queryKey: ['groupTools', parent_id],
+    queryKey: toolQueryKeys.groupTools(parent_id),
     queryFn: () => getGroupTools(parent_id),
     staleTime: 10 * 60 * 1000,
   })
@@ -84,7 +86,7 @@ export const useSearchTools = (
   limit: number = 12,
 ) => {
   return useQuery<PaginatedTools>({
-    queryKey: ['searchTools', name, offset, limit],
+    queryKey: toolQueryKeys.search(name, offset, limit),
     queryFn: () => searchTools(name, offset, limit),
     enabled: !!name,
     staleTime: 2 * 60 * 1000,
@@ -96,7 +98,7 @@ export const useSearchTools = (
  */
 export const useToolTagList = () => {
   return useQuery<ToolTag[]>({
-    queryKey: ['toolTagList'],
+    queryKey: toolQueryKeys.tags(),
     queryFn: () => getToolTagList(),
     staleTime: 10 * 60 * 1000,
   })
@@ -107,7 +109,7 @@ export const useToolTagList = () => {
  */
 export const useToolList = (offset: number = 0, limit: number = 10) => {
   return useQuery<PaginatedTools>({
-    queryKey: ['toolList', offset, limit],
+    queryKey: toolQueryKeys.list(offset, limit),
     queryFn: () => getToolList(offset, limit),
     staleTime: 5 * 60 * 1000,
   })
@@ -118,7 +120,7 @@ export const useToolList = (offset: number = 0, limit: number = 10) => {
  */
 export const useTool = (uid: string) => {
   return useQuery<ToolInfo>({
-    queryKey: ['tool', uid],
+    queryKey: toolQueryKeys.detail(uid),
     queryFn: () => getTool(uid),
     enabled: !!uid,
     staleTime: 5 * 60 * 1000,
@@ -133,10 +135,9 @@ export const useToolUsage = (
   enabled: boolean = true,
 ) => {
   return useQuery<ToolUsage>({
-    queryKey: ['toolUsage', uid, workflowOffset, runOffset, limit],
+    queryKey: toolQueryKeys.usage(uid, workflowOffset, runOffset, limit),
     queryFn: () => getToolUsage(uid, workflowOffset, runOffset, limit),
     enabled: enabled && !!uid,
-    staleTime: 30 * 1000,
   })
 }
 
@@ -150,9 +151,12 @@ export const useCreateTool = () => {
   return useMutation({
     mutationFn: (tool: DockerToolCreate) => createTool(tool),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['toolList'] })
-      queryClient.invalidateQueries({ queryKey: ['groupTools'] })
-      queryClient.invalidateQueries({ queryKey: ['searchTools'] })
+      void invalidateAndBroadcast(queryClient, [
+        toolQueryKeys.listAll,
+        toolQueryKeys.groupToolsAll,
+        toolQueryKeys.searchAll,
+        libraryQueryKeys.all,
+      ])
       toast.success(t('createSuccess'))
     },
     onError: (error: Error) => {
@@ -171,10 +175,13 @@ export const useDeleteTool = () => {
   return useMutation({
     mutationFn: (uid: string) => deleteTool(uid),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['toolList'] })
-      queryClient.invalidateQueries({ queryKey: ['groupTools'] })
-      queryClient.invalidateQueries({ queryKey: ['searchTools'] })
-      queryClient.invalidateQueries({ queryKey: ['toolUsage'] })
+      void invalidateAndBroadcast(queryClient, [
+        toolQueryKeys.listAll,
+        toolQueryKeys.groupToolsAll,
+        toolQueryKeys.searchAll,
+        toolQueryKeys.usageAll,
+        libraryQueryKeys.all,
+      ])
       toast.success(t('deleteSuccess'))
     },
     onError: (error: Error) => {
@@ -199,10 +206,13 @@ export const useUpdateTool = () => {
       tool: Partial<DockerToolUpdate>
     }) => updateTool(uid, tool),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['tool', variables.uid] })
-      queryClient.invalidateQueries({ queryKey: ['toolArg', variables.uid] })
-      queryClient.invalidateQueries({ queryKey: ['toolList'] })
-      queryClient.invalidateQueries({ queryKey: ['groupTools'] })
+      void invalidateAndBroadcast(queryClient, [
+        toolQueryKeys.detail(variables.uid),
+        toolQueryKeys.arg(variables.uid),
+        toolQueryKeys.listAll,
+        toolQueryKeys.groupToolsAll,
+        libraryQueryKeys.all,
+      ])
       toast.success(t('updateSuccess'))
     },
     onError: (error: Error) => {
@@ -220,15 +230,19 @@ export const useMarkToolAIChecked = () => {
   return useMutation({
     mutationFn: (uid: string) => markToolAIChecked(uid),
     onSuccess: (data, uid) => {
-      queryClient.setQueryData<ToolInfo>(['tool', uid], (tool) =>
+      queryClient.setQueryData<ToolInfo>(toolQueryKeys.detail(uid), (tool) =>
         tool ? { ...tool, tags: data.tags } : tool,
       )
-      queryClient.setQueryData<ToolArgPublic>(['toolArg', uid], (tool) =>
+      queryClient.setQueryData<ToolArgPublic>(toolQueryKeys.arg(uid), (tool) =>
         tool ? { ...tool, tags: data.tags } : tool,
       )
-      queryClient.invalidateQueries({ queryKey: ['toolList'] })
-      queryClient.invalidateQueries({ queryKey: ['groupTools'] })
-      queryClient.invalidateQueries({ queryKey: ['searchTools'] })
+      broadcastInvalidate(toolQueryKeys.detail(uid), toolQueryKeys.arg(uid))
+      void invalidateAndBroadcast(queryClient, [
+        toolQueryKeys.listAll,
+        toolQueryKeys.groupToolsAll,
+        toolQueryKeys.searchAll,
+        libraryQueryKeys.all,
+      ])
     },
   })
 }
@@ -242,7 +256,7 @@ export const useSearchImages = (
   limit: number = 12,
 ) => {
   return useQuery<PaginatedToolImages>({
-    queryKey: ['images', name, offset, limit],
+    queryKey: toolQueryKeys.images(name, offset, limit),
     queryFn: () => searchImages(name, offset, limit),
     enabled: !!name,
     staleTime: 5 * 60 * 1000,
@@ -254,7 +268,7 @@ export const useSearchImages = (
  */
 export const useImageList = (offset: number = 0, limit: number = 12) => {
   return useQuery<PaginatedToolImages>({
-    queryKey: ['imageList', offset, limit],
+    queryKey: toolQueryKeys.imageList(offset, limit),
     queryFn: () => getImageList(offset, limit),
     staleTime: 5 * 60 * 1000,
   })
@@ -265,7 +279,7 @@ export const useImageList = (offset: number = 0, limit: number = 12) => {
  */
 export const useImage = (uid: string) => {
   return useQuery<ToolImagePublic>({
-    queryKey: ['image', uid],
+    queryKey: toolQueryKeys.imageDetail(uid),
     queryFn: () => getImage(uid),
     enabled: !!uid,
     staleTime: 5 * 60 * 1000,
@@ -282,8 +296,11 @@ export const useCreateImage = () => {
   return useMutation({
     mutationFn: (image: ToolImage) => createImage(image),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['images'] })
-      queryClient.invalidateQueries({ queryKey: ['imageList'] })
+      void invalidateAndBroadcast(queryClient, [
+        toolQueryKeys.imagesAll,
+        toolQueryKeys.imageListAll,
+        libraryQueryKeys.all,
+      ])
       toast.success(t('createSuccess'))
     },
     onError: (error: Error) => {
@@ -303,9 +320,12 @@ export const useUpdateImage = () => {
     mutationFn: ({ uid, image }: { uid: string; image: Partial<ToolImage> }) =>
       updateImage(uid, image),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['images'] })
-      queryClient.invalidateQueries({ queryKey: ['image', variables.uid] })
-      queryClient.invalidateQueries({ queryKey: ['imageList'] })
+      void invalidateAndBroadcast(queryClient, [
+        toolQueryKeys.imagesAll,
+        toolQueryKeys.imageDetail(variables.uid),
+        toolQueryKeys.imageListAll,
+        libraryQueryKeys.all,
+      ])
       toast.success(t('updateSuccess'))
     },
     onError: (error: Error) => {
@@ -334,7 +354,7 @@ export const useRefreshDocument = () => {
   return useMutation({
     mutationFn: (uid: string) => refreshDocument(uid),
     onSuccess: (_data, uid) => {
-      queryClient.invalidateQueries({ queryKey: ['tool', uid] })
+      void invalidateAndBroadcast(queryClient, [toolQueryKeys.detail(uid)])
       toast.success(t('refreshSuccess'))
     },
     onError: (error: Error) => {

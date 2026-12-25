@@ -24,10 +24,7 @@
       "updateSuccess": "Database updated",
       "deleteSuccess": "Database deleted",
       "deleteFailed": "Failed to delete: {message}",
-      "deleteFailedGeneric": "Failed to delete",
-      "downloadInProgress": "A download task is already in progress",
-      "downloadNotConfigured": "No download command configured",
-      "downloadSubmitFailed": "Failed to submit download task: {message}"
+      "deleteFailedGeneric": "Failed to delete"
     },
     "genome": {
       "deleteSuccess": "Reference genome deleted",

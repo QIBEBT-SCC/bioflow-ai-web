@@ -1,4 +1,5 @@
 import { clientFetch } from '@/lib/api-client'
+import { readSseStream } from '@/lib/sse'
 import type { CodeNodeType } from '@/types/code'
 import type {
   CodeAgentAvailability,
@@ -56,32 +57,9 @@ export async function streamCodingEvents(
     params: { after: cursor },
   })
   if (!response.body) throw new Error('Empty event stream')
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  try {
-    while (!signal.aborted) {
-      const { value, done } = await reader.read()
-      if (done) break
-      buffer = (buffer + decoder.decode(value, { stream: true })).replace(
-        /\r\n/g,
-        '\n',
-      )
-      let boundary = buffer.indexOf('\n\n')
-      while (boundary >= 0) {
-        const frame = buffer.slice(0, boundary)
-        buffer = buffer.slice(boundary + 2)
-        const data = frame
-          .split('\n')
-          .filter((line) => line.startsWith('data:'))
-          .map((line) => line.slice(5).trimStart())
-          .join('\n')
-        if (data) onEvent(JSON.parse(data) as CodeAgentEvent)
-        boundary = buffer.indexOf('\n\n')
-      }
+  await readSseStream(response, signal, (frames) => {
+    for (const frame of frames) {
+      if (frame.data) onEvent(JSON.parse(frame.data) as CodeAgentEvent)
     }
-  } finally {
-    await reader.cancel().catch(() => {})
-    reader.releaseLock()
-  }
+  })
 }
