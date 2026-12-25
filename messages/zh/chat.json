@@ -133,24 +133,24 @@
         },
         "operation": {
           "add": {
-            "active": "正在添加{subject}",
-            "complete": "已添加{subject}"
+            "active": "正在添加 {subject}",
+            "complete": "已添加 {subject}"
           },
           "create": {
-            "active": "正在创建{subject}",
-            "complete": "已创建{subject}"
+            "active": "正在创建 {subject}",
+            "complete": "已创建 {subject}"
           },
           "delete": {
-            "active": "正在删除{subject}",
-            "complete": "已删除{subject}"
+            "active": "正在删除 {subject}",
+            "complete": "已删除 {subject}"
           },
           "fix": {
             "active": "正在修复{manager}",
             "complete": "已修复{manager}"
           },
           "inspect": {
-            "active": "正在查看{subject}",
-            "complete": "已查看{subject}"
+            "active": "正在查看 {subject}",
+            "complete": "已查看 {subject}"
           },
           "list": {
             "active": "正在列出{manager}",
@@ -168,12 +168,12 @@
             "found": "{count, plural, =0 {未搜索到{manager}} other {搜索到 # 个{manager}}}"
           },
           "switch": {
-            "active": "正在切换到{subject}",
-            "complete": "已切换到{subject}"
+            "active": "正在切换到 {subject}",
+            "complete": "已切换到 {subject}"
           },
           "update": {
-            "active": "正在更新{subject}",
-            "complete": "已更新{subject}"
+            "active": "正在更新 {subject}",
+            "complete": "已更新 {subject}"
           }
         }
       },
