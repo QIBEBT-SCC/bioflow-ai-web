@@ -19,6 +19,9 @@ export async function proxyApiRequest(
   const response = await fetch(targetUrl, {
     method,
     headers,
+    signal: headers.get('accept')?.includes('text/event-stream')
+      ? request.signal
+      : undefined,
     ...(hasBody
       ? {
           body: request.body,

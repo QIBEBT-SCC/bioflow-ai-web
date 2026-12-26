@@ -96,21 +96,15 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max)
 }
 
-export function TaskTimeline({
-  refetchInterval,
-}: {
-  refetchInterval?: number | false
-}) {
+export function TaskTimeline() {
   const [rangeMinutes, setRangeMinutes] = useState<RangeMinutes>(1440)
   const t = useTranslations('task.timeline')
   const [selected, setSelected] = useState<Set<TimelineNodeStatus>>(
     () => new Set(),
   )
   const [now, setNow] = useState(() => Date.now())
-  const { data, dataUpdatedAt, isFetching, isLoading, isError } = useTimeline(
-    rangeMinutes,
-    refetchInterval,
-  )
+  const { data, dataUpdatedAt, isFetching, isLoading, isError } =
+    useTimeline(rangeMinutes)
   const tasks = useMemo(() => normalizeTasks(data?.data ?? []), [data?.data])
 
   function toggleStatus(status: StatusFilter) {

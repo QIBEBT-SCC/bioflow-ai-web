@@ -17,43 +17,35 @@ export function useWorkflowMonitorRuns(
   offset: number,
   limit: number,
   status?: WorkflowRunStatusV2,
-  refetchInterval?: number | false,
 ) {
   return useQuery<PaginatedWorkflowRunsV2>({
+    refetchOnReconnect: false,
     queryKey: monitorQueryKeys.runs(offset, limit, status),
     queryFn: () => getWorkflowMonitorRuns(offset, limit, status),
-    refetchOnWindowFocus: true,
-    refetchInterval,
   })
 }
 
-export function useRunStats(refetchInterval: number | false) {
+export function useRunStats() {
   return useQuery({
+    refetchOnReconnect: false,
     queryKey: monitorQueryKeys.stats,
     queryFn: getRunStats,
-    refetchOnWindowFocus: true,
-    refetchInterval,
   })
 }
 
-export function useTimeline(minutes: number, refetchInterval?: number | false) {
+export function useTimeline(minutes: number) {
   return useQuery({
+    refetchOnReconnect: false,
     queryKey: monitorQueryKeys.timeline(minutes),
     queryFn: () => getTimeline(minutes),
-    refetchInterval,
   })
 }
 
-export function useRunTasks(
-  uid: string,
-  generation: number,
-  settled: boolean,
-  refetchInterval?: number | false,
-) {
+export function useRunTasks(uid: string, generation: number, settled: boolean) {
   return useQuery({
+    refetchOnReconnect: false,
     // Switching to the settled key fetches the final snapshot even if the live query is fresh.
     queryKey: monitorQueryKeys.tasks(uid, generation, settled),
     queryFn: () => getRunTasks(uid),
-    refetchInterval: settled ? false : refetchInterval,
   })
 }
