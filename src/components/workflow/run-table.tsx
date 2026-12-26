@@ -52,7 +52,11 @@ export function RunTables({
   )
   const [expandedRuns, setExpandedRuns] = useState<Set<string>>(() => new Set())
   const limit = 10
-  const { data: runsPage, isLoading } = useWorkflowMonitorRuns(
+  const {
+    data: runsPage,
+    isLoading,
+    isError,
+  } = useWorkflowMonitorRuns(
     page * limit,
     limit,
     statusFilter === 'all' ? undefined : statusFilter,
@@ -61,6 +65,10 @@ export function RunTables({
   const runs = runsPage?.data ?? []
   const runCount = runsPage?.total ?? 0
   const totalPages = Math.ceil(runCount / limit)
+  if (runsPage && page > Math.max(0, totalPages - 1)) {
+    setPage(Math.max(0, totalPages - 1))
+    setExpandedRuns(new Set())
+  }
   const dateFormatter = useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {
@@ -115,6 +123,11 @@ export function RunTables({
         </div>
       </div>
 
+      {isError && (
+        <p role='alert' className='text-sm text-destructive'>
+          {t('table.error')}
+        </p>
+      )}
       <div className='overflow-hidden rounded-xl border bg-card'>
         <Table className='table-fixed'>
           <TableHeader>
@@ -165,7 +178,7 @@ export function RunTables({
                   </TableCell>
                 </TableRow>
               ))
-            ) : runs.length === 0 ? (
+            ) : isError && !runsPage ? null : runs.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={8} className='h-32 text-center'>
                   <div className='flex flex-col items-center justify-center text-muted-foreground'>
@@ -299,9 +312,9 @@ export function RunTables({
                           <div className='border-y border-dashed p-4 sm:p-5'>
                             <RunTaskList
                               runUid={run.uid}
-                              refetchInterval={
-                                run.settled ? false : refetchInterval
-                              }
+                              generation={run.generation}
+                              settled={run.settled}
+                              refetchInterval={refetchInterval}
                             />
                           </div>
                         </TableCell>

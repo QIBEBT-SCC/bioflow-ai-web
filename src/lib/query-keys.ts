@@ -72,11 +72,18 @@ export const workflowQueryKeys = {
   detail: (uid: string) => ['workflow', uid] as const,
 }
 
+export const monitorQueryKeys = {
+  all: ['workflow-monitor'] as const,
+  runs: (offset: number, limit: number, status?: WorkflowRunStatusV2) =>
+    ['workflow-monitor', 'runs', offset, limit, status] as const,
+  stats: ['workflow-monitor', 'stats'] as const,
+  timeline: (minutes: number) =>
+    ['workflow-monitor', 'timeline', minutes] as const,
+  tasks: (uid: string, generation: number, settled: boolean) =>
+    ['workflow-monitor', 'tasks', uid, generation, settled] as const,
+}
+
 export const runQueryKeys = {
-  all: ['runs'] as const,
-  monitor: (offset: number, limit: number, status?: WorkflowRunStatusV2) =>
-    ['runs', 'monitor', offset, limit, status] as const,
-  stats: () => ['runStats'] as const,
   detail: (uid: string) => ['run', uid] as const,
   parent: (parentRunUid: string) => ['run-parent', parentRunUid] as const,
   files: (runUid: string, generation?: number) =>
@@ -88,8 +95,6 @@ export const runQueryKeys = {
 
 export const nodeRunQueryKeys = {
   all: ['node-runs'] as const,
-  recent: (hours: number) => ['node-runs', 'recent', hours] as const,
-  byRun: (runUid: string) => ['node-runs', 'run', runUid] as const,
   detail: (uid: string) => ['node-runs', uid] as const,
   monitor: (uid: string) => ['node-runs', uid, 'monitor'] as const,
   log: (uid: string) => ['node-runs', uid, 'log'] as const,

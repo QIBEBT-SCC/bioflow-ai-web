@@ -21,7 +21,11 @@ import { useCancelProjectWorkflowRuns } from '@/hooks/use-project-workflow'
 import { useCancelRun } from '@/hooks/use-run'
 import { ClientApiError } from '@/lib/api-client'
 import { invalidateAndBroadcast } from '@/lib/cache-sync'
-import { projectQueryKeys, runQueryKeys } from '@/lib/query-keys'
+import {
+  monitorQueryKeys,
+  projectQueryKeys,
+  runQueryKeys,
+} from '@/lib/query-keys'
 
 interface CancelRunButtonProps {
   runUid: string
@@ -59,7 +63,7 @@ export function CancelRunButton({
         toast.info(t('alreadyFinished'))
         await invalidateAndBroadcast(queryClient, [
           runQueryKeys.detail(runUid),
-          runQueryKeys.all,
+          monitorQueryKeys.all,
           projectQueryKeys.all,
         ])
       } else {

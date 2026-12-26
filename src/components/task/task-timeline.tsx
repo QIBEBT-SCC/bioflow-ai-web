@@ -5,6 +5,7 @@ import { CalendarRangeIcon, Clock3Icon, Loader2Icon } from 'lucide-react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState } from 'react'
+import type { TimelineTask } from '@/app/actions/workflow-monitor'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 import {
@@ -21,10 +22,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { MonitorRows } from '@/components/workflow/monitor-rows'
 import { RunStatusIcon } from '@/components/workflow/run-status'
-import { useRecentTasks } from '@/hooks/use-task'
+import { useTimeline } from '@/hooks/use-workflow-monitor'
+import { formatDurationSeconds } from '@/lib/run-duration'
 import { RUN_STATUS_APPEARANCE, statusToneClasses } from '@/lib/status'
-import { type NodeRunRecordV2, NodeRunStatusV2 } from '@/types/workflow-v2'
+import { NodeRunStatusV2 } from '@/types/workflow-v2'
 
 const RANGE_OPTIONS = [
   { minutes: 4320, labelKey: 'last3Days' },
@@ -59,8 +62,9 @@ const ACTIVE_NODE_RUN_STATUSES = new Set<NodeRunStatusV2>([
 type RangeMinutes = (typeof RANGE_OPTIONS)[number]['minutes']
 type StatusFilter = TimelineNodeStatus | 'all'
 
-interface TimelineItem {
-  task: NodeRunRecordV2
+interface TimelineItem
+  extends Pick<TimelineTask, 'uid' | 'name' | 'run_name' | 'owner_username'> {
+  status: TimelineNodeStatus
   startTime: number
   endTime: number
   startPercent: number
@@ -73,18 +77,19 @@ function parseTime(value?: string | null) {
   return Number.isNaN(time) ? null : time
 }
 
-function getTaskInterval(task: NodeRunRecordV2, now: number) {
-  const startTime = parseTime(task.start_time) ?? parseTime(task.create_time)
-  if (startTime === null) return null
-
-  const recordedEndTime = parseTime(task.end_time)
-  const isActive = ACTIVE_NODE_RUN_STATUSES.has(task.status)
-  const endTime = recordedEndTime ?? (isActive ? now : startTime)
-
-  return {
-    startTime,
-    endTime: Math.max(startTime, endTime),
-  }
+function normalizeTasks(tasks: TimelineTask[]) {
+  return tasks
+    .flatMap((task) => {
+      const startTime =
+        parseTime(task.start_time) ?? parseTime(task.create_time)
+      if (startTime === null || task.status === NodeRunStatusV2.BLOCKED)
+        return []
+      const endTime =
+        parseTime(task.end_time) ??
+        (ACTIVE_NODE_RUN_STATUSES.has(task.status) ? null : startTime)
+      return [{ task, status: task.status, startTime, endTime }]
+    })
+    .sort((a, b) => b.startTime - a.startTime)
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -97,15 +102,26 @@ export function TaskTimeline({
   refetchInterval?: number | false
 }) {
   const [rangeMinutes, setRangeMinutes] = useState<RangeMinutes>(1440)
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const t = useTranslations('task.timeline')
+  const [selected, setSelected] = useState<Set<TimelineNodeStatus>>(
+    () => new Set(),
+  )
   const [now, setNow] = useState(() => Date.now())
-  // The API takes whole hours; short ranges are trimmed client-side below.
-  const {
-    data: tasks = [],
-    dataUpdatedAt,
-    isFetching,
-    isLoading,
-  } = useRecentTasks(Math.ceil(rangeMinutes / 60), refetchInterval)
+  const { data, dataUpdatedAt, isFetching, isLoading, isError } = useTimeline(
+    rangeMinutes,
+    refetchInterval,
+  )
+  const tasks = useMemo(() => normalizeTasks(data?.data ?? []), [data?.data])
+
+  function toggleStatus(status: StatusFilter) {
+    setSelected((current) => {
+      if (status === 'all') return new Set<TimelineNodeStatus>()
+      const next = new Set(current)
+      if (next.has(status)) next.delete(status)
+      else next.add(status)
+      return next
+    })
+  }
 
   useEffect(() => {
     // Short ranges need a finer clock so the axis doesn't jump visibly.
@@ -135,27 +151,24 @@ export function TaskTimeline({
       }
     })
 
-    const items = tasks
-      .map((task): TimelineItem | null => {
-        const interval = getTaskInterval(task, effectiveNow)
-        if (!interval) return null
-        if (interval.endTime < rangeStart || interval.startTime > rangeEnd) {
-          return null
-        }
-
-        const visibleStart = clamp(interval.startTime, rangeStart, rangeEnd)
-        const visibleEnd = clamp(interval.endTime, rangeStart, rangeEnd)
-
-        return {
-          task,
-          startTime: interval.startTime,
-          endTime: interval.endTime,
-          startPercent: ((visibleStart - rangeStart) / duration) * 100,
-          widthPercent: ((visibleEnd - visibleStart) / duration) * 100,
-        }
+    const items: TimelineItem[] = []
+    for (const { task, status, startTime, endTime: recordedEnd } of tasks) {
+      const endTime = Math.max(startTime, recordedEnd ?? rangeEnd)
+      if (endTime < rangeStart || startTime > rangeEnd) continue
+      const visibleStart = clamp(startTime, rangeStart, rangeEnd)
+      const visibleEnd = clamp(endTime, rangeStart, rangeEnd)
+      items.push({
+        uid: task.uid,
+        status,
+        name: task.name,
+        run_name: task.run_name,
+        owner_username: task.owner_username,
+        startTime,
+        endTime,
+        startPercent: ((visibleStart - rangeStart) / duration) * 100,
+        widthPercent: ((visibleEnd - visibleStart) / duration) * 100,
       })
-      .filter((item): item is TimelineItem => item !== null)
-      .sort((a, b) => b.startTime - a.startTime)
+    }
 
     return { items, ticks }
   }, [effectiveNow, rangeMinutes, tasks])
@@ -173,19 +186,17 @@ export function TaskTimeline({
     }
 
     for (const item of timeline.items) {
-      if (item.task.status !== NodeRunStatusV2.BLOCKED) {
-        result[item.task.status]++
-      }
+      result[item.status]++
     }
     return result
   }, [timeline.items])
 
   const visibleItems = useMemo(
     () =>
-      statusFilter === 'all'
+      selected.size === 0
         ? timeline.items
-        : timeline.items.filter((item) => item.task.status === statusFilter),
-    [statusFilter, timeline.items],
+        : timeline.items.filter((item) => selected.has(item.status)),
+    [selected, timeline.items],
   )
 
   return (
@@ -197,18 +208,29 @@ export function TaskTimeline({
       />
       <TimelineStatusFilters
         counts={counts}
-        statusFilter={statusFilter}
+        selected={selected}
         visibleCount={visibleItems.length}
-        onStatusChange={setStatusFilter}
+        onStatusChange={toggleStatus}
       />
 
       <CardContent className='px-0'>
+        {isError && (
+          <p role='alert' className='px-5 py-2 text-sm text-destructive'>
+            {t('error')}
+          </p>
+        )}
+        {data?.has_more && (
+          <p className='px-5 py-2 text-xs text-muted-foreground'>
+            {t('truncated', { count: data.data.length })}
+          </p>
+        )}
         {isLoading ? (
           <TimelineSkeleton />
-        ) : visibleItems.length === 0 ? (
+        ) : isError && !data ? null : visibleItems.length === 0 ? (
           <TimelineEmptyState />
         ) : (
           <TimelineChart
+            key={`${rangeMinutes}-${Array.from(selected).join()}`}
             items={visibleItems}
             ticks={timeline.ticks}
             rangeMinutes={rangeMinutes}
@@ -278,14 +300,14 @@ function TimelineHeader({
 
 interface TimelineStatusFiltersProps {
   counts: Record<TimelineNodeStatus | 'all', number>
-  statusFilter: StatusFilter
+  selected: ReadonlySet<TimelineNodeStatus>
   visibleCount: number
   onStatusChange: (status: StatusFilter) => void
 }
 
 function TimelineStatusFilters({
   counts,
-  statusFilter,
+  selected,
   visibleCount,
   onStatusChange,
 }: TimelineStatusFiltersProps) {
@@ -295,11 +317,11 @@ function TimelineStatusFilters({
     <div className='flex items-center gap-2 overflow-x-auto border-y bg-muted/20 px-5 py-3 sm:px-6'>
       <button
         type='button'
-        aria-pressed={statusFilter === 'all'}
+        aria-pressed={selected.size === 0}
         onClick={() => onStatusChange('all')}
         className={cn(
           'shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-          statusFilter === 'all'
+          selected.size === 0
             ? 'border-foreground/15 bg-foreground text-background'
             : 'bg-background text-muted-foreground hover:text-foreground',
         )}
@@ -310,12 +332,12 @@ function TimelineStatusFilters({
         <button
           key={option.value}
           type='button'
-          aria-pressed={statusFilter === option.value}
+          aria-pressed={selected.has(option.value)}
           onClick={() => onStatusChange(option.value)}
           className={cn(
             'flex shrink-0 items-center gap-2 rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground',
-            statusFilter === option.value &&
-              'border-foreground/20 bg-accent text-foreground shadow-xs',
+            selected.has(option.value) &&
+              'border-foreground/50 bg-accent text-foreground shadow-xs',
           )}
         >
           <span
@@ -364,6 +386,19 @@ interface TimelineChartProps {
 function TimelineChart({ items, ticks, rangeMinutes }: TimelineChartProps) {
   const locale = useLocale()
   const t = useTranslations('task')
+  const dateTimeFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+      }),
+    [locale],
+  )
   const axisFormatter = useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {
@@ -409,11 +444,18 @@ function TimelineChart({ items, ticks, rangeMinutes }: TimelineChartProps) {
         </div>
 
         <TooltipProvider delayDuration={150}>
-          <div className='max-h-[416px] overflow-y-auto'>
-            {items.map((item) => (
-              <TimelineRow key={item.task.uid} item={item} ticks={ticks} />
-            ))}
-          </div>
+          <MonitorRows
+            items={items}
+            height={416}
+            rowHeight={65}
+            renderRow={(item) => (
+              <TimelineRow
+                item={item}
+                ticks={ticks}
+                dateTimeFormatter={dateTimeFormatter}
+              />
+            )}
+          />
         </TooltipProvider>
       </div>
     </div>
@@ -421,66 +463,41 @@ function TimelineChart({ items, ticks, rangeMinutes }: TimelineChartProps) {
 }
 
 interface TimelineRowProps {
+  dateTimeFormatter: Intl.DateTimeFormat
   item: TimelineItem
   ticks: TimelineTick[]
 }
 
-function TimelineRow({ item, ticks }: TimelineRowProps) {
-  const locale = useLocale()
+function TimelineRow({ item, ticks, dateTimeFormatter }: TimelineRowProps) {
   const t = useTranslations('task')
-  const tone = statusToneClasses[RUN_STATUS_APPEARANCE[item.task.status].tone]
+  const tone = statusToneClasses[RUN_STATUS_APPEARANCE[item.status].tone]
   const statusOption = STATUS_OPTIONS.find(
-    (option) => option.value === item.task.status,
+    (option) => option.value === item.status,
   )
-  const durationSeconds = Math.max(
-    0,
-    Math.floor((item.endTime - item.startTime) / 1000),
-  )
-  const duration =
-    durationSeconds < 60
-      ? t('duration.seconds', { seconds: durationSeconds })
-      : durationSeconds < 3600
-        ? t('duration.minutesSeconds', {
-            minutes: Math.floor(durationSeconds / 60),
-            seconds: durationSeconds % 60,
-          })
-        : t('duration.hoursMinutes', {
-            hours: Math.floor(durationSeconds / 3600),
-            minutes: Math.floor((durationSeconds % 3600) / 60),
-          })
-  const dateTimeFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hourCycle: 'h23',
-      }),
-    [locale],
+  const duration = formatDurationSeconds(
+    (item.endTime - item.startTime) / 1000,
+    (key, values) => t(`duration.${key}`, values),
   )
   const startedAt = dateTimeFormatter.format(item.startTime)
 
   return (
-    <div className='group/row grid grid-cols-[280px_minmax(640px,1fr)] border-b last:border-b-0 hover:bg-muted/20'>
-      <div className='sticky left-0 z-10 flex h-16 min-w-0 items-center gap-3 border-r bg-card px-5 group-hover/row:bg-muted/20'>
-        <RunStatusIcon status={item.task.status} className='size-4' />
+    <div className='group/row grid grid-cols-[280px_minmax(640px,1fr)] border-b hover:bg-muted/20'>
+      <div className='sticky left-0 z-10 flex h-[64px] min-w-0 items-center gap-3 border-r bg-card px-5 group-hover/row:bg-muted/20'>
+        <RunStatusIcon status={item.status} className='size-4' />
         <div className='min-w-0'>
           <Link
-            href={`/task/${item.task.uid}`}
+            href={`/task/${item.uid}`}
             className='block truncate text-sm font-medium hover:underline'
           >
-            {item.task.name}
+            {item.name}
           </Link>
           <p className='mt-0.5 truncate text-xs text-muted-foreground'>
-            {item.task.run_name}
+            {item.run_name}
           </p>
         </div>
       </div>
 
-      <div className='relative h-16 overflow-hidden'>
+      <div className='relative h-[64px] overflow-hidden'>
         {ticks.map((tick) => (
           <div
             key={tick.time}
@@ -492,8 +509,8 @@ function TimelineRow({ item, ticks }: TimelineRowProps) {
         <Tooltip>
           <TooltipTrigger asChild>
             <Link
-              href={`/task/${item.task.uid}`}
-              aria-label={t('timeline.openTask', { name: item.task.name })}
+              href={`/task/${item.uid}`}
+              aria-label={t('timeline.openTask', { name: item.name })}
               className={cn(
                 'absolute top-[18px] flex h-7 min-w-2 items-center overflow-hidden rounded-md border px-2 text-[11px] font-medium shadow-xs transition-[filter,transform] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                 tone.badge,
@@ -504,7 +521,7 @@ function TimelineRow({ item, ticks }: TimelineRowProps) {
                 maxWidth: `${Math.max(0.5, 100 - item.startPercent)}%`,
               }}
             >
-              {item.task.status === NodeRunStatusV2.RUNNING ? (
+              {item.status === NodeRunStatusV2.RUNNING ? (
                 <span className='absolute inset-0 animate-pulse bg-info/10 motion-reduce:animate-none' />
               ) : null}
               <span className='relative truncate'>{duration}</span>
@@ -517,14 +534,12 @@ function TimelineRow({ item, ticks }: TimelineRowProps) {
           >
             <div className='space-y-2'>
               <div className='flex items-start justify-between gap-3'>
-                <p className='font-medium leading-snug'>{item.task.name}</p>
+                <p className='font-medium leading-snug'>{item.name}</p>
                 <span className='shrink-0 text-[10px] font-medium uppercase tracking-wide text-muted-foreground'>
                   {statusOption ? t(`status.${statusOption.labelKey}`) : null}
                 </span>
               </div>
-              <p className='truncate text-muted-foreground'>
-                {item.task.run_name}
-              </p>
+              <p className='truncate text-muted-foreground'>{item.run_name}</p>
               <dl className='grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t pt-2 text-[11px]'>
                 <dt className='text-muted-foreground'>
                   {t('timeline.startedAt')}
@@ -537,9 +552,7 @@ function TimelineRow({ item, ticks }: TimelineRowProps) {
                 <dt className='text-muted-foreground'>
                   {t('timeline.ownerLabel')}
                 </dt>
-                <dd className='truncate text-right'>
-                  {item.task.owner_username}
-                </dd>
+                <dd className='truncate text-right'>{item.owner_username}</dd>
               </dl>
             </div>
           </TooltipContent>

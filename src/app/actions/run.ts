@@ -16,17 +16,7 @@ import type {
   VcfVariantType,
 } from '@/types/run'
 
-import type {
-  WorkflowRunStatisticsV2,
-  WorkflowRunV2,
-} from '@/types/workflow-v2'
-
-/**
- * 获取运行实例统计信息
- */
-export async function getRunStats(): Promise<WorkflowRunStatisticsV2> {
-  return await clientFetchV2<WorkflowRunStatisticsV2>('/runs/statistics')
-}
+import type { WorkflowRunV2 } from '@/types/workflow-v2'
 
 /**
  * 获取单个运行实例详情

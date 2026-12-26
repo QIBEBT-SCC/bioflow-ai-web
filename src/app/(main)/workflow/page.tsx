@@ -11,7 +11,7 @@ import {
   XCircleIcon,
 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import {
   PageContainer,
   PageHeader,
@@ -28,8 +28,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { RunTables } from '@/components/workflow/run-table'
-import { useRunStats } from '@/hooks/use-run'
-import { nodeRunQueryKeys, runQueryKeys } from '@/lib/query-keys'
+import { useRunStats } from '@/hooks/use-workflow-monitor'
+import { monitorQueryKeys } from '@/lib/query-keys'
 import { useWorkflowStore } from '@/stores/workflowStore'
 import type { WorkflowRunStatisticsV2 } from '@/types/workflow-v2'
 
@@ -45,7 +45,6 @@ export default function WorkflowPage() {
   const locale = useLocale()
   const queryClient = useQueryClient()
   const { refreshInterval, setRefreshInterval } = useWorkflowStore()
-  const [lastRefreshTime, setLastRefreshTime] = useState(new Date())
   const refetchIntervalMs = useMemo(() => {
     if (refreshInterval === 'off') return false
     return (
@@ -53,7 +52,11 @@ export default function WorkflowPage() {
       false
     )
   }, [refreshInterval])
-  const { data: runStats, dataUpdatedAt } = useRunStats(refetchIntervalMs)
+  const {
+    data: runStats,
+    dataUpdatedAt,
+    isError,
+  } = useRunStats(refetchIntervalMs)
   const timeFormatter = useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {
@@ -65,16 +68,9 @@ export default function WorkflowPage() {
     [locale],
   )
 
-  useEffect(() => {
-    if (dataUpdatedAt > 0) setLastRefreshTime(new Date(dataUpdatedAt))
-  }, [dataUpdatedAt])
-
-  const handleForceRefresh = useCallback(() => {
-    setLastRefreshTime(new Date())
-    void queryClient.invalidateQueries({ queryKey: runQueryKeys.all })
-    void queryClient.invalidateQueries({ queryKey: runQueryKeys.stats() })
-    void queryClient.invalidateQueries({ queryKey: nodeRunQueryKeys.all })
-  }, [queryClient])
+  const handleForceRefresh = () => {
+    void queryClient.invalidateQueries({ queryKey: monitorQueryKeys.all })
+  }
 
   return (
     <PageShell breadcrumbs={[{ label: t('title') }]}>
@@ -90,7 +86,9 @@ export default function WorkflowPage() {
                   <Clock3Icon className='size-4' />
                   <span className='tabular-nums'>
                     {t('refresh.updatedAt', {
-                      time: timeFormatter.format(lastRefreshTime),
+                      time: dataUpdatedAt
+                        ? timeFormatter.format(dataUpdatedAt)
+                        : '—',
                     })}
                   </span>
                 </div>
@@ -127,7 +125,14 @@ export default function WorkflowPage() {
             }
           />
 
-          <RunStatsSidebar stats={runStats} />
+          <div className='2xl:sticky 2xl:top-0 2xl:col-start-1 2xl:row-start-2'>
+            {isError && (
+              <p role='alert' className='text-sm text-destructive'>
+                {t('refresh.error')}
+              </p>
+            )}
+            <RunStatsSidebar stats={runStats} />
+          </div>
 
           <div className='min-w-0 space-y-6 2xl:col-start-2 2xl:row-start-2'>
             <TaskTimeline refetchInterval={refetchIntervalMs} />
@@ -155,42 +160,42 @@ function RunStatsSidebar({ stats }: { stats?: WorkflowRunStatisticsV2 }) {
   const cards = [
     {
       key: 'total',
-      value: stats?.total ?? 0,
+      value: stats?.total ?? '—',
       icon: ActivityIcon,
       iconClassName: 'text-muted-foreground',
       valueClassName: '',
     },
     {
       key: 'pending',
-      value: stats?.pending ?? 0,
+      value: stats?.pending ?? '—',
       icon: Clock3Icon,
       iconClassName: 'text-warning',
       valueClassName: 'text-warning',
     },
     {
       key: 'running',
-      value: stats?.running ?? 0,
+      value: stats?.running ?? '—',
       icon: Loader2Icon,
       iconClassName: 'text-info',
       valueClassName: 'text-info',
     },
     {
       key: 'succeeded',
-      value: stats?.succeeded ?? 0,
+      value: stats?.succeeded ?? '—',
       icon: CheckCircle2Icon,
       iconClassName: 'text-success',
       valueClassName: 'text-success',
     },
     {
       key: 'failed',
-      value: stats?.failed ?? 0,
+      value: stats?.failed ?? '—',
       icon: XCircleIcon,
       iconClassName: 'text-destructive',
       valueClassName: 'text-destructive',
     },
     {
       key: 'cancelled',
-      value: stats?.cancelled ?? 0,
+      value: stats?.cancelled ?? '—',
       icon: CircleSlashIcon,
       iconClassName: 'text-muted-foreground',
       valueClassName: 'text-muted-foreground',
@@ -198,7 +203,7 @@ function RunStatsSidebar({ stats }: { stats?: WorkflowRunStatisticsV2 }) {
   ] as const
 
   return (
-    <aside className='2xl:sticky 2xl:top-0 2xl:col-start-1 2xl:row-start-2 2xl:self-start'>
+    <aside>
       <Card className='gap-0 overflow-hidden py-0'>
         <CardHeader className='hidden border-b px-4 py-3 2xl:flex'>
           <CardTitle className='text-sm font-medium'>{t('title')}</CardTitle>
