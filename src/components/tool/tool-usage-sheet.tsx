@@ -7,6 +7,9 @@ import {
   Clock,
   ExternalLink,
   FileStack,
+  FolderKanban,
+  GitFork,
+  Globe,
   Loader2,
   Network,
   XCircle,
@@ -128,37 +131,75 @@ function WorkflowUsageItem({
   close: () => void
   t: ReturnType<typeof useTranslations>
 }) {
+  const projectId = usage.source_type === 'project' ? usage.project_id : null
+  const isTemplate = usage.source_type === 'template'
+  const cardHref =
+    projectId !== null
+      ? `/editor?workflowUid=${usage.uid}&projectId=${projectId}`
+      : usage.source_type === 'subgraph'
+        ? `/editor?workflowUid=${usage.uid}&from=subgraph`
+        : `/editor?workflowUid=${usage.uid}`
+  const TitleIcon = projectId !== null ? Network : isTemplate ? Globe : GitFork
+  const projectLabel =
+    projectId !== null
+      ? usage.project_name || t('projectFallback', { id: projectId })
+      : ''
+
   return (
-    <Link
-      href={
-        usage.project_id
-          ? `/editor?workflowUid=${usage.uid}&projectId=${usage.project_id}`
-          : `/editor?workflowUid=${usage.uid}${usage.subgraph ? '&from=subgraph' : ''}`
-      }
-      onClick={close}
-      className='group block rounded-lg border p-4 transition-colors hover:bg-muted/50'
-    >
+    <div className='group relative rounded-lg border p-4 transition-colors hover:bg-muted/50'>
       <div className='flex items-start justify-between gap-3'>
         <div className='min-w-0 space-y-1'>
           <div className='flex items-center gap-2'>
-            <Network className='size-4 shrink-0 text-primary' />
-            <span className='truncate font-medium'>{usage.name}</span>
+            <TitleIcon className='size-4 shrink-0 text-primary' />
+            <Link
+              href={cardHref}
+              onClick={close}
+              className='truncate font-medium after:absolute after:inset-0 group-hover:text-primary'
+            >
+              {usage.name}
+            </Link>
           </div>
           <p className='line-clamp-2 text-sm text-muted-foreground'>
             {usage.description || t('noDescription')}
           </p>
-          <div className='flex gap-2 pt-1'>
+          <div className='flex flex-wrap items-center gap-2 pt-1'>
             <Badge variant='secondary'>
               {t('nodeCount', { count: usage.node_count })}
             </Badge>
-            <Badge variant='outline'>
-              {usage.public ? t('public') : t('private')}
-            </Badge>
+            {projectId !== null ? (
+              <Badge
+                asChild
+                variant='outline'
+                className='relative z-10 max-w-full hover:border-primary/40 hover:bg-primary/5 hover:text-primary'
+              >
+                <Link
+                  href={`/project/${projectId}?tab=workflows`}
+                  onClick={close}
+                  title={t('openProject', { name: projectLabel })}
+                >
+                  <FolderKanban className='size-3 shrink-0' />
+                  <span className='truncate'>{projectLabel}</span>
+                </Link>
+              </Badge>
+            ) : isTemplate ? (
+              <Badge
+                variant='outline'
+                className='border-primary/30 bg-primary/10 text-primary'
+              >
+                <Globe className='size-3 shrink-0' />
+                {t('sharedTemplate')}
+              </Badge>
+            ) : (
+              <Badge variant='outline'>
+                <GitFork className='size-3 shrink-0' />
+                {t('subgraph')}
+              </Badge>
+            )}
           </div>
         </div>
         <ExternalLink className='size-4 shrink-0 text-muted-foreground group-hover:text-foreground' />
       </div>
-    </Link>
+    </div>
   )
 }
 
@@ -282,7 +323,7 @@ export function ToolUsageSheet({
                   <div className='space-y-3'>
                     {usage.workflows.map((item) => (
                       <WorkflowUsageItem
-                        key={item.uid}
+                        key={`${item.source_type}-${item.uid}`}
                         usage={item}
                         close={close}
                         t={t}

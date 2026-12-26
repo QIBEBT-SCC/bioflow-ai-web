@@ -66,13 +66,15 @@ export interface PaginatedTools {
   data: SimpleToolInfo[]
 }
 
+export type ToolWorkflowUsageSource = 'project' | 'template' | 'subgraph'
+
 export interface ToolWorkflowUsage {
-  subgraph: boolean
+  source_type: ToolWorkflowUsageSource
   project_id: number | null
+  project_name: string | null
   uid: string
   name: string
   description: string
-  public: boolean
   node_count: number
 }
 
