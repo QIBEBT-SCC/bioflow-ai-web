@@ -26,7 +26,7 @@
       "last1Hour": "近 1 小时",
       "last10Minutes": "近 10 分钟",
       "allStatuses": "全部状态",
-      "truncated": "任务较多，仅显示最近 {count} 条。请缩小时间范围以查看更多细节。",
+      "truncated": "已显示全部活跃任务和最近的历史任务，共 {count} 条。缩小时间范围可查看更多历史记录。",
       "showing": "显示 {visible} / {total}",
       "taskColumn": "任务 / 运行",
       "now": "现在",

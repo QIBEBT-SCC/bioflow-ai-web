@@ -26,7 +26,7 @@
       "last1Hour": "Last 1h",
       "last10Minutes": "Last 10m",
       "allStatuses": "All statuses",
-      "truncated": "Only the latest {count} tasks are shown. Narrow the time range for more detail.",
+      "truncated": "Showing all active tasks and recent history ({count} total). Narrow the time range for more history.",
       "showing": "Showing {visible} / {total}",
       "taskColumn": "Task / Run",
       "now": "Now",

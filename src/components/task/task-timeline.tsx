@@ -25,6 +25,7 @@ import {
 import { MonitorRows } from '@/components/workflow/monitor-rows'
 import { RunStatusIcon } from '@/components/workflow/run-status'
 import { useTimeline } from '@/hooks/use-workflow-monitor'
+import { ACTIVE_NODE_RUN_STATUSES } from '@/lib/monitor-patch'
 import { formatDurationSeconds } from '@/lib/run-duration'
 import { RUN_STATUS_APPEARANCE, statusToneClasses } from '@/lib/status'
 import { NodeRunStatusV2 } from '@/types/workflow-v2'
@@ -51,13 +52,6 @@ const STATUS_OPTIONS = (
     NodeRunStatusV2.CANCELLED,
   ] satisfies TimelineNodeStatus[]
 ).map((value) => ({ value, ...RUN_STATUS_APPEARANCE[value] }))
-
-const ACTIVE_NODE_RUN_STATUSES = new Set<NodeRunStatusV2>([
-  NodeRunStatusV2.PENDING,
-  NodeRunStatusV2.READY,
-  NodeRunStatusV2.QUEUED,
-  NodeRunStatusV2.RUNNING,
-])
 
 type RangeMinutes = (typeof RANGE_OPTIONS)[number]['minutes']
 type StatusFilter = TimelineNodeStatus | 'all'

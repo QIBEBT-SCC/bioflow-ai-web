@@ -31,13 +31,20 @@ export type TimelineTask = Pick<
   | 'end_time'
 >
 
+export const HISTORY_LIMIT = 1000
+export interface TimelineSnapshot {
+  data: TimelineTask[]
+  has_more: boolean
+}
+
 export function getTimeline(minutes: number) {
-  return clientFetchV2<{ data: TimelineTask[]; has_more: boolean }>(
-    '/node-runs/timeline',
-    {
-      params: { minutes: String(minutes) },
+  return clientFetchV2<TimelineSnapshot>('/node-runs/timeline', {
+    params: {
+      minutes: String(minutes),
+      limit: String(HISTORY_LIMIT),
+      include_active: 'true',
     },
-  )
+  })
 }
 
 export function getRunStats() {

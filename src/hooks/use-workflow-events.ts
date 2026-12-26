@@ -2,6 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { applyMonitorPatch } from '@/lib/monitor-patch'
 import { monitorQueryKeys, nodeRunQueryKeys } from '@/lib/query-keys'
 
 /** One connection per active view. Re-read authorized snapshots after each reconnect. */
@@ -16,8 +17,8 @@ export function useWorkflowEvents(
     if (!enabled) return
     const queryKey = uid ? nodeRunQueryKeys.detail(uid) : monitorQueryKeys.all
     const url = runUid
-      ? `/api/v2/runs/events?run_uid=${encodeURIComponent(runUid)}`
-      : '/api/v2/runs/events'
+      ? `/api/v2/runs/events?run_uid=${encodeURIComponent(runUid)}&node_uid=${encodeURIComponent(uid ?? '')}`
+      : '/api/v2/runs/events?patches=true'
     let source: EventSource | undefined
     let fallback: number | undefined
     let retry: number | undefined
@@ -37,6 +38,7 @@ export function useWorkflowEvents(
           if (active())
             await client.invalidateQueries({
               queryKey,
+              exact: Boolean(uid),
               // Settled task snapshots are immutable within a generation.
               predicate: (query) =>
                 uid !== undefined ||
@@ -65,6 +67,19 @@ export function useWorkflowEvents(
         fallback = undefined
         refresh()
       })
+      if (!uid)
+        source.addEventListener('monitor_patch', (event) => {
+          if (!active()) return
+          try {
+            applyMonitorPatch(
+              client,
+              JSON.parse((event as MessageEvent<string>).data),
+              active,
+            )
+          } catch {
+            refresh()
+          }
+        })
       source.onerror = () => {
         poll()
         if (source?.readyState === EventSource.CLOSED)
