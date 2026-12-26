@@ -5,10 +5,11 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { cancelRun, getRun, getRunFiles, getRunStats } from '@/app/actions/run'
+import { cancelRun, getRun, getRunFiles } from '@/app/actions/run'
 import { invalidateAndBroadcast } from '@/lib/cache-sync'
 import {
   downstreamQueryKeys,
+  monitorQueryKeys,
   nodeRunQueryKeys,
   projectQueryKeys,
   runQueryKeys,
@@ -16,34 +17,13 @@ import {
 import { applyRunPatch } from '@/lib/run-patch'
 import type { RunFileNode } from '@/types/run'
 
-import type {
-  WorkflowRunPatchV2,
-  WorkflowRunStatisticsV2,
-  WorkflowRunV2,
-} from '@/types/workflow-v2'
+import type { WorkflowRunPatchV2, WorkflowRunV2 } from '@/types/workflow-v2'
 
 const V2_API_URL = '/api/v2'
 
 // ============================================
 // Run Instance Query Hooks (运行实例查询)
 // ============================================
-
-/**
- * 获取运行实例统计信息
- */
-export const useRunStats = (
-  refetchInterval?:
-    | number
-    | false
-    | ((query: Query<WorkflowRunStatisticsV2>) => number | false | undefined),
-) => {
-  return useQuery<WorkflowRunStatisticsV2>({
-    queryKey: runQueryKeys.stats(),
-    queryFn: () => getRunStats(),
-    refetchOnWindowFocus: true,
-    refetchInterval,
-  })
-}
 
 /**
  * 获取单个运行实例详情
@@ -86,10 +66,7 @@ export const useRunStream = (uid: string) => {
 
     const finalizeSettled = (projectId: number | null) => {
       source.close()
-      const keys: (readonly unknown[])[] = [
-        runQueryKeys.all,
-        runQueryKeys.stats(),
-      ]
+      const keys: (readonly unknown[])[] = [monitorQueryKeys.all]
       if (projectId !== null) {
         keys.push(
           projectQueryKeys.runsAll(String(projectId)),
@@ -138,8 +115,7 @@ export const useCancelRun = () => {
     onSuccess: async (updatedRun, runUid) => {
       queryClient.setQueryData(runQueryKeys.detail(runUid), updatedRun)
       await invalidateAndBroadcast(queryClient, [
-        runQueryKeys.all,
-        runQueryKeys.stats(),
+        monitorQueryKeys.all,
         nodeRunQueryKeys.all,
         runQueryKeys.foreachItemsAll,
         projectQueryKeys.all,

@@ -2,21 +2,11 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import {
-  getRecentTasks,
-  getRunTasks,
-  getTask,
-  getTaskLog,
-  getTaskMonitor,
-} from '@/app/actions/task'
+import { getTask, getTaskLog, getTaskMonitor } from '@/app/actions/task'
 import { appendLogChunk } from '@/lib/log-buffer'
 import { nodeRunQueryKeys } from '@/lib/query-keys'
 import type { MonitorPublic } from '@/types/task'
-import {
-  type NodeRunRecordV2,
-  NodeRunStatusV2,
-  type NodeRunV2,
-} from '@/types/workflow-v2'
+import { NodeRunStatusV2, type NodeRunV2 } from '@/types/workflow-v2'
 
 const TERMINAL_NODE_RUN_STATUSES = new Set<NodeRunStatusV2>([
   NodeRunStatusV2.SUCCEEDED,
@@ -28,36 +18,6 @@ const TERMINAL_NODE_RUN_STATUSES = new Set<NodeRunStatusV2>([
 // ============================================
 // Query Hooks (数据查询)
 // ============================================
-
-/**
- * 获取最近N小时的任务
- */
-export const useRecentTasks = (
-  hours: number,
-  refetchInterval: number | false = 30 * 1000,
-) => {
-  return useQuery<NodeRunRecordV2[]>({
-    queryKey: nodeRunQueryKeys.recent(hours),
-    queryFn: () => getRecentTasks(hours),
-    refetchInterval,
-  })
-}
-
-/**
- * 获取一个工作流运行当前代的任务
- */
-export const useRunTasks = (
-  runUid: string,
-  enabled: boolean,
-  refetchInterval?: number | false,
-) => {
-  return useQuery<NodeRunRecordV2[]>({
-    queryKey: nodeRunQueryKeys.byRun(runUid),
-    queryFn: () => getRunTasks(runUid),
-    enabled: enabled && !!runUid,
-    refetchInterval,
-  })
-}
 
 /**
  * 获取单个任务详情
@@ -108,7 +68,9 @@ export function useNodeRunLogStream(
     trimmed: boolean
   } | null>(null)
   const initialContentRef = useRef('')
-  initialContentRef.current = initial?.content ?? ''
+  useEffect(() => {
+    initialContentRef.current = initial?.content ?? ''
+  }, [initial?.content])
   const initialOffset = initial?.offset
 
   useEffect(() => {

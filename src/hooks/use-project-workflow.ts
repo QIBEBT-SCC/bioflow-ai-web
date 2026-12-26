@@ -22,6 +22,7 @@ import {
 import { invalidateAndBroadcast } from '@/lib/cache-sync'
 import {
   downstreamQueryKeys,
+  monitorQueryKeys,
   nodeRunQueryKeys,
   projectQueryKeys,
   runQueryKeys,
@@ -134,7 +135,7 @@ export function useRemoveWorkflowFromProject() {
       })
       void invalidateAndBroadcast(queryClient, [
         projectQueryKeys.runsAll(projectId),
-        runQueryKeys.all,
+        monitorQueryKeys.all,
         nodeRunQueryKeys.all,
         sampleQueryKeys.project(projectId),
         sampleQueryKeys.fileMappingsAll(projectId),
@@ -157,8 +158,7 @@ export function useResetProjectWorkflowRuns() {
     onSuccess: async (_, { projectId }) => {
       await invalidateAndBroadcast(queryClient, [
         projectQueryKeys.runsAll(projectId),
-        runQueryKeys.all,
-        runQueryKeys.stats(),
+        monitorQueryKeys.all,
         nodeRunQueryKeys.all,
         sampleQueryKeys.project(projectId),
         sampleQueryKeys.fileMappingsAll(projectId),
@@ -225,8 +225,7 @@ export function useCancelProjectWorkflowRuns() {
       await invalidateAndBroadcast(queryClient, [
         projectQueryKeys.workflowsAll(projectId),
         projectQueryKeys.runsAll(projectId),
-        runQueryKeys.all,
-        runQueryKeys.stats(),
+        monitorQueryKeys.all,
         nodeRunQueryKeys.all,
         runQueryKeys.foreachItemsAll,
       ])

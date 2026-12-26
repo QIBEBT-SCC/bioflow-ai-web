@@ -1,22 +1,6 @@
 import { clientFetchV2 } from '@/lib/api-client'
 import type { MonitorPublic } from '@/types/task'
-import type { NodeRunRecordV2, NodeRunV2 } from '@/types/workflow-v2'
-
-/**
- * 获取最近N小时的任务
- */
-export async function getRecentTasks(
-  hours: number,
-): Promise<NodeRunRecordV2[]> {
-  return await clientFetchV2<NodeRunRecordV2[]>(`/node-runs/recent/${hours}`)
-}
-
-/**
- * 获取一个工作流运行当前代的全部任务
- */
-export async function getRunTasks(runUid: string): Promise<NodeRunRecordV2[]> {
-  return await clientFetchV2<NodeRunRecordV2[]>(`/runs/${runUid}/node-runs`)
-}
+import type { NodeRunV2 } from '@/types/workflow-v2'
 
 /**
  * 获取单个任务详情
