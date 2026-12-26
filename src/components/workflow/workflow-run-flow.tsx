@@ -18,7 +18,7 @@ import { CancelRunButton } from '@/components/workflow/cancel-run-button'
 import { RunDurationDisplay } from '@/components/workflow/run-duration'
 import { RunStatusBadge } from '@/components/workflow/run-status'
 import { StatusEdge } from '@/components/workflow/status-edge'
-import { useRun } from '@/hooks/use-run'
+import { useRunStream } from '@/hooks/use-run'
 import { useRunFlow } from '@/hooks/use-run-flow'
 import { useSubgraphRun } from '@/hooks/use-subgraph-run'
 import {
@@ -31,7 +31,7 @@ const edgeTypes = { default: StatusEdge }
 
 function RunFlowContent({ uid }: { uid: string }) {
   const t = useTranslations('workflowMonitor')
-  const { data: run } = useRun(uid, 5000)
+  const run = useRunStream(uid)
   const { visibleRun, labels, enter, navigate } = useSubgraphRun(run)
   const { flowNodes, edges, handleNodesChange } = useRunFlow(visibleRun)
 

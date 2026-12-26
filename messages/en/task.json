@@ -26,7 +26,7 @@
       "last1Hour": "Last 1h",
       "last10Minutes": "Last 10m",
       "allStatuses": "All statuses",
-      "truncated": "Only the latest {count} tasks are shown. Narrow the time range for more detail.",
+      "truncated": "Showing all active tasks and recent history ({count} total). Narrow the time range for more history.",
       "showing": "Showing {visible} / {total}",
       "taskColumn": "Task / Run",
       "now": "Now",
@@ -94,14 +94,11 @@
     "title": "Workflow Run Monitor",
     "description": "See workflow status, task timing, and node execution details in one place",
     "refresh": {
+      "live": "Live updates",
       "error": "Could not load statistics. Refresh to retry.",
-      "label": "Auto refresh",
+      "pause": "Pause updates",
+      "paused": "Paused",
       "updatedAt": "Stats updated at {time}",
-      "off": "Off",
-      "seconds10": "Every 10 seconds",
-      "seconds30": "Every 30 seconds",
-      "minute1": "Every minute",
-      "minutes5": "Every 5 minutes",
       "manual": "Refresh now"
     },
     "status": {

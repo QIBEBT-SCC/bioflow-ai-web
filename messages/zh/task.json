@@ -26,7 +26,7 @@
       "last1Hour": "近 1 小时",
       "last10Minutes": "近 10 分钟",
       "allStatuses": "全部状态",
-      "truncated": "任务较多，仅显示最近 {count} 条。请缩小时间范围以查看更多细节。",
+      "truncated": "已显示全部活跃任务和最近的历史任务，共 {count} 条。缩小时间范围可查看更多历史记录。",
       "showing": "显示 {visible} / {total}",
       "taskColumn": "任务 / 运行",
       "now": "现在",
@@ -94,14 +94,11 @@
     "title": "工作流运行监控",
     "description": "在同一处查看工作流运行状态、任务时序与节点执行详情",
     "refresh": {
+      "live": "实时更新",
       "error": "运行统计加载失败，请重新刷新。",
-      "label": "自动刷新",
+      "pause": "暂停更新",
+      "paused": "已暂停",
       "updatedAt": "统计更新于 {time}",
-      "off": "不刷新",
-      "seconds10": "每 10 秒",
-      "seconds30": "每 30 秒",
-      "minute1": "每 1 分钟",
-      "minutes5": "每 5 分钟",
       "manual": "手动刷新"
     },
     "status": {

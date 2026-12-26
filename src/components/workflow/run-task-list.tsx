@@ -29,12 +29,10 @@ export function RunTaskList({
   runUid,
   generation,
   settled,
-  refetchInterval,
 }: {
   runUid: string
   generation: number
   settled: boolean
-  refetchInterval?: number | false
 }) {
   const t = useTranslations('workflowMonitor.tasks')
   const taskT = useTranslations('task')
@@ -44,7 +42,7 @@ export function RunTaskList({
     isLoading,
     isError,
     refetch,
-  } = useRunTasks(runUid, generation, settled, refetchInterval)
+  } = useRunTasks(runUid, generation, settled)
   const dateFormatter = useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {

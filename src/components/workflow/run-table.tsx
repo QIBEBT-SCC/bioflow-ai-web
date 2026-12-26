@@ -39,11 +39,7 @@ import {
 } from '@/lib/status'
 import { WorkflowRunStatusV2 } from '@/types/workflow-v2'
 
-export function RunTables({
-  refetchInterval,
-}: {
-  refetchInterval?: number | false
-}) {
+export function RunTables() {
   const t = useTranslations('workflowMonitor')
   const locale = useLocale()
   const [page, setPage] = useState(0)
@@ -60,7 +56,6 @@ export function RunTables({
     page * limit,
     limit,
     statusFilter === 'all' ? undefined : statusFilter,
-    refetchInterval,
   )
   const runs = runsPage?.data ?? []
   const runCount = runsPage?.total ?? 0
@@ -314,7 +309,6 @@ export function RunTables({
                               runUid={run.uid}
                               generation={run.generation}
                               settled={run.settled}
-                              refetchInterval={refetchInterval}
                             />
                           </div>
                         </TableCell>

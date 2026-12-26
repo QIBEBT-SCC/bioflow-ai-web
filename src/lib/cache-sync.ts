@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { authQueryKeys } from '@/lib/query-keys'
+import { authQueryKeys, monitorQueryKeys } from '@/lib/query-keys'
 import { useChatSidebarStore } from '@/stores/chat-sidebar-store'
 import type { User } from '@/types/auth'
 
@@ -111,7 +111,12 @@ export function subscribeCacheSync(queryClient: QueryClient): () => void {
       if (!Array.isArray(data.queryKeys)) return
       for (const queryKey of data.queryKeys) {
         if (Array.isArray(queryKey)) {
-          void queryClient.invalidateQueries({ queryKey })
+          // Live monitors receive their own stream. Don't resume paused views from another tab.
+          void queryClient.invalidateQueries({
+            queryKey,
+            refetchType:
+              queryKey[0] === monitorQueryKeys.all[0] ? 'none' : 'active',
+          })
         }
       }
       return

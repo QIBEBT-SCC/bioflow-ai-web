@@ -7,11 +7,12 @@ import {
   CircleSlashIcon,
   Clock3Icon,
   Loader2Icon,
+  PauseIcon,
   RefreshCwIcon,
   XCircleIcon,
 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   PageContainer,
   PageHeader,
@@ -20,43 +21,19 @@ import {
 import { TaskTimeline } from '@/components/task/task-timeline'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { RunTables } from '@/components/workflow/run-table'
+import { useWorkflowEvents } from '@/hooks/use-workflow-events'
 import { useRunStats } from '@/hooks/use-workflow-monitor'
 import { monitorQueryKeys } from '@/lib/query-keys'
-import { useWorkflowStore } from '@/stores/workflowStore'
 import type { WorkflowRunStatisticsV2 } from '@/types/workflow-v2'
-
-const REFRESH_INTERVALS = {
-  '10s': 10_000,
-  '30s': 30_000,
-  '1m': 60_000,
-  '5m': 300_000,
-} as const
 
 export default function WorkflowPage() {
   const t = useTranslations('workflowMonitor')
   const locale = useLocale()
   const queryClient = useQueryClient()
-  const { refreshInterval, setRefreshInterval } = useWorkflowStore()
-  const refetchIntervalMs = useMemo(() => {
-    if (refreshInterval === 'off') return false
-    return (
-      REFRESH_INTERVALS[refreshInterval as keyof typeof REFRESH_INTERVALS] ??
-      false
-    )
-  }, [refreshInterval])
-  const {
-    data: runStats,
-    dataUpdatedAt,
-    isError,
-  } = useRunStats(refetchIntervalMs)
+  const [live, setLive] = useState(true)
+  useWorkflowEvents(live)
+  const { data: runStats, dataUpdatedAt, isError } = useRunStats()
   const timeFormatter = useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {
@@ -92,25 +69,20 @@ export default function WorkflowPage() {
                     })}
                   </span>
                 </div>
-                <Select
-                  value={refreshInterval}
-                  onValueChange={setRefreshInterval}
+                <Button
+                  type='button'
+                  variant='outline'
+                  aria-label={live ? t('refresh.pause') : t('refresh.live')}
+                  title={live ? t('refresh.pause') : t('refresh.live')}
+                  onClick={() => setLive((current) => !current)}
                 >
-                  <SelectTrigger className='w-full sm:w-36'>
-                    <SelectValue placeholder={t('refresh.label')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='off'>{t('refresh.off')}</SelectItem>
-                    <SelectItem value='10s'>
-                      {t('refresh.seconds10')}
-                    </SelectItem>
-                    <SelectItem value='30s'>
-                      {t('refresh.seconds30')}
-                    </SelectItem>
-                    <SelectItem value='1m'>{t('refresh.minute1')}</SelectItem>
-                    <SelectItem value='5m'>{t('refresh.minutes5')}</SelectItem>
-                  </SelectContent>
-                </Select>
+                  {live ? (
+                    <span className='size-2 rounded-full bg-emerald-500' />
+                  ) : (
+                    <PauseIcon className='size-4' />
+                  )}
+                  {live ? t('refresh.live') : t('refresh.paused')}
+                </Button>
                 <Button
                   type='button'
                   variant='outline'
@@ -135,7 +107,7 @@ export default function WorkflowPage() {
           </div>
 
           <div className='min-w-0 space-y-6 2xl:col-start-2 2xl:row-start-2'>
-            <TaskTimeline refetchInterval={refetchIntervalMs} />
+            <TaskTimeline />
 
             <section className='space-y-4'>
               <div>
@@ -146,7 +118,7 @@ export default function WorkflowPage() {
                   {t('table.description')}
                 </p>
               </div>
-              <RunTables refetchInterval={refetchIntervalMs} />
+              <RunTables />
             </section>
           </div>
         </div>

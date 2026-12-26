@@ -60,9 +60,24 @@ export const useRunStream = (uid: string) => {
     if (!uid || !hasInitial || isSettled || initialGeneration === undefined)
       return
 
+    const refresh = () =>
+      void queryClient.invalidateQueries({ queryKey: runQueryKeys.detail(uid) })
+    if (typeof EventSource === 'undefined') {
+      const timer = window.setInterval(refresh, 5000)
+      return () => window.clearInterval(timer)
+    }
     const source = new EventSource(`${V2_API_URL}/runs/${uid}/stream`, {
       withCredentials: true,
     })
+
+    let fallback: number | undefined
+    source.onerror = () => {
+      fallback ??= window.setInterval(refresh, 5000)
+    }
+    source.onopen = () => {
+      window.clearInterval(fallback)
+      fallback = undefined
+    }
 
     const finalizeSettled = (projectId: number | null) => {
       source.close()
@@ -81,6 +96,11 @@ export const useRunStream = (uid: string) => {
         const patch = JSON.parse(
           (event as MessageEvent<string>).data,
         ) as WorkflowRunPatchV2
+        if (patch.generation !== initialGeneration) {
+          source.close()
+          refresh()
+          return
+        }
         queryClient.setQueryData<WorkflowRunV2>(
           runQueryKeys.detail(uid),
           (prev) => (prev ? applyRunPatch(prev, patch) : prev),
@@ -99,7 +119,10 @@ export const useRunStream = (uid: string) => {
       void invalidateAndBroadcast(queryClient, [runQueryKeys.detail(uid)])
     })
 
-    return () => source.close()
+    return () => {
+      source.close()
+      window.clearInterval(fallback)
+    }
   }, [uid, hasInitial, isSettled, initialGeneration, queryClient])
 
   return initialRun ?? null

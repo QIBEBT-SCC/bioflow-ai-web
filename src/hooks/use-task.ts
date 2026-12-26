@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { getTask, getTaskLog, getTaskMonitor } from '@/app/actions/task'
+import { useWorkflowEvents } from '@/hooks/use-workflow-events'
 import { appendLogChunk } from '@/lib/log-buffer'
 import { nodeRunQueryKeys } from '@/lib/query-keys'
 import type { MonitorPublic } from '@/types/task'
@@ -23,15 +24,16 @@ const TERMINAL_NODE_RUN_STATUSES = new Set<NodeRunStatusV2>([
  * 获取单个任务详情
  */
 export const useTask = (uid: string) => {
-  return useQuery<NodeRunV2>({
+  const query = useQuery<NodeRunV2>({
     queryKey: nodeRunQueryKeys.detail(uid),
     queryFn: () => getTask(uid),
     enabled: !!uid,
-    refetchInterval: (query) => {
-      const status = query.state.data?.status
-      return status && TERMINAL_NODE_RUN_STATUSES.has(status) ? false : 3_000
-    },
   })
+  useWorkflowEvents(
+    Boolean(query.data && !TERMINAL_NODE_RUN_STATUSES.has(query.data.status)),
+    query.data,
+  )
+  return query
 }
 
 /**
