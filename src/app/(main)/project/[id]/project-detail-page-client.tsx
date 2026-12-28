@@ -33,7 +33,7 @@ export default function ProjectDetailPageClient({
   projectListHref: string
 }) {
   const t = useTranslations('Project.detail')
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
   const tab = useSearchParams().get('tab')
   const params = useParams()
   const projectId = params.id as string
@@ -47,7 +47,7 @@ export default function ProjectDetailPageClient({
     { label: project?.name ?? '…' },
   ]
 
-  if (!project) {
+  if (!project || loading) {
     return (
       <SidebarInset className='flex h-screen flex-col overflow-hidden'>
         <PageTopbar breadcrumbs={breadcrumbs} />
@@ -131,7 +131,7 @@ export default function ProjectDetailPageClient({
               value='workflows'
               className='mt-4 lg:min-h-0 lg:overflow-y-auto lg:pr-2 lg:overscroll-contain lg:[scrollbar-gutter:stable]'
             >
-              <ProjectWorkflowList projectId={projectId} />
+              {canManage && <ProjectWorkflowList projectId={projectId} />}
             </TabsContent>
 
             {/* 下游分析标签页内容 */}

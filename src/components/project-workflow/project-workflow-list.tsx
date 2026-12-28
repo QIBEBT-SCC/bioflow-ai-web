@@ -46,6 +46,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
 import {
   Tooltip,
   TooltipContent,
@@ -57,11 +59,13 @@ import {
   useDownloadWorkflowPackage,
   useProjectWorkflows,
   useRemoveWorkflowFromProject,
+  useToggleProjectWorkflowEnabled,
 } from '@/hooks/use-project-workflow'
 import { useWorkflow } from '@/hooks/use-workflow'
 import { invalidateAndBroadcast } from '@/lib/cache-sync'
 import { workflowQueryKeys } from '@/lib/query-keys'
 import { ExecutionScope } from '@/types/workflow'
+import { ExportProjectWorkflowsDialog } from './export-project-workflows-dialog'
 import { ImportWorkflowDialog } from './import-workflow-dialog'
 import { ResetWorkflowRunsDialog } from './reset-workflow-runs-dialog'
 import { RunWorkflowDialog } from './run-workflow-dialog'
@@ -95,6 +99,7 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
   )
   const removeWorkflowMutation = useRemoveWorkflowFromProject()
   const downloadMutation = useDownloadWorkflowPackage()
+  const toggleEnabledMutation = useToggleProjectWorkflowEnabled()
 
   const toggleExpand = (workflowUid: string) => {
     setExpandedWorkflows((prev) => {
@@ -121,8 +126,9 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className='flex items-center justify-center py-12'>
-          <Loader2 className='size-8 animate-spin text-muted-foreground' />
+        <CardContent aria-busy='true'>
+          <span className='sr-only'>{t('title')}</span>
+          <Skeleton className='h-32' />
         </CardContent>
       </Card>
     )
@@ -131,26 +137,7 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
   return (
     <>
       <Card className='overflow-hidden'>
-        <CardHeader className='border-b bg-muted/20'>
-          <div className='flex items-center justify-between'>
-            <div>
-              <CardTitle>{t('title')}</CardTitle>
-              <CardDescription className='mt-1'>
-                {t('description')}
-              </CardDescription>
-            </div>
-            <div className='flex gap-2'>
-              <Button
-                variant='outline'
-                onClick={() => router.push(`/editor?projectId=${projectId}`)}
-              >
-                {t('create')}
-              </Button>
-              <ImportWorkflowDialog projectId={projectId} />
-            </div>
-          </div>
-        </CardHeader>
-
+        <WorkflowListHeader projectId={projectId} />
         <CardContent className='p-4 sm:p-5'>
           {!workflows || workflows.length === 0 ? (
             <Empty className='border border-dashed py-12'>
@@ -178,6 +165,10 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
                     downloadMutation.isPending &&
                     downloadMutation.variables?.workflowUid ===
                       workflow.workflow_uid
+                  const isTogglingEnabled =
+                    toggleEnabledMutation.isPending &&
+                    toggleEnabledMutation.variables?.workflowUid ===
+                      workflow.workflow_uid
                   const activeCount = workflow.active_run_count ?? 0
                   const cancellingCount = workflow.cancelling_run_count ?? 0
                   const hasActiveRuns = activeCount > 0
@@ -189,57 +180,47 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
                       key={workflow.workflow_uid}
                       className={cn(
                         'overflow-hidden rounded-lg border bg-background shadow-xs transition-colors',
+                        !workflow.enabled && 'bg-muted/15',
                         isExpanded ? 'border-primary/30' : 'hover:bg-muted/20',
                       )}
                     >
                       <div className='flex flex-col gap-4 p-4 md:flex-row md:items-center'>
-                        <button
-                          type='button'
-                          onClick={() => toggleExpand(workflow.workflow_uid)}
-                          className='group flex min-w-0 flex-1 flex-col gap-3 text-left sm:flex-row sm:items-start'
-                        >
-                          {isExpanded ? (
-                            <ChevronDown className='size-5' />
-                          ) : (
-                            <ChevronRight className='size-5' />
-                          )}
-                          <span className='min-w-0 flex-1 space-y-2 pt-0.5'>
-                            <span className='flex flex-wrap items-center gap-2'>
-                              <span className='truncate text-base font-semibold leading-6'>
-                                {workflow.workflow_name}
-                              </span>
-                              {workflow.enabled ? (
-                                <Badge
-                                  variant='outline'
-                                  className='border-success/30 bg-success/10 text-success'
-                                >
-                                  {t('enabled')}
-                                </Badge>
-                              ) : (
-                                <Badge
-                                  variant='outline'
-                                  className='border-muted bg-muted/50 text-muted-foreground'
-                                >
-                                  {t('disabled')}
-                                </Badge>
-                              )}
-                              <Badge
-                                variant='outline'
-                                className={cn(
-                                  isProjectLevel
-                                    ? 'border-info/30 bg-info/10 text-info'
-                                    : 'border-teal-200 bg-teal-50 text-teal-700',
-                                )}
-                              >
-                                {isProjectLevel
-                                  ? t('projectLevel')
-                                  : t('sampleLevel')}
-                              </Badge>
-                            </span>
-                          </span>
-                        </button>
-
+                        <WorkflowSummary
+                          name={workflow.workflow_name}
+                          enabled={workflow.enabled}
+                          isExpanded={isExpanded}
+                          isProjectLevel={isProjectLevel}
+                          onToggle={() => toggleExpand(workflow.workflow_uid)}
+                        />
                         <div className='flex shrink-0 items-center gap-2 self-end md:self-center'>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className='flex items-center px-1'>
+                                <Switch
+                                  checked={workflow.enabled}
+                                  disabled={isTogglingEnabled}
+                                  aria-label={
+                                    workflow.enabled
+                                      ? t('disableWorkflow')
+                                      : t('enableWorkflow')
+                                  }
+                                  onCheckedChange={(checked) =>
+                                    toggleEnabledMutation.mutate({
+                                      projectId,
+                                      workflowUid: workflow.workflow_uid,
+                                      revision: workflow.revision,
+                                      enabled: checked,
+                                    })
+                                  }
+                                />
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              {workflow.enabled
+                                ? t('disableWorkflow')
+                                : t('enableWorkflow')}
+                            </TooltipContent>
+                          </Tooltip>
                           <Button
                             size='icon'
                             variant='outline'
@@ -281,6 +262,7 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
                               <Button
                                 variant='outline'
                                 size='icon'
+                                aria-label={t('editWorkflow')}
                                 className='text-muted-foreground hover:text-primary'
                                 onClick={() =>
                                   router.push(
@@ -298,6 +280,7 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
                               <Button
                                 variant='outline'
                                 size='icon'
+                                aria-label={t('downloadResults')}
                                 className='text-muted-foreground hover:text-primary'
                                 onClick={() =>
                                   downloadMutation.mutate({
@@ -328,6 +311,7 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
                               <Button
                                 variant='outline'
                                 size='icon'
+                                aria-label={t('removeWorkflow')}
                                 className='text-muted-foreground hover:border-destructive/30 hover:text-destructive'
                                 onClick={() =>
                                   setRemovingWorkflow(workflow.workflow_uid)
@@ -405,6 +389,93 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
         </AlertDialogContent>
       </AlertDialog>
     </>
+  )
+}
+
+function WorkflowListHeader({ projectId }: ProjectWorkflowListProps) {
+  const t = useTranslations('Project.workflow')
+  const router = useRouter()
+  return (
+    <CardHeader className='border-b bg-muted/20'>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <div>
+          <CardTitle>{t('title')}</CardTitle>
+          <CardDescription className='mt-1'>{t('description')}</CardDescription>
+        </div>
+        <div className='flex flex-wrap gap-2'>
+          <Button
+            variant='outline'
+            onClick={() => router.push(`/editor?projectId=${projectId}`)}
+          >
+            {t('create')}
+          </Button>
+          <ExportProjectWorkflowsDialog projectId={projectId} />
+          <ImportWorkflowDialog projectId={projectId} />
+        </div>
+      </div>
+    </CardHeader>
+  )
+}
+
+function WorkflowSummary({
+  name,
+  enabled,
+  isExpanded,
+  isProjectLevel,
+  onToggle,
+}: {
+  name: string
+  enabled: boolean
+  isExpanded: boolean
+  isProjectLevel: boolean
+  onToggle: () => void
+}) {
+  const t = useTranslations('Project.workflow')
+  return (
+    <button
+      type='button'
+      onClick={onToggle}
+      aria-expanded={isExpanded}
+      className='group flex min-w-0 flex-1 flex-col gap-3 text-left sm:flex-row sm:items-start'
+    >
+      {isExpanded ? (
+        <ChevronDown className='size-5' />
+      ) : (
+        <ChevronRight className='size-5' />
+      )}
+      <span className='min-w-0 flex-1 space-y-2 pt-0.5'>
+        <span className='flex flex-wrap items-center gap-2'>
+          <span className='truncate text-base font-semibold leading-6'>
+            {name}
+          </span>
+          {enabled ? (
+            <Badge
+              variant='outline'
+              className='border-success/30 bg-success/10 text-success'
+            >
+              {t('enabled')}
+            </Badge>
+          ) : (
+            <Badge
+              variant='outline'
+              className='border-muted bg-muted/50 text-muted-foreground'
+            >
+              {t('disabled')}
+            </Badge>
+          )}
+          <Badge
+            variant='outline'
+            className={cn(
+              isProjectLevel
+                ? 'border-info/30 bg-info/10 text-info'
+                : 'border-primary/30 bg-primary/5 text-primary',
+            )}
+          >
+            {isProjectLevel ? t('projectLevel') : t('sampleLevel')}
+          </Badge>
+        </span>
+      </span>
+    </button>
   )
 }
 

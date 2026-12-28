@@ -31,6 +31,7 @@ import {
   StarredProjectTable,
 } from '@/components/project/project-list'
 import { TagList } from '@/components/project/tag-list'
+import { ProjectFromPackageDialog } from '@/components/project-workflow/workflow-package-import-panel'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -207,7 +208,15 @@ export default function ProjectsPageClient({
         <PageHeader
           title={t('title')}
           description={t('subtitle')}
-          actions={user && user.role >= UserRole.MEMBER && <NewProjectDialog />}
+          actions={
+            user &&
+            user.role >= UserRole.MEMBER && (
+              <>
+                <ProjectFromPackageDialog />
+                <NewProjectDialog />
+              </>
+            )
+          }
         />
         <div className='flex flex-col gap-6 md:flex-row'>
           <TagList selectedTagId={selectedTagId} onTagChange={setSelectedTag} />

@@ -18,6 +18,7 @@ import {
   removeWorkflowFromProject,
   resetProjectWorkflowRuns,
   runWorkflow,
+  setProjectWorkflowEnabled,
 } from '@/app/actions/project-workflow'
 import { invalidateAndBroadcast } from '@/lib/cache-sync'
 import {
@@ -101,9 +102,10 @@ export function useProjectRunStats(projectId: string) {
 // Mutation Hooks (数据变更)
 // ============================================
 
-export function useAddWorkflowToProject() {
+export function useAddWorkflowToProject(targetId?: string) {
   const queryClient = useQueryClient()
   return useMutation({
+    scope: targetId ? { id: `import-templates-${targetId}` } : undefined,
     mutationFn: ({
       projectId,
       data,
@@ -205,6 +207,40 @@ export function useRunWorkflow() {
         projectQueryKeys.runsAll(projectId),
         projectQueryKeys.workflowsAll(projectId),
       ])
+    },
+  })
+}
+
+export function useToggleProjectWorkflowEnabled() {
+  const queryClient = useQueryClient()
+  const t = useTranslations('Project.workflow')
+  return useMutation({
+    mutationFn: ({
+      projectId,
+      workflowUid,
+      revision,
+      enabled,
+    }: {
+      projectId: string
+      workflowUid: string
+      revision: number
+      enabled: boolean
+    }) => setProjectWorkflowEnabled(projectId, workflowUid, revision, enabled),
+    onSuccess: (_, { projectId, workflowUid, enabled }) => {
+      void invalidateAndBroadcast(queryClient, [
+        projectQueryKeys.workflowsAll(projectId),
+        projectQueryKeys.workflow(projectId, workflowUid),
+      ])
+      toast.success(enabled ? t('enableSuccess') : t('disableSuccess'))
+    },
+    onError: (error, { enabled }) => {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : enabled
+            ? t('enableFailed')
+            : t('disableFailed'),
+      )
     },
   })
 }

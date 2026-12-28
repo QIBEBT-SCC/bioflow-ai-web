@@ -35,6 +35,7 @@ import type {
   ToolImage,
   ToolTag,
 } from '@/types/tool'
+import { isAssignableTag } from '@/types/tool'
 
 function ImageSelectionStep({
   searchQuery,
@@ -339,7 +340,7 @@ function AddToolPageContent() {
         description: tool.description,
         help_command: tool.help_doc?.help_command ?? '',
         group_id: tool.group_id ?? 0,
-        tags: tool.tags,
+        tags: tool.tags.filter(isAssignableTag),
         command_template: tool.command_template,
         dynamic_params: tool.dynamic_params,
         immutable_static_params: tool.immutable_static_params ?? null,
@@ -366,7 +367,7 @@ function AddToolPageContent() {
     // 将 ToolConfigValues 转换为 DockerToolCreate
     const requestData: DockerToolCreate = {
       ...toolConfig,
-      tag_ids: toolConfig.tags.map((tag) => tag.id),
+      tag_ids: toolConfig.tags.filter(isAssignableTag).map((tag) => tag.id),
       immutable_static_params: toolConfig.immutable_static_params ?? '',
       modifiable_static_params: toolConfig.modifiable_static_params ?? '',
     }

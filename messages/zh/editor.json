@@ -2,8 +2,8 @@
   "editor": {
     "add_node": "添加节点",
     "check_validity": "检查合法性",
-    "export": "导出配置",
-    "import": "从JSON导入",
+    "export": "导出当前工作流 JSON",
+    "import": "从 JSON 导入当前工作流",
     "image_preview": {
       "title": "图像预览",
       "description": "显示当前运行产生的图片",

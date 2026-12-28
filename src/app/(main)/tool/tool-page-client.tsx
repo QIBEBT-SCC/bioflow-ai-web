@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, Download, FolderPlus, Plus, Search } from 'lucide-react'
+import { ChevronDown, FolderPlus, Plus, Search } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -17,6 +17,7 @@ import {
   PageHeader,
   PageShell,
 } from '@/components/layout/page-shell'
+import { ImportStaticToolsDialog } from '@/components/tool/import-static-tools-dialog'
 import { ToolGroupSidebar } from '@/components/tool/tool-group-sidebar'
 import { ToolList } from '@/components/tool/tool-list'
 import { Button } from '@/components/ui/button'
@@ -24,10 +25,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { useAuth } from '@/hooks/use-auth-query'
+import { UserRole } from '@/types/auth'
 
 const SEARCH_DEBOUNCE_MS = 300
 
@@ -116,6 +118,7 @@ function ToolSearchInput({
 
 export default function ToolsPage() {
   const t = useTranslations('tool.Page')
+  const { user } = useAuth()
   const { replace } = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -169,6 +172,7 @@ export default function ToolsPage() {
                 placeholder={t('searchPlaceholder')}
                 onSearch={setSearchQuery}
               />
+              {user?.role === UserRole.ADMIN && <ImportStaticToolsDialog />}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button>
@@ -187,11 +191,6 @@ export default function ToolsPage() {
                   <DropdownMenuItem>
                     <FolderPlus className='size-4' />
                     {t('createGroup')}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem>
-                    <Download className='size-4' />
-                    {t('importTool')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

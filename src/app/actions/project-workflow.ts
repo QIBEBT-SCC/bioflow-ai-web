@@ -169,3 +169,18 @@ export function shareWorkflow(
     body: JSON.stringify({ revision }),
   })
 }
+
+export function setProjectWorkflowEnabled(
+  projectId: string,
+  workflowUid: string,
+  revision: number,
+  enabled: boolean,
+) {
+  return clientFetch<number>(
+    `/projects/${projectId}/workflows/${workflowUid}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ revision, enabled }),
+    },
+  )
+}
