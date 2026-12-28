@@ -1,8 +1,9 @@
 'use client'
 
-import { UploadIcon } from 'lucide-react'
+import { Loader2, UploadIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
+import { PackageFileDropzone } from '@/components/project-workflow/package-file-dropzone'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,7 +15,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { useImportStaticTools } from '@/hooks/use-workflow-package'
 
 export function ImportStaticToolsDialog() {
@@ -22,6 +22,7 @@ export function ImportStaticToolsDialog() {
   const [open, setOpen] = useState(false)
   const [file, setFile] = useState<File>()
   const registration = useImportStaticTools()
+
   return (
     <Dialog
       open={open}
@@ -37,19 +38,21 @@ export function ImportStaticToolsDialog() {
           {t('staticTitle')}
         </Button>
       </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className='flex flex-col gap-0 overflow-hidden p-0 sm:max-w-lg'>
+        <DialogHeader className='border-b px-6 py-4'>
           <DialogTitle>{t('staticTitle')}</DialogTitle>
           <DialogDescription>{t('staticHint')}</DialogDescription>
         </DialogHeader>
-        <Input
-          type='file'
-          onChange={(event) => setFile(event.target.files?.[0])}
-          accept='.bflow.zip'
-          aria-label={t('staticTitle')}
-          disabled={registration.isPending}
-        />
-        <DialogFooter>
+        <div className='px-6 py-5'>
+          <PackageFileDropzone
+            file={file}
+            title={t('staticUpload')}
+            hint={t('staticUploadSubhint')}
+            disabled={registration.isPending}
+            onSelect={setFile}
+          />
+        </div>
+        <DialogFooter className='border-t bg-muted/20 px-6 py-3.5'>
           <DialogClose asChild>
             <Button
               type='button'
@@ -71,6 +74,9 @@ export function ImportStaticToolsDialog() {
               })
             }
           >
+            {registration.isPending && (
+              <Loader2 className='size-4 animate-spin' />
+            )}
             {t(registration.isPending ? 'registering' : 'register')}
           </Button>
         </DialogFooter>

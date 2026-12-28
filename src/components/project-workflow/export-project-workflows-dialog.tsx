@@ -1,7 +1,13 @@
 'use client'
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { DownloadIcon, PackageOpenIcon } from 'lucide-react'
+import { cn } from 'cn'
+import {
+  DownloadIcon,
+  Loader2,
+  PackageOpenIcon,
+  RefreshCwIcon,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -16,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -52,8 +59,8 @@ export function ExportProjectWorkflowsDialog({
           {t('export')}
         </Button>
       </DialogTrigger>
-      <DialogContent className='max-h-[90dvh] grid-cols-1 gap-4 overflow-y-auto sm:max-w-3xl'>
-        <DialogHeader>
+      <DialogContent className='flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl'>
+        <DialogHeader className='shrink-0 border-b px-6 py-4'>
           <DialogTitle>{t('exportTitle')}</DialogTitle>
           <DialogDescription>{t('exportHint')}</DialogDescription>
         </DialogHeader>
@@ -143,97 +150,154 @@ function ExportForm({ projectId }: { projectId: string }) {
   })
   const error = list.error ?? review.error
   const ready = !error && !list.isFetching && !review.isFetching && review.data
+
   return (
-    <>
-      <div className='grid gap-4 sm:grid-cols-2'>
-        <div className='space-y-3'>
-          <div className='flex flex-wrap items-center justify-between gap-2'>
-            <h3 className='font-medium'>
-              {t('selection', {
-                count: selected.length,
-                total: workflows.length,
-              })}
-            </h3>
-            <Button
-              variant='ghost'
-              size='xs'
-              disabled={download.isPending}
-              onClick={() => setManual(selected.length ? new Set() : null)}
-            >
-              {t(selected.length ? 'clear' : 'enabledOnly')}
-            </Button>
-          </div>
-          <ScrollArea className='h-48 rounded-lg border p-2'>
-            {list.isLoading ? (
-              <Skeleton className='h-36' />
-            ) : !workflows.length ? (
-              <p className='p-2 text-muted-foreground'>{tw('emptyTitle')}</p>
-            ) : (
-              workflows.map((w) => (
+    <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+      <div className='min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5'>
+        <div className='grid gap-4 sm:grid-cols-2'>
+          <section className='flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-xs'>
+            <div className='flex items-center justify-between gap-2 border-b bg-muted/20 px-3.5 py-2.5'>
+              <h3 className='text-sm font-medium tabular-nums'>
+                {t('selection', {
+                  count: selected.length,
+                  total: workflows.length,
+                })}
+              </h3>
+              <Button
+                variant='ghost'
+                size='xs'
+                disabled={download.isPending || !workflows.length}
+                onClick={() => setManual(selected.length ? new Set() : null)}
+              >
+                {t(selected.length ? 'clear' : 'enabledOnly')}
+              </Button>
+            </div>
+
+            <ScrollArea className='h-52'>
+              <div className='space-y-0.5 p-2'>
+                {list.isLoading ? (
+                  <div className='space-y-2 p-2'>
+                    <Skeleton className='h-8 w-full' />
+                    <Skeleton className='h-8 w-full' />
+                    <Skeleton className='h-8 w-3/4' />
+                  </div>
+                ) : !workflows.length ? (
+                  <p className='p-3 text-sm text-muted-foreground'>
+                    {tw('emptyTitle')}
+                  </p>
+                ) : (
+                  workflows.map((w) => (
+                    <Label
+                      key={w.workflow_uid}
+                      className='cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-muted/50'
+                    >
+                      <Checkbox
+                        checked={manual?.has(w.workflow_uid) ?? w.enabled}
+                        disabled={download.isPending}
+                        onCheckedChange={(checked) => {
+                          const next = new Set(
+                            selected.map((item) => item.workflow_uid),
+                          )
+                          if (checked) next.add(w.workflow_uid)
+                          else next.delete(w.workflow_uid)
+                          setManual(next)
+                        }}
+                      />
+                      <span
+                        className='min-w-0 flex-1 truncate text-sm font-normal'
+                        title={w.workflow_name}
+                      >
+                        {w.workflow_name}
+                      </span>
+                      {!w.enabled && (
+                        <Badge
+                          variant='secondary'
+                          className='shrink-0 text-[11px]'
+                        >
+                          {tw('disabled')}
+                        </Badge>
+                      )}
+                    </Label>
+                  ))
+                )}
+              </div>
+            </ScrollArea>
+
+            <div className='border-t bg-muted/20 px-3.5 py-2.5'>
+              <Label className='cursor-pointer gap-2.5 text-xs font-normal text-muted-foreground'>
+                <Switch
+                  checked={upstream}
+                  onCheckedChange={setUpstream}
+                  disabled={download.isPending}
+                />
+                <span>{t('upstream')}</span>
+              </Label>
+            </div>
+          </section>
+
+          <section className='flex min-w-0 flex-col space-y-3 rounded-xl border bg-card p-4 shadow-xs'>
+            <ExportSummary
+              review={review.data}
+              error={error}
+              loading={list.isFetching || review.isFetching}
+              retry={() => void list.refetch()}
+            />
+          </section>
+        </div>
+
+        <section className='space-y-2.5'>
+          <h4 className='text-sm font-medium'>{t('exportFormats')}</h4>
+          <div className='grid gap-3 sm:grid-cols-2'>
+            {formats.map((mode) => {
+              const checked = modes[mode]
+              return (
                 <Label
-                  key={w.workflow_uid}
-                  className='cursor-pointer rounded-md px-2 py-2.5 hover:bg-muted/50'
+                  key={mode}
+                  className={cn(
+                    'cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors',
+                    checked
+                      ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                      : 'border-border bg-card hover:bg-muted/30',
+                  )}
                 >
                   <Checkbox
-                    checked={manual?.has(w.workflow_uid) ?? w.enabled}
+                    className='mt-0.5'
+                    checked={checked}
                     disabled={download.isPending}
-                    onCheckedChange={(checked) => {
-                      const next = new Set(
-                        selected.map((item) => item.workflow_uid),
-                      )
-                      if (checked) next.add(w.workflow_uid)
-                      else next.delete(w.workflow_uid)
-                      setManual(next)
-                    }}
+                    onCheckedChange={(value) =>
+                      setModes({ ...modes, [mode]: value === true })
+                    }
                   />
-                  <span className='min-w-0 flex-1 break-all'>
-                    {w.workflow_name}
-                  </span>
-                  {!w.enabled && (
-                    <Badge variant='secondary'>{tw('disabled')}</Badge>
-                  )}
+                  <div className='min-w-0 flex-1 space-y-1'>
+                    <div className='flex flex-wrap items-center gap-1.5'>
+                      <span className='text-sm font-medium'>{t(mode)}</span>
+                      <code className='rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-normal text-muted-foreground'>
+                        {t(`${mode}Ext`)}
+                      </code>
+                    </div>
+                    <p className='text-xs font-normal leading-relaxed text-muted-foreground'>
+                      {t(`${mode}Desc`)}
+                    </p>
+                  </div>
                 </Label>
-              ))
-            )}
-          </ScrollArea>
-          <Label>
-            <Switch
-              checked={upstream}
-              onCheckedChange={setUpstream}
-              disabled={download.isPending}
-            />
-            {t('upstream')}
-          </Label>
-        </div>
-        <div className='min-w-0 space-y-3 rounded-xl border bg-muted/20 p-4'>
-          <ExportSummary
-            review={review.data}
-            error={error}
-            loading={list.isFetching || review.isFetching}
-            retry={() => void list.refetch()}
-          />
-        </div>
+              )
+            })}
+          </div>
+        </section>
       </div>
-      <div className='flex flex-wrap gap-4 border-t pt-4'>
-        {formats.map((mode) => (
-          <Label key={mode} className='leading-5'>
-            <Checkbox
-              checked={modes[mode]}
-              disabled={download.isPending}
-              onCheckedChange={(checked) =>
-                setModes({ ...modes, [mode]: checked === true })
-              }
-            />
-            {t(mode)}
-          </Label>
-        ))}
-      </div>
-      <DialogFooter>
+
+      <DialogFooter className='shrink-0 border-t bg-muted/20 px-6 py-3.5'>
+        <DialogClose asChild>
+          <Button variant='outline' disabled={download.isPending}>
+            {t('cancel')}
+          </Button>
+        </DialogClose>
         <Button
           variant='outline'
           disabled={download.isPending || list.isFetching || review.isFetching}
           onClick={() => void list.refetch()}
         >
+          <RefreshCwIcon className='size-4' />
           {t('refreshReview')}
         </Button>
         <Button
@@ -244,11 +308,15 @@ function ExportForm({ projectId }: { projectId: string }) {
           }
           onClick={() => ready && download.mutate(ready.review_hash)}
         >
-          <DownloadIcon />
+          {download.isPending ? (
+            <Loader2 className='size-4 animate-spin' />
+          ) : (
+            <DownloadIcon className='size-4' />
+          )}
           {t(download.isPending ? 'downloading' : 'download')}
         </Button>
       </DialogFooter>
-    </>
+    </div>
   )
 }
 
@@ -266,57 +334,109 @@ function ExportSummary({
   const t = useTranslations('WorkflowPackage')
   if (loading)
     return (
-      <div aria-busy='true'>
+      <div aria-busy='true' className='space-y-3'>
         <span className='sr-only'>{t('inspecting')}</span>
-        <Skeleton className='h-44' />
+        <Skeleton className='h-5 w-1/2' />
+        <Skeleton className='h-20 w-full' />
+        <Skeleton className='h-14 w-full' />
       </div>
     )
   if (error)
     return (
       <Alert variant='destructive'>
-        <AlertDescription>
-          {t('reviewFailed', { message: error.message })}
+        <AlertDescription className='space-y-2'>
+          <p>{t('reviewFailed', { message: error.message })}</p>
+          <Button size='sm' variant='outline' onClick={retry}>
+            {t('retry')}
+          </Button>
         </AlertDescription>
-        <Button size='sm' variant='outline' onClick={retry}>
-          {t('retry')}
-        </Button>
       </Alert>
     )
   if (!review)
-    return <p className='text-muted-foreground'>{t('chooseWorkflows')}</p>
+    return (
+      <div className='flex flex-1 items-center justify-center rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground'>
+        {t('chooseWorkflows')}
+      </div>
+    )
+
   const names = new Map(review.workflows.map((w) => [w.uid, w.name]))
   const { databases, input_requirements: inputs } = review.resources
+
   return (
-    <>
-      <h3 className='font-medium'>
-        {t('order', { count: review.execution_order.length })}
-      </h3>
-      <ol className='max-h-32 list-inside list-decimal overflow-auto break-words text-sm'>
-        {review.execution_order.map((uid) => (
-          <li key={uid}>{names.get(uid)}</li>
-        ))}
-      </ol>
-      <div className='flex flex-wrap gap-2'>
-        <Badge variant='outline'>
+    <div className='space-y-3'>
+      <div className='space-y-1.5'>
+        <h3 className='text-sm font-medium tabular-nums'>
+          {t('order', { count: review.execution_order.length })}
+        </h3>
+        <ol className='max-h-28 space-y-1 overflow-y-auto text-xs'>
+          {review.execution_order.map((uid, index) => {
+            const name = names.get(uid) ?? uid
+            return (
+              <li key={uid} className='flex items-center gap-2'>
+                <span className='inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-[10px] font-medium tabular-nums text-primary'>
+                  {index + 1}
+                </span>
+                <span className='min-w-0 flex-1 truncate' title={name}>
+                  {name}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
+
+      <div className='flex flex-wrap gap-1.5'>
+        <Badge variant='secondary' className='tabular-nums'>
           {t('officialCount', { count: review.prebuilt_tools.length })}
         </Badge>
-        <Badge variant='outline'>
+        <Badge variant='outline' className='tabular-nums'>
           {t('customCount', { count: review.custom_tools.length })}
         </Badge>
       </div>
-      <div className='max-h-32 space-y-1 overflow-auto break-all text-xs text-muted-foreground'>
-        <p>
-          {t('databases', { count: databases.length })}{' '}
-          {databases.map((db) => db.name).join(' · ')}
-        </p>
-        <p>
-          {t('inputs', { count: inputs.length })}{' '}
-          {inputs
-            .map((input) => [input.ref, ...input.required_index].join(' / '))
-            .join(' · ')}
-        </p>
+
+      <div className='max-h-28 space-y-2 overflow-y-auto border-t pt-2.5 text-xs'>
+        <div className='space-y-1'>
+          <span className='font-medium text-muted-foreground tabular-nums'>
+            {t('databases')} ({databases.length})
+          </span>
+          {databases.length > 0 ? (
+            <div className='flex flex-wrap gap-1'>
+              {databases.map((db) => (
+                <span
+                  key={db.resource_ref}
+                  className='rounded bg-muted px-1.5 py-0.5 text-[11px]'
+                >
+                  {db.name}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className='text-muted-foreground'>{t('none')}</p>
+          )}
+        </div>
+
+        <div className='space-y-1'>
+          <span className='font-medium text-muted-foreground tabular-nums'>
+            {t('inputs')} ({inputs.length})
+          </span>
+          {inputs.length > 0 ? (
+            <div className='flex flex-wrap gap-1'>
+              {inputs.map((input) => (
+                <code
+                  key={`${input.kind}:${input.ref}:${input.required_index.join(',')}`}
+                  className='rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]'
+                >
+                  {[input.ref, ...input.required_index].join(' / ')}
+                </code>
+              ))}
+            </div>
+          ) : (
+            <p className='text-muted-foreground'>{t('none')}</p>
+          )}
+        </div>
       </div>
+
       <PackageWarnings warnings={review.warnings} />
-    </>
+    </div>
   )
 }

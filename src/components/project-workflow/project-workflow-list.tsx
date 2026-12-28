@@ -47,6 +47,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
 import {
   Tooltip,
   TooltipContent,
@@ -58,6 +59,7 @@ import {
   useDownloadWorkflowPackage,
   useProjectWorkflows,
   useRemoveWorkflowFromProject,
+  useToggleProjectWorkflowEnabled,
 } from '@/hooks/use-project-workflow'
 import { useWorkflow } from '@/hooks/use-workflow'
 import { invalidateAndBroadcast } from '@/lib/cache-sync'
@@ -97,6 +99,7 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
   )
   const removeWorkflowMutation = useRemoveWorkflowFromProject()
   const downloadMutation = useDownloadWorkflowPackage()
+  const toggleEnabledMutation = useToggleProjectWorkflowEnabled()
 
   const toggleExpand = (workflowUid: string) => {
     setExpandedWorkflows((prev) => {
@@ -162,6 +165,10 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
                     downloadMutation.isPending &&
                     downloadMutation.variables?.workflowUid ===
                       workflow.workflow_uid
+                  const isTogglingEnabled =
+                    toggleEnabledMutation.isPending &&
+                    toggleEnabledMutation.variables?.workflowUid ===
+                      workflow.workflow_uid
                   const activeCount = workflow.active_run_count ?? 0
                   const cancellingCount = workflow.cancelling_run_count ?? 0
                   const hasActiveRuns = activeCount > 0
@@ -173,6 +180,7 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
                       key={workflow.workflow_uid}
                       className={cn(
                         'overflow-hidden rounded-lg border bg-background shadow-xs transition-colors',
+                        !workflow.enabled && 'bg-muted/15',
                         isExpanded ? 'border-primary/30' : 'hover:bg-muted/20',
                       )}
                     >
@@ -185,6 +193,34 @@ export function ProjectWorkflowList({ projectId }: ProjectWorkflowListProps) {
                           onToggle={() => toggleExpand(workflow.workflow_uid)}
                         />
                         <div className='flex shrink-0 items-center gap-2 self-end md:self-center'>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className='flex items-center px-1'>
+                                <Switch
+                                  checked={workflow.enabled}
+                                  disabled={isTogglingEnabled}
+                                  aria-label={
+                                    workflow.enabled
+                                      ? t('disableWorkflow')
+                                      : t('enableWorkflow')
+                                  }
+                                  onCheckedChange={(checked) =>
+                                    toggleEnabledMutation.mutate({
+                                      projectId,
+                                      workflowUid: workflow.workflow_uid,
+                                      revision: workflow.revision,
+                                      enabled: checked,
+                                    })
+                                  }
+                                />
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              {workflow.enabled
+                                ? t('disableWorkflow')
+                                : t('enableWorkflow')}
+                            </TooltipContent>
+                          </Tooltip>
                           <Button
                             size='icon'
                             variant='outline'

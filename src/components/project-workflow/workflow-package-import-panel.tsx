@@ -1,7 +1,14 @@
 'use client'
 
 import { skipToken, useQuery } from '@tanstack/react-query'
-import { FileArchiveIcon } from 'lucide-react'
+import {
+  AlertCircleIcon,
+  CheckCircle2Icon,
+  FileArchiveIcon,
+  FolderPlusIcon,
+  Loader2,
+  RefreshCwIcon,
+} from 'lucide-react'
 import { nanoid } from 'nanoid'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -31,6 +38,7 @@ import {
   emptyBindings,
   remainingBlockers,
 } from '@/lib/workflow-package-bindings'
+import { PackageFileDropzone } from './package-file-dropzone'
 import { WorkflowPackageBindings } from './workflow-package-bindings'
 import {
   ThirdPartyReview,
@@ -48,8 +56,8 @@ export function ProjectFromPackageDialog() {
           {t('createTitle')}
         </Button>
       </DialogTrigger>
-      <DialogContent className='max-h-[90dvh] grid-cols-1 gap-4 overflow-y-auto sm:max-w-3xl'>
-        <DialogHeader>
+      <DialogContent className='flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl'>
+        <DialogHeader className='shrink-0 border-b px-6 py-4'>
           <DialogTitle>{t('createTitle')}</DialogTitle>
           <DialogDescription>{t('createHint')}</DialogDescription>
         </DialogHeader>
@@ -112,6 +120,7 @@ function usePackageImport(projectId: string | undefined, onClose: () => void) {
     draft,
     setDraft,
     selectFile,
+    file: upload?.file,
     inspect,
     register,
     commit,
@@ -137,112 +146,157 @@ export function WorkflowPackageImportPanel({
   const tc = useTranslations('Project.create')
   const form = usePackageImport(projectId, onClose)
   const { draft, setDraft, inspect, review, issues, busy } = form
+
   return (
-    <div className='min-w-0 space-y-4'>
-      <Label className='grid gap-2'>
-        {t('upload')}
-        <Input
-          type='file'
-          accept='.bflow.zip'
+    <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+      <div className='min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5'>
+        <PackageFileDropzone
+          file={form.file}
+          title={t('upload')}
+          hint={t('uploadSubhint')}
           disabled={busy || inspect.isFetching}
-          onChange={(event) => {
-            form.selectFile(event.target.files?.[0])
-          }}
+          onSelect={form.selectFile}
         />
-      </Label>
-      {inspect.isFetching && (
-        <div aria-busy='true'>
-          <span className='sr-only'>{t('inspecting')}</span>
-          <Skeleton className='h-28' />
-        </div>
-      )}
-      {inspect.error && (
-        <Alert variant='destructive'>
-          <AlertDescription>
-            {t('reviewFailed', { message: inspect.error.message })}
-          </AlertDescription>
-        </Alert>
-      )}
-      {review && issues && (
-        <>
-          <WorkflowPackagePreview review={review} />
-          {!projectId && (
-            <div className='grid gap-3 sm:grid-cols-2'>
-              <Label className='flex-col items-stretch'>
-                {tc('name')}
-                <Input
-                  value={form.name}
-                  required
-                  onChange={(event) =>
-                    setDraft({ ...draft, name: event.target.value })
-                  }
-                />
-              </Label>
-              <Label className='flex-col items-stretch'>
-                {tc('projectDescription')}
-                <Textarea
-                  value={form.description}
-                  onChange={(event) =>
-                    setDraft({ ...draft, description: event.target.value })
-                  }
-                />
-              </Label>
-            </div>
-          )}
-          {review.third_party_tools.length > 0 && (
-            <ThirdPartyReview
-              key={review.package_hash}
-              review={review}
-              pending={form.register.isPending}
-              register={(tools) =>
-                form.register.mutate(tools, {
-                  onSuccess: () => void inspect.refetch(),
-                })
-              }
-            />
-          )}
-          <WorkflowPackageBindings
-            review={review}
-            value={draft.bindings}
-            onChange={(bindings) => setDraft({ ...draft, bindings })}
-          />
-          {issues.other.map((message) => (
-            <Alert key={message} variant='destructive'>
-              <AlertDescription>{message}</AlertDescription>
-            </Alert>
-          ))}
-          {issues.invalid && (
-            <p className='text-sm text-destructive'>{t('invalidBinding')}</p>
-          )}
-          {issues.unresolved && (
-            <p className='text-sm text-warning'>{t('resolveMarks')}</p>
-          )}
-        </>
-      )}
-      <DialogFooter className='sticky -bottom-6 border-t bg-popover py-4'>
-        <DialogClose asChild>
-          <Button variant='outline' disabled={busy}>
-            {t('cancel')}
-          </Button>
-        </DialogClose>
-        {form.hasFile && !inspect.isFetching && (
-          <Button
-            variant='outline'
-            disabled={busy}
-            onClick={() => void inspect.refetch()}
-          >
-            {t('refreshReview')}
-          </Button>
+
+        {inspect.isFetching && (
+          <div aria-busy='true' className='space-y-3'>
+            <span className='sr-only'>{t('inspecting')}</span>
+            <Skeleton className='h-24 rounded-xl' />
+            <Skeleton className='h-36 rounded-xl' />
+          </div>
         )}
-        <Button disabled={!form.canSubmit} onClick={form.submit}>
-          {t(
-            form.commit.isPending
-              ? 'importing'
-              : projectId
-                ? 'confirm'
-                : 'create',
+
+        {inspect.error && (
+          <Alert variant='destructive'>
+            <AlertCircleIcon />
+            <AlertDescription>
+              {t('reviewFailed', { message: inspect.error.message })}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {review && issues && (
+          <div className='space-y-4'>
+            <WorkflowPackagePreview review={review} ready={!issues.blocked} />
+
+            {!projectId && (
+              <section className='space-y-3 rounded-xl border bg-card p-4 shadow-xs'>
+                <div className='flex items-center gap-2'>
+                  <FolderPlusIcon className='size-4 text-primary' />
+                  <h4 className='text-sm font-medium'>{t('projectInfo')}</h4>
+                </div>
+                <div className='grid gap-4 sm:grid-cols-2'>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='pkg-project-name'>
+                      {tc('name')} <span className='text-destructive'>*</span>
+                    </Label>
+                    <Input
+                      id='pkg-project-name'
+                      value={form.name}
+                      required
+                      onChange={(event) =>
+                        setDraft({ ...draft, name: event.target.value })
+                      }
+                    />
+                  </div>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='pkg-project-desc'>
+                      {tc('projectDescription')}
+                    </Label>
+                    <Textarea
+                      id='pkg-project-desc'
+                      rows={2}
+                      value={form.description}
+                      onChange={(event) =>
+                        setDraft({ ...draft, description: event.target.value })
+                      }
+                    />
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {review.third_party_tools.length > 0 && (
+              <ThirdPartyReview
+                key={review.package_hash}
+                review={review}
+                pending={form.register.isPending}
+                register={(tools) =>
+                  form.register.mutate(tools, {
+                    onSuccess: () => void inspect.refetch(),
+                  })
+                }
+              />
+            )}
+
+            <WorkflowPackageBindings
+              review={review}
+              value={draft.bindings}
+              onChange={(bindings) => setDraft({ ...draft, bindings })}
+            />
+
+            {issues.other.map((message) => (
+              <Alert key={message} variant='destructive'>
+                <AlertCircleIcon />
+                <AlertDescription>{message}</AlertDescription>
+              </Alert>
+            ))}
+
+            {issues.invalid && (
+              <Alert variant='destructive'>
+                <AlertCircleIcon />
+                <AlertDescription>{t('invalidBinding')}</AlertDescription>
+              </Alert>
+            )}
+
+            {issues.unresolved && (
+              <Alert variant='warning'>
+                <AlertCircleIcon />
+                <AlertDescription>{t('resolveMarks')}</AlertDescription>
+              </Alert>
+            )}
+          </div>
+        )}
+      </div>
+
+      <DialogFooter className='shrink-0 items-center justify-between border-t bg-muted/20 px-6 py-3.5 sm:justify-between'>
+        <div className='hidden items-center gap-1.5 text-xs sm:flex'>
+          {review && issues && !issues.blocked && (
+            <span className='inline-flex items-center gap-1.5 text-success'>
+              <CheckCircle2Icon className='size-4' />
+              {t('readyToImport')}
+            </span>
           )}
-        </Button>
+        </div>
+        <div className='flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row'>
+          <DialogClose asChild>
+            <Button variant='outline' disabled={busy}>
+              {t('cancel')}
+            </Button>
+          </DialogClose>
+          {form.hasFile && !inspect.isFetching && (
+            <Button
+              variant='outline'
+              disabled={busy}
+              onClick={() => void inspect.refetch()}
+            >
+              <RefreshCwIcon className='size-4' />
+              {t('refreshReview')}
+            </Button>
+          )}
+          <Button disabled={!form.canSubmit} onClick={form.submit}>
+            {form.commit.isPending && (
+              <Loader2 className='size-4 animate-spin' />
+            )}
+            {t(
+              form.commit.isPending
+                ? 'importing'
+                : projectId
+                  ? 'confirm'
+                  : 'create',
+            )}
+          </Button>
+        </div>
       </DialogFooter>
     </div>
   )
