@@ -54,6 +54,15 @@ export async function deleteAgentSession(sessionId: string) {
   await clientFetch(`/agent-sessions/${sessionId}`, { method: 'DELETE' })
 }
 
+export async function pauseSessionAutoExecutions(sessionId: string) {
+  return clientFetch<{ paused: number }>(
+    `/agent-sessions/${sessionId}/pause-auto`,
+    {
+      method: 'POST',
+    },
+  )
+}
+
 export async function getAgentMessages(sessionId: string) {
   return await clientFetch<AgentMessage[]>(
     `/agent-sessions/${sessionId}/messages`,

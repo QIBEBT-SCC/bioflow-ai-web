@@ -21,6 +21,7 @@ import {
   getAgentSession,
   getAgentSessionRuns,
   getAgentSessions,
+  pauseSessionAutoExecutions,
   resumeAgentRun,
   retryAgentRun,
   streamAgentEvents,
@@ -42,7 +43,6 @@ import {
   workflowQueryKeys,
 } from '@/lib/query-keys'
 import { readSseStream } from '@/lib/sse'
-
 import type {
   AgentEvent,
   AgentEventType,
@@ -56,6 +56,7 @@ import type {
   AgentStatus,
   AgentWorkflowNodeReference,
 } from '@/types/agent'
+import { STREAMING_AGENT_STATUSES } from '@/types/agent'
 
 export function useInfiniteAgentSessions(scope: AgentScope, limit = 8) {
   return useInfiniteQuery<AgentSessionPage>({
@@ -76,6 +77,8 @@ export function useAgentSession(sessionId: string | null) {
     enabled: Boolean(sessionId),
     staleTime: 10_000,
     refetchOnWindowFocus: true,
+    refetchInterval: (query) =>
+      query.state.data?.has_waiting_execution ? 4000 : false,
   })
 }
 
@@ -89,13 +92,63 @@ export function useAgentMessages(sessionId: string | null) {
   })
 }
 
-export function useAgentSessionRuns(sessionId: string | null) {
+export function useAgentSessionRuns(
+  sessionId: string | null,
+  pollForWakeup = false,
+) {
+  const queryClient = useQueryClient()
+  const id = sessionId ?? ''
+  const queryKey = agentQueryKeys.runs(id)
   return useQuery({
-    queryKey: agentQueryKeys.runs(sessionId ?? ''),
-    queryFn: () => getAgentSessionRuns(sessionId ?? ''),
+    queryKey,
+    queryFn: async () => {
+      const runs = await getAgentSessionRuns(id)
+      const previous = queryClient.getQueryData<AgentRun[]>(queryKey)?.at(-1)
+      const latest = runs.at(-1)
+      // A continuation may finish between polls, before we can subscribe to its SSE.
+      if (previous && latest && previous.uid !== latest.uid) {
+        void queryClient.invalidateQueries({
+          queryKey: agentQueryKeys.messages(id),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: agentQueryKeys.session(id),
+        })
+        void queryClient.invalidateQueries({ queryKey: agentQueryKeys.lists() })
+        if (!STREAMING_AGENT_STATUSES.includes(latest.status)) {
+          void queryClient.prefetchQuery({
+            queryKey: agentQueryKeys.events(latest.uid),
+            queryFn: async () => {
+              const events = await getAgentEvents(latest.uid)
+              for (const event of events) {
+                if (event.event_type === 'resource.changed')
+                  invalidateResource(queryClient, event)
+              }
+              return events
+            },
+          })
+        }
+      }
+      return runs
+    },
     enabled: Boolean(sessionId),
     staleTime: 10_000,
     refetchOnWindowFocus: true,
+    refetchInterval: pollForWakeup ? 4000 : false,
+  })
+}
+
+export function usePauseSessionAutoExecutions() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: pauseSessionAutoExecutions,
+    onSuccess: (_, sessionId) => {
+      void queryClient.invalidateQueries({
+        queryKey: agentQueryKeys.session(sessionId),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: agentQueryKeys.runs(sessionId),
+      })
+    },
   })
 }
 
@@ -156,6 +209,11 @@ function invalidateResource(
         sampleQueryKeys.project(projectId),
       ])
       break
+    case 'project_documents':
+      void invalidateAndBroadcast(queryClient, [
+        agentArtifactQueryKeys.project(projectId),
+      ])
+      break
     case 'project_file_mapping':
       void invalidateAndBroadcast(queryClient, [
         sampleQueryKeys.fileMappingsAll(projectId),
@@ -184,7 +242,7 @@ function invalidateResource(
       const keys: (readonly unknown[])[] = [downstreamQueryKeys.list(projectId)]
       if (event.payload.uid) {
         keys.push(
-          downstreamQueryKeys.detail(projectId, String(event.payload.uid)),
+          downstreamQueryKeys.workflow(projectId, String(event.payload.uid)),
         )
       }
       void invalidateAndBroadcast(queryClient, keys)

@@ -1,5 +1,6 @@
 import {
   BarChart3Icon,
+  BotIcon,
   ClipboardListIcon,
   type LucideIcon,
   MessageSquareTextIcon,
@@ -20,6 +21,7 @@ export const AGENT_NAMES: SelectableAgentName[] = [
 
 export const AGENT_ICONS: Record<AgentName, LucideIcon> = {
   auto: SparklesIcon,
+  'auto-executor': BotIcon,
   'workflow-editor': PencilRulerIcon,
   'workflow-assistant': MessageSquareTextIcon,
   'downstream-builder': BarChart3Icon,

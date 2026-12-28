@@ -35,6 +35,10 @@
       "downstream-builder": {
         "description": "Build and verify Python/Polars downstream statistical analysis and figures from upstream outputs",
         "label": "Downstream Builder"
+      },
+      "auto-executor": {
+        "label": "Auto Executor",
+        "description": "Plan and run workflows, then follow up on results"
       }
     },
     "auto_empty_description": "Describe what you want to do, or type / to choose a specific assistant.",
@@ -348,6 +352,42 @@
         "save_biodb": {
           "active": "Saving database {subject}",
           "complete": "Saved database {subject}"
+        },
+        "plan_project": {
+          "active": "Organizing samples and planning the analysis",
+          "complete": "Project planning complete"
+        },
+        "edit_workflow": {
+          "active": "Editing the workflow",
+          "complete": "Workflow editing finished"
+        },
+        "inspect_workflow_run": {
+          "active": "Inspecting run results",
+          "complete": "Run results inspected"
+        },
+        "submit_workflow": {
+          "active": "Submitting the workflow",
+          "complete": "Workflow submission processed"
+        },
+        "get_execution_status": {
+          "active": "Checking execution progress",
+          "complete": "Execution progress checked"
+        },
+        "yield_until_settled": {
+          "active": "Checking for workflow completion",
+          "complete": "Workflow status checked"
+        },
+        "list_project_workflows": {
+          "active": "Listing project workflows",
+          "complete": "Project workflows listed"
+        },
+        "list_project_samples": {
+          "active": "Listing project samples",
+          "complete": "Project samples listed"
+        },
+        "build_downstream": {
+          "active": "Building and running downstream analysis",
+          "complete": "Downstream analysis results checked"
         }
       },
       "tool_generator": {
@@ -559,6 +599,14 @@
       "calls": "{count, plural, one {# call} other {# calls}}",
       "by_agent": "By agent",
       "sub_agent": "Sub-agent"
+    },
+    "execution": {
+      "mode": "Execution mode",
+      "auto": "Manual",
+      "auto-executor": "Execute for me",
+      "paused": "Switched to manual mode. Running workflows will finish without automatic follow-up.",
+      "pause_failed": "Could not pause automatic follow-up. Please try again.",
+      "waiting": "Workflow running in the background. I’ll continue when it finishes…"
     }
   }
 }

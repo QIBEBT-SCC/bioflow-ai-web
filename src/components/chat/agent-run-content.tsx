@@ -31,6 +31,7 @@ import {
   type LucideIcon,
   MessageCircleQuestionIcon,
   PencilLineIcon,
+  PlayIcon,
   PlusIcon,
   SaveIcon,
   ScrollTextIcon,
@@ -261,6 +262,15 @@ const OPERATION_ICONS: Record<string, LucideIcon> = {
 }
 
 const AGENT_TOOL_ICONS: Record<string, LucideIcon> = {
+  plan_project: ListChecksIcon,
+  edit_workflow: PencilLineIcon,
+  inspect_workflow_run: SearchIcon,
+  submit_workflow: PlayIcon,
+  get_execution_status: ListTodoIcon,
+  yield_until_settled: HourglassIcon,
+  list_project_workflows: WaypointsIcon,
+  list_project_samples: ListIcon,
+  build_downstream: BarChart3Icon,
   ask_human: MessageCircleQuestionIcon,
   summarize_work: ScrollTextIcon,
   load_skill: SparklesIcon,
@@ -917,6 +927,18 @@ function useProgressActivities(events: AgentEvent[]) {
         case 'agent_tool': {
           const values = { subject: activity.subject ?? '…' }
           switch (activity.tool) {
+            case 'plan_project':
+            case 'edit_workflow':
+            case 'inspect_workflow_run':
+            case 'submit_workflow':
+            case 'get_execution_status':
+            case 'yield_until_settled':
+            case 'list_project_workflows':
+            case 'list_project_samples':
+            case 'build_downstream':
+              message = t(`tool.${activity.tool}.active`)
+              completeMessage = t(`tool.${activity.tool}.complete`)
+              break
             case 'ask_human':
               message = t('tool.ask_human.active')
               completeMessage = t('tool.ask_human.complete')

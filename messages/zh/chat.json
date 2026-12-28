@@ -35,6 +35,10 @@
       "downstream-builder": {
         "description": "基于上游结果在 Python/Polars 工作空间构建并验证下游统计分析与图表",
         "label": "下游分析助手"
+      },
+      "auto-executor": {
+        "label": "自动执行助手",
+        "description": "根据你的要求规划、运行工作流并跟进结果"
       }
     },
     "auto_empty_description": "直接描述你的分析或处理需求，或输入 / 指定助手。",
@@ -348,6 +352,42 @@
         "save_biodb": {
           "active": "正在保存数据库 {subject}",
           "complete": "已保存数据库 {subject}"
+        },
+        "plan_project": {
+          "active": "正在整理样本与分析计划",
+          "complete": "已完成项目规划"
+        },
+        "edit_workflow": {
+          "active": "正在编辑工作流",
+          "complete": "已结束工作流编辑"
+        },
+        "inspect_workflow_run": {
+          "active": "正在检查运行结果",
+          "complete": "已检查运行结果"
+        },
+        "submit_workflow": {
+          "active": "正在提交工作流",
+          "complete": "已处理工作流提交请求"
+        },
+        "get_execution_status": {
+          "active": "正在查询执行进度",
+          "complete": "已查询执行进度"
+        },
+        "yield_until_settled": {
+          "active": "正在检查工作流是否结束",
+          "complete": "已检查工作流状态"
+        },
+        "list_project_workflows": {
+          "active": "正在查看项目工作流",
+          "complete": "已查看项目工作流"
+        },
+        "list_project_samples": {
+          "active": "正在查看项目样本",
+          "complete": "已查看项目样本"
+        },
+        "build_downstream": {
+          "active": "正在构建并运行下游分析",
+          "complete": "已检查下游分析结果"
         }
       },
       "tool_generator": {
@@ -559,6 +599,14 @@
       "calls": "{count} 次调用",
       "by_agent": "按智能体",
       "sub_agent": "子智能体"
+    },
+    "execution": {
+      "mode": "执行模式",
+      "auto": "我来执行",
+      "auto-executor": "替我执行",
+      "paused": "已切回手动模式，当前运行中的工作流将继续完成，后续不再自动续接。",
+      "pause_failed": "未能暂停自动续接，请重试。",
+      "waiting": "工作流正在后台运行，完成后将自动继续…"
     }
   }
 }

@@ -2,6 +2,7 @@
 
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
+import type { ExecutionMode } from '@/types/agent'
 
 const CHAT_SIDEBAR_STORAGE_KEY = 'chat-sidebar'
 const CHAT_SIDEBAR_OPEN_STORAGE_KEY = 'chat-sidebar-open'
@@ -9,14 +10,20 @@ const CHAT_SIDEBAR_OPEN_STORAGE_KEY = 'chat-sidebar-open'
 type SessionMap = Record<string, string | null>
 
 interface PersistedSnapshot {
+  executionMode: ExecutionMode
   ownerId: string | null
   sessions: SessionMap
 }
 
-interface ChatSidebarState {
+const defaultSnapshot: PersistedSnapshot = {
+  ownerId: null,
+  sessions: {},
+  executionMode: 'auto',
+}
+
+interface ChatSidebarState extends PersistedSnapshot {
   isOpen: boolean
-  ownerId: string | null
-  sessions: SessionMap
+  setExecutionMode: (mode: ExecutionMode) => void
   toggle: () => void
   open: () => void
   close: () => void
@@ -64,22 +71,32 @@ function writeOpenState(isOpen: boolean): void {
   } catch {}
 }
 
+function normalizeSnapshot(
+  state: Partial<PersistedSnapshot>,
+  fallback: PersistedSnapshot,
+): PersistedSnapshot {
+  return {
+    ownerId:
+      'ownerId' in state ? normalizeOwnerId(state.ownerId) : fallback.ownerId,
+    sessions: isSessionsRecord(state.sessions)
+      ? state.sessions
+      : fallback.sessions,
+    executionMode:
+      state.executionMode === 'auto-executor' ? 'auto-executor' : 'auto',
+  }
+}
+
 function readPersistedSnapshot(fallback: PersistedSnapshot): PersistedSnapshot {
   if (typeof window === 'undefined') return fallback
   try {
     const raw = window.localStorage.getItem(CHAT_SIDEBAR_STORAGE_KEY)
     if (!raw) return fallback
     const parsed = JSON.parse(raw) as {
-      state?: { ownerId?: unknown; sessions?: unknown }
+      state?: Partial<PersistedSnapshot>
     } | null
     const state = parsed?.state
     if (!state || typeof state !== 'object') return fallback
-    const ownerId =
-      'ownerId' in state ? normalizeOwnerId(state.ownerId) : fallback.ownerId
-    const sessions = isSessionsRecord(state.sessions)
-      ? { ...state.sessions }
-      : fallback.sessions
-    return { ownerId, sessions }
+    return normalizeSnapshot(state, fallback)
   } catch {
     return fallback
   }
@@ -89,24 +106,20 @@ function withPersistedSnapshot(
   state: ChatSidebarState,
   update: (snapshot: PersistedSnapshot) => Partial<PersistedSnapshot>,
 ): Partial<ChatSidebarState> {
-  const snapshot = readPersistedSnapshot({
-    ownerId: state.ownerId,
-    sessions: state.sessions,
-  })
-  return {
-    ownerId: snapshot.ownerId,
-    sessions: snapshot.sessions,
-    ...update(snapshot),
-  }
+  const snapshot = readPersistedSnapshot(state)
+  return { ...snapshot, ...update(snapshot) }
 }
 
 export const useChatSidebarStore = create<ChatSidebarState>()(
   devtools(
     persist(
       (set, get) => ({
+        ...defaultSnapshot,
+        setExecutionMode: (executionMode) =>
+          set((state) =>
+            withPersistedSnapshot(state, () => ({ executionMode })),
+          ),
         isOpen: false,
-        ownerId: null,
-        sessions: {},
         toggle: () =>
           set((state) => {
             const next = !state.isOpen
@@ -141,60 +154,37 @@ export const useChatSidebarStore = create<ChatSidebarState>()(
           ),
         syncOwner: (userId) => {
           const current = get()
-          const snapshot = readPersistedSnapshot({
-            ownerId: current.ownerId,
-            sessions: current.sessions,
-          })
+          const snapshot = readPersistedSnapshot(current)
           if (current.ownerId === userId && snapshot.ownerId === userId) {
             return
           }
           if (snapshot.ownerId !== null && snapshot.ownerId !== userId) {
-            set({ ownerId: userId, sessions: {} })
+            set({ ...defaultSnapshot, ownerId: userId })
             return
           }
-          set({ ownerId: userId, sessions: snapshot.sessions })
+          set({ ...snapshot, ownerId: userId })
         },
-        resetSessions: () => set({ ownerId: null, sessions: {} }),
+        resetSessions: () => set(defaultSnapshot),
       }),
       {
         name: CHAT_SIDEBAR_STORAGE_KEY,
         partialize: (state) => ({
+          executionMode: state.executionMode,
           ownerId: state.ownerId,
           sessions: state.sessions,
         }),
         merge: (persistedState, currentState) => {
           const persisted = persistedState as Partial<PersistedSnapshot> | null
-          if (!persisted) {
-            if (
-              currentState.ownerId === null &&
-              sessionsEqual(currentState.sessions, {})
-            ) {
-              return currentState
-            }
-            return {
-              ...currentState,
-              ownerId: null,
-              sessions: {},
-            }
-          }
-          const nextOwnerId =
-            'ownerId' in persisted
-              ? normalizeOwnerId(persisted.ownerId)
-              : currentState.ownerId
-          const nextSessions = isSessionsRecord(persisted.sessions)
-            ? persisted.sessions
-            : currentState.sessions
+          const next = persisted
+            ? normalizeSnapshot(persisted, currentState)
+            : defaultSnapshot
           if (
-            currentState.ownerId === nextOwnerId &&
-            sessionsEqual(currentState.sessions, nextSessions)
-          ) {
+            currentState.ownerId === next.ownerId &&
+            currentState.executionMode === next.executionMode &&
+            sessionsEqual(currentState.sessions, next.sessions)
+          )
             return currentState
-          }
-          return {
-            ...currentState,
-            ownerId: nextOwnerId,
-            sessions: nextSessions,
-          }
+          return { ...currentState, ...next }
         },
       },
     ),
