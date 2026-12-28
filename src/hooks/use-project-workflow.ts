@@ -101,9 +101,10 @@ export function useProjectRunStats(projectId: string) {
 // Mutation Hooks (数据变更)
 // ============================================
 
-export function useAddWorkflowToProject() {
+export function useAddWorkflowToProject(targetId?: string) {
   const queryClient = useQueryClient()
   return useMutation({
+    scope: targetId ? { id: `import-templates-${targetId}` } : undefined,
     mutationFn: ({
       projectId,
       data,

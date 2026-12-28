@@ -2,8 +2,8 @@
   "editor": {
     "add_node": "Add Node",
     "check_validity": "Check Validity",
-    "export": "Export Configuration",
-    "import": "Import from JSON",
+    "export": "Export current workflow JSON",
+    "import": "Import workflow JSON",
     "image_preview": {
       "title": "Image Preview",
       "description": "Display an image from the current run",

@@ -15,6 +15,7 @@ const namespaces = [
   'code',
   'downstream',
   'project',
+  'workflow-package',
   'task',
   'toast',
   'library',

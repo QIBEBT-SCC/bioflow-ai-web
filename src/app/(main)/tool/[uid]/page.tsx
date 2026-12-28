@@ -215,23 +215,27 @@ function FileMountsCard({
 function ToolDocumentationCard({ tool, t }: { tool: ToolInfo; t: DetailT }) {
   return (
     <SectionCard icon={<BookOpen />} title={t('docsTitle')}>
-      <div className='space-y-4'>
-        <div className='space-y-2'>
-          <h4 className='text-sm font-medium'>{t('helpCommand')}</h4>
-          <CommandSnippet
-            className='py-2 text-sm'
-            value={tool.help_doc.help_command}
-            prompt='$'
-          />
+      {tool.help_doc ? (
+        <div className='space-y-4'>
+          <div className='space-y-2'>
+            <h4 className='text-sm font-medium'>{t('helpCommand')}</h4>
+            <CommandSnippet
+              className='py-2 text-sm'
+              value={tool.help_doc.help_command}
+              prompt='$'
+            />
+          </div>
+          <div className='space-y-2'>
+            <h4 className='text-sm font-medium'>{t('commandOutput')}</h4>
+            <LogViewer
+              content={tool.help_doc.content}
+              title={tool.help_doc.help_command}
+            />
+          </div>
         </div>
-        <div className='space-y-2'>
-          <h4 className='text-sm font-medium'>{t('commandOutput')}</h4>
-          <LogViewer
-            content={tool.help_doc.content}
-            title={tool.help_doc.help_command}
-          />
-        </div>
-      </div>
+      ) : (
+        <p className='text-sm text-muted-foreground'>{t('noHelpDoc')}</p>
+      )}
     </SectionCard>
   )
 }

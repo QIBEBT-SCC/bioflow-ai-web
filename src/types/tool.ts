@@ -10,6 +10,8 @@ export interface ToolTag {
   name: string
 }
 
+export const isAssignableTag = (tag: ToolTag) => tag.name !== 'Prebuilt'
+
 export interface ToolGroup {
   id: number
   name: string
@@ -191,7 +193,7 @@ export interface ToolInfo {
   file_mounts: FileMount[]
   complete_command: string
   tags: ToolTag[]
-  help_doc: ToolHelpDoc
+  help_doc: ToolHelpDoc | null
   image: ToolImage
 }
 

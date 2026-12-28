@@ -231,6 +231,7 @@
       "noFiles": "暂无文件",
       "filePath": "文件路径",
       "mountPath": "挂载路径",
+      "noHelpDoc": "尚未提供帮助文档",
       "docsTitle": "帮助文档",
       "helpCommand": "帮助命令",
       "commandOutput": "命令输出",
@@ -249,6 +250,7 @@
       "dockerPassthrough": "Docker 透传"
     },
     "Edit": {
+      "prebuiltHint": "修改执行字段会自动移除官方预置标记。如需自定义版本，建议新建工具。",
       "breadcrumb": "编辑",
       "title": "编辑工具",
       "description": "更新工具参数与文件挂载配置",

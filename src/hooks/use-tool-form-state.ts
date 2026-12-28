@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { ToolConfigValues } from '@/components/tool/tool-config-form'
 import {
   updateFileMountValue,
@@ -11,41 +11,23 @@ import type {
   ToolInfo,
   ToolTag,
 } from '@/types/tool'
+import { isAssignableTag } from '@/types/tool'
 
-export function useToolFormState(
-  tool: ToolInfo | undefined,
-  toolGroups: ToolGroup[],
-) {
-  const defaultGroupId = useMemo(() => {
-    return tool?.group_id ?? toolGroups[0]?.id ?? 1
-  }, [tool?.group_id, toolGroups])
-
-  const [formState, setFormState] = useState<ToolConfigValues | null>(null)
-
-  useEffect(() => {
-    if (tool) {
-      setFormState({
-        name: tool.name,
-        tool_type: tool.tool_type,
-        image_uid: tool.image.uid || '',
-        description: tool.description,
-        help_command: tool.help_doc.help_command,
-        group_id: defaultGroupId,
-        command_template: tool.command_template,
-        dynamic_params: tool.dynamic_params.map((param, idx) => ({
-          ...param,
-          index: param.index ?? idx,
-        })),
-        immutable_static_params: tool.immutable_static_params ?? null,
-        modifiable_static_params: tool.modifiable_static_params ?? null,
-        file_mounts: tool.file_mounts.map((file) => ({
-          ...file,
-          is_required: file.is_required ?? true,
-        })),
-        tags: tool.tags || [],
-      })
-    }
-  }, [tool, defaultGroupId])
+export function useToolFormState(tool: ToolInfo, toolGroups: ToolGroup[]) {
+  const [formState, setFormState] = useState<ToolConfigValues>(() => ({
+    name: tool.name,
+    tool_type: tool.tool_type,
+    image_uid: tool.image.uid || '',
+    description: tool.description,
+    help_command: tool.help_doc?.help_command ?? '',
+    group_id: tool.group_id ?? toolGroups[0]?.id ?? 1,
+    command_template: tool.command_template,
+    dynamic_params: tool.dynamic_params,
+    immutable_static_params: tool.immutable_static_params ?? null,
+    modifiable_static_params: tool.modifiable_static_params ?? null,
+    file_mounts: tool.file_mounts,
+    tags: tool.tags.filter(isAssignableTag),
+  }))
 
   const updateFormField = (
     field: keyof ToolConfigValues,
@@ -58,14 +40,11 @@ export function useToolFormState(
       | FileMount[]
       | ToolTag[],
   ) => {
-    setFormState((prev) =>
-      prev ? withToolConfigField(prev, field, value) : prev,
-    )
+    setFormState((prev) => withToolConfigField(prev, field, value))
   }
 
   const addDynamicParam = () => {
     setFormState((prev) => {
-      if (!prev) return prev
       return {
         ...prev,
         dynamic_params: [
@@ -88,7 +67,6 @@ export function useToolFormState(
     value: string | number | boolean,
   ) => {
     setFormState((prev) => {
-      if (!prev) return prev
       return {
         ...prev,
         dynamic_params: prev.dynamic_params.map((param, idx) =>
@@ -100,7 +78,6 @@ export function useToolFormState(
 
   const removeDynamicParam = (index: number) => {
     setFormState((prev) => {
-      if (!prev) return prev
       return {
         ...prev,
         dynamic_params: prev.dynamic_params.reduce<typeof prev.dynamic_params>(
@@ -116,7 +93,6 @@ export function useToolFormState(
 
   const addFileMount = () => {
     setFormState((prev) => {
-      if (!prev) return prev
       return {
         ...prev,
         file_mounts: [
@@ -142,7 +118,6 @@ export function useToolFormState(
     value: string | boolean,
   ) => {
     setFormState((prev) => {
-      if (!prev) return prev
       return {
         ...prev,
         file_mounts: prev.file_mounts.map((file, idx) =>
@@ -154,7 +129,6 @@ export function useToolFormState(
 
   const removeFileMount = (index: number) => {
     setFormState((prev) => {
-      if (!prev) return prev
       return {
         ...prev,
         file_mounts: prev.file_mounts.filter((_, idx) => idx !== index),
@@ -163,15 +137,12 @@ export function useToolFormState(
   }
 
   const reorderDynamicParams = (newParams: ParamDefine[]) =>
-    setFormState((prev) =>
-      prev ? { ...prev, dynamic_params: newParams } : prev,
-    )
+    setFormState((prev) => ({ ...prev, dynamic_params: newParams }))
 
   const reorderFileMounts = (newMounts: FileMount[]) =>
-    setFormState((prev) => (prev ? { ...prev, file_mounts: newMounts } : prev))
+    setFormState((prev) => ({ ...prev, file_mounts: newMounts }))
 
   const canSave =
-    !!formState &&
     formState.name.trim().length > 0 &&
     formState.description.trim().length > 0 &&
     formState.command_template.trim().length > 0

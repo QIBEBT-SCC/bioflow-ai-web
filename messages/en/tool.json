@@ -231,6 +231,7 @@
       "noFiles": "No files",
       "filePath": "File path",
       "mountPath": "Mount path",
+      "noHelpDoc": "No help documentation is available yet.",
       "docsTitle": "Documentation",
       "helpCommand": "Help command",
       "commandOutput": "Command output",
@@ -249,6 +250,7 @@
       "dockerPassthrough": "Docker pass-through"
     },
     "Edit": {
+      "prebuiltHint": "Changing execution fields removes the official Prebuilt tag. Create a new tool to keep a separate custom version.",
       "breadcrumb": "Edit",
       "title": "Edit tool",
       "description": "Update tool parameters and file mounts",

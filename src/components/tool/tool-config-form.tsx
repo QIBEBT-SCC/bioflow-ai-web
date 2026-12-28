@@ -16,7 +16,7 @@ import {
 import { Loader2Icon, PlayIcon } from 'lucide-react'
 import { nanoid } from 'nanoid'
 import { useTranslations } from 'next-intl'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { TemplateVariableField } from '@/components/tool/template-variable-field'
 import { ToolFileCard, ToolParamCard } from '@/components/tool/tool-cards'
 import { ToolTagBadge } from '@/components/tool/tool-tag-badge'
@@ -51,7 +51,7 @@ import type {
   ToolGroup,
   ToolTag,
 } from '@/types/tool'
-import { ToolType } from '@/types/tool'
+import { isAssignableTag, ToolType } from '@/types/tool'
 
 export type ToolConfigValues = Omit<
   DockerToolCreate,
@@ -100,14 +100,37 @@ interface ToolConfigFormProps {
     version?: string
   }
   imageUid?: string
+  requireHelpCommand?: boolean
   showTabBadges?: boolean
   initialTab?: 'basic' | 'params' | 'files'
+}
+
+function useSortableRows(
+  length: number,
+  onAdd: () => void,
+  onRemove: (index: number) => void,
+) {
+  const [ids, setIds] = useState(() => Array.from({ length }, () => nanoid()))
+  return {
+    ids,
+    add() {
+      setIds([...ids, nanoid()])
+      onAdd()
+    },
+    remove(index: number) {
+      setIds(ids.filter((_, i) => i !== index))
+      onRemove(index)
+    },
+    move(from: number, to: number) {
+      setIds(arrayMove(ids, from, to))
+    },
+  }
 }
 
 export function ToolConfigForm({
   value,
   toolGroups,
-  availableTags = EMPTY_TAGS,
+  availableTags: tags = EMPTY_TAGS,
   onFieldChange,
   onAddDynamicParam,
   onUpdateDynamicParam,
@@ -119,10 +142,12 @@ export function ToolConfigForm({
   onReorderFileMounts,
   imageSummary,
   imageUid,
+  requireHelpCommand = true,
   showTabBadges = false,
   initialTab = 'basic',
 }: ToolConfigFormProps) {
   const t = useTranslations('tool.ConfigForm')
+  const availableTags = tags.filter(isAssignableTag)
   const [showHelpResult, setShowHelpResult] = useState(false)
   const [helpCommandResult, setHelpCommandResult] = useState('')
   const { mutate: runInImage, isPending: isRunning } = useRunInImage()
@@ -158,15 +183,16 @@ export function ToolConfigForm({
     { name: 'position_params', kind: 'positionParams' },
   ]
 
-  const paramIds = useRef<string[]>([])
-  const fileIds = useRef<string[]>([])
-
-  while (paramIds.current.length < value.dynamic_params.length)
-    paramIds.current.push(nanoid())
-  paramIds.current = paramIds.current.slice(0, value.dynamic_params.length)
-  while (fileIds.current.length < value.file_mounts.length)
-    fileIds.current.push(nanoid())
-  fileIds.current = fileIds.current.slice(0, value.file_mounts.length)
+  const params = useSortableRows(
+    value.dynamic_params.length,
+    onAddDynamicParam,
+    onRemoveDynamicParam,
+  )
+  const files = useSortableRows(
+    value.file_mounts.length,
+    onAddFileMount,
+    onRemoveFileMount,
+  )
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -175,9 +201,9 @@ export function ToolConfigForm({
   const handleParamDragEnd = (event: DragEndEvent) => {
     const { active, over } = event
     if (!over || active.id === over.id) return
-    const oldIndex = paramIds.current.indexOf(active.id as string)
-    const newIndex = paramIds.current.indexOf(over.id as string)
-    paramIds.current = arrayMove(paramIds.current, oldIndex, newIndex)
+    const oldIndex = params.ids.indexOf(active.id as string)
+    const newIndex = params.ids.indexOf(over.id as string)
+    params.move(oldIndex, newIndex)
     const reordered = arrayMove(value.dynamic_params, oldIndex, newIndex).map(
       (p, i) => ({ ...p, index: i }),
     )
@@ -187,9 +213,9 @@ export function ToolConfigForm({
   const handleFileDragEnd = (event: DragEndEvent) => {
     const { active, over } = event
     if (!over || active.id === over.id) return
-    const oldIndex = fileIds.current.indexOf(active.id as string)
-    const newIndex = fileIds.current.indexOf(over.id as string)
-    fileIds.current = arrayMove(fileIds.current, oldIndex, newIndex)
+    const oldIndex = files.ids.indexOf(active.id as string)
+    const newIndex = files.ids.indexOf(over.id as string)
+    files.move(oldIndex, newIndex)
     onReorderFileMounts(arrayMove(value.file_mounts, oldIndex, newIndex))
   }
 
@@ -209,16 +235,9 @@ export function ToolConfigForm({
     const selectedGroup = toolGroups.find((g) => g.id === groupId)
     if (!selectedGroup) return
 
-    // 找到所有分组对应的标签(用于移除)
-    const groupTagIds = toolGroups.reduce<number[]>((acc, g) => {
-      const id = availableTags.find((t) => t.name === g.name)?.id
-      if (id !== undefined) acc.push(id)
-      return acc
-    }, [])
-
-    // 移除所有分组相关的标签
+    const groupNames = new Set(toolGroups.map((group) => group.name))
     const tagsWithoutGroupTags = value.tags.filter(
-      (tag) => !groupTagIds.includes(tag.id),
+      (tag) => !groupNames.has(tag.name),
     )
 
     // 找到与新分组同名的标签
@@ -294,6 +313,7 @@ export function ToolConfigForm({
             toolGroups={toolGroups}
             availableTags={availableTags}
             imageUid={imageUid}
+            requireHelpCommand={requireHelpCommand}
             isRunning={isRunning}
             onFieldChange={onFieldChange}
             onGroupChange={handleGroupChange}
@@ -305,11 +325,11 @@ export function ToolConfigForm({
           <ParamsConfigTab
             value={value}
             templateVariables={runtimeVariables}
-            paramIds={paramIds.current}
+            paramIds={params.ids}
             sensors={sensors}
-            onAdd={onAddDynamicParam}
+            onAdd={params.add}
             onUpdate={onUpdateDynamicParam}
-            onRemove={onRemoveDynamicParam}
+            onRemove={params.remove}
             onDragEnd={handleParamDragEnd}
             onFieldChange={onFieldChange}
           />
@@ -319,11 +339,11 @@ export function ToolConfigForm({
           <FilesConfigTab
             value={value}
             templateVariables={outputTemplateVariables}
-            fileIds={fileIds.current}
+            fileIds={files.ids}
             sensors={sensors}
-            onAdd={onAddFileMount}
+            onAdd={files.add}
             onUpdate={onUpdateFileMount}
-            onRemove={onRemoveFileMount}
+            onRemove={files.remove}
             onDragEnd={handleFileDragEnd}
           />
         </TabsContent>
@@ -352,6 +372,7 @@ interface BasicConfigTabProps {
   toolGroups: ToolGroup[]
   availableTags: ToolTag[]
   imageUid?: string
+  requireHelpCommand: boolean
   isRunning: boolean
   onFieldChange: ToolConfigFormProps['onFieldChange']
   onGroupChange: (groupId: number) => void
@@ -364,6 +385,7 @@ function BasicConfigTab({
   toolGroups,
   availableTags,
   imageUid,
+  requireHelpCommand,
   isRunning,
   onFieldChange,
   onGroupChange,
@@ -445,7 +467,8 @@ function BasicConfigTab({
 
         <div className='space-y-2'>
           <Label htmlFor='tool-help-command'>
-            {t('helpCommand')} <span className='text-destructive'>*</span>
+            {t('helpCommand')}{' '}
+            {requireHelpCommand && <span className='text-destructive'>*</span>}
           </Label>
           <div className='flex gap-2'>
             <Input
@@ -453,7 +476,7 @@ function BasicConfigTab({
               value={value.help_command}
               onChange={(e) => onFieldChange('help_command', e.target.value)}
               placeholder={t('helpCommandPlaceholder')}
-              required
+              required={requireHelpCommand}
               className='flex-1'
             />
             {imageUid && (
