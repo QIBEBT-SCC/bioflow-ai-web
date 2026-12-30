@@ -14,31 +14,45 @@
     "assistants": {
       "auto": {
         "description": "Automatically route your request to the right assistant based on context",
-        "label": "AI Assistant"
+        "label": "AI Assistant",
+        "active": "Analyzing",
+        "done": "Analysis complete"
       },
       "project-planner": {
         "description": "Register project samples from raw data and draft an analysis plan for approval",
-        "label": "Project Planner"
+        "label": "Project Planner",
+        "active": "Planning analysis",
+        "done": "Analysis planned"
       },
       "tool-generator": {
         "description": "Create a reusable bioinformatics tool",
-        "label": "Tool Generator"
+        "label": "Tool Generator",
+        "active": "Building tool",
+        "done": "Tool built"
       },
       "workflow-assistant": {
         "description": "Answer questions about the current workflow run and diagnose failures with a report when requested",
-        "label": "Workflow Assistant"
+        "label": "Workflow Assistant",
+        "active": "Inspecting workflow run",
+        "done": "Inspected workflow run"
       },
       "workflow-editor": {
         "description": "Create, edit or repair upstream workflows in this project",
-        "label": "Workflow editor"
+        "label": "Workflow editor",
+        "active": "Editing workflow",
+        "done": "Workflow edited"
       },
       "downstream-builder": {
         "description": "Build and verify Python/Polars downstream statistical analysis and figures from upstream outputs",
-        "label": "Downstream Builder"
+        "label": "Downstream Builder",
+        "active": "Running downstream analysis",
+        "done": "Downstream analysis complete"
       },
       "auto-executor": {
         "label": "Auto Executor",
-        "description": "Plan and run workflows, then follow up on results"
+        "description": "Plan and run workflows, then follow up on results",
+        "active": "Analyzing",
+        "done": "Analysis complete"
       }
     },
     "auto_empty_description": "Describe what you want to do, or type / to choose a specific assistant.",
