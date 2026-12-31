@@ -737,10 +737,7 @@ function SubAgentTrace({
   const t = useTranslations('Chat.progress')
   const todoItems = todoQueueItems(todo)
   return (
-    <Trace
-      aria-label={t('sub_agent')}
-      className='ml-2 border-border border-l pl-3'
-    >
+    <Trace aria-label={t('sub_agent')}>
       {todoItems.length > 0 && (
         <TodoQueue
           items={todoItems}
@@ -1365,12 +1362,14 @@ export function StepsSummary({
   currentLabel,
   count,
   latestId,
+  flat = false,
   children,
 }: {
   status: StepStatus
   currentLabel: string
   count: number
   latestId: number | string | undefined
+  flat?: boolean
   children: ReactNode
 }) {
   const t = useTranslations('Chat.progress')
@@ -1395,7 +1394,9 @@ export function StepsSummary({
             </TraceTitle>
           </TraceLine>
         </TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>
+        <TraceCollapsibleContent
+          className={flat ? 'ml-0 border-l-0 pl-0' : undefined}
+        >
           <Trace ref={traceRef} className='max-h-64 overflow-y-auto pr-1'>
             {children}
           </Trace>
@@ -1410,11 +1411,13 @@ function RunChainOfThought({
   runStatus,
   currentLabel,
   latestId,
+  flat = false,
 }: {
   tree: StepTree
   runStatus: AgentRun['status']
   currentLabel: string
   latestId: number | undefined
+  flat?: boolean
 }) {
   return (
     <StepsSummary
@@ -1422,6 +1425,7 @@ function RunChainOfThought({
       currentLabel={currentLabel}
       count={tree.roots.length}
       latestId={latestId}
+      flat={flat}
     >
       <StepList steps={tree.roots} tree={tree} runStatus={runStatus} />
     </StepsSummary>
@@ -1458,6 +1462,7 @@ export function AgentRunProgress({
       runStatus={run.status}
       currentLabel={current?.message || t('fallback_activity')}
       latestId={current?.id}
+      flat={run.agent_name === 'auto-executor'}
     />
   )
 }
