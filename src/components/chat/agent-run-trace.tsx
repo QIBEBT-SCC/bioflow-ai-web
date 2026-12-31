@@ -85,7 +85,9 @@ export function AgentRunTrace({
           <Icon />
         </TraceIcon>
         <TraceTitle className='font-medium text-foreground/80'>
-          {t(`assistants.${run.agent_name}.label`)}
+          {t(
+            `assistants.${run.agent_name}.${run.status === 'completed' ? 'done' : 'active'}`,
+          )}
         </TraceTitle>
         <RunDuration run={run} live={isStreaming} />
       </TraceLine>

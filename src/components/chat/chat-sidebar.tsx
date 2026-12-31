@@ -6,16 +6,21 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   BotIcon,
+  ChevronDownIcon,
+  HourglassIcon,
   Loader2Icon,
+  MousePointerClickIcon,
   PencilIcon,
   PlusIcon,
   SparklesIcon,
   SquareIcon,
+  ZapIcon,
 } from 'lucide-react'
 import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type React from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import type { AgentScope } from '@/app/actions/agent'
 import { AgentImage } from '@/components/chat/agent-image'
 import { AGENT_ICONS, AGENT_NAMES } from '@/components/chat/agent-meta'
@@ -49,6 +54,13 @@ import { Bubble, BubbleContent } from '@/components/ui/bubble'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
@@ -75,6 +87,7 @@ import {
   useCreateAgentRun,
   useCreateAgentSession,
   useInfiniteAgentSessions,
+  usePauseSessionAutoExecutions,
   useResumeAgentRun,
   useRetryAgentRun,
   useSubmitAgentInput,
@@ -107,6 +120,7 @@ import {
   type AgentRun,
   type AgentWorkflowNodePart,
   type AgentWorkflowNodeReference,
+  type ExecutionMode,
   type SelectableAgentName,
   STREAMING_AGENT_STATUSES,
 } from '@/types/agent'
@@ -337,6 +351,53 @@ function ActiveAgentPill({ command }: { command: AgentSlashCommand }) {
   )
 }
 
+function ExecutionModeMenu({
+  mode,
+  disabled,
+  onChange,
+}: {
+  mode: ExecutionMode
+  disabled: boolean
+  onChange: (mode: ExecutionMode) => void
+}) {
+  const t = useTranslations('Chat.execution')
+  const automatic = mode === 'auto-executor'
+  const Icon = automatic ? ZapIcon : MousePointerClickIcon
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <InputGroupButton
+          disabled={disabled}
+          aria-label={`${t('mode')} · ${t(mode)}`}
+          className={cn(
+            'h-7 rounded-full px-2 text-xs',
+            automatic && 'bg-primary/10 text-primary',
+          )}
+        >
+          <Icon />
+          {t(mode)}
+          <ChevronDownIcon className='size-3' />
+        </InputGroupButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side='top' align='start' className='w-auto min-w-40'>
+        <DropdownMenuRadioGroup
+          value={mode}
+          onValueChange={(value) => onChange(value as ExecutionMode)}
+        >
+          <DropdownMenuRadioItem value='auto'>
+            <MousePointerClickIcon />
+            {t('auto')}
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value='auto-executor'>
+            <ZapIcon />
+            {t('auto-executor')}
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 function ChatSidebarInner({
   scope,
   scopeKey,
@@ -397,15 +458,35 @@ function ChatSidebarInner({
   }, [clearSession, queryClient, scopeKey, sessionError, sessionId])
   const { data: messages = [], isLoading: isMessagesLoading } =
     useAgentMessages(sessionId)
+  const mode = useChatSidebarStore((state) => state.executionMode)
+  const setMode = useChatSidebarStore((state) => state.setExecutionMode)
+  const { mutateAsync: pauseAuto, isPending: isPausing } =
+    usePauseSessionAutoExecutions()
+  const hasWaitingExecution = Boolean(session?.has_waiting_execution)
   const { data: storedRuns = [], isLoading: isRunsLoading } =
-    useAgentSessionRuns(sessionId)
-  const [localRunId, setRunId] = useState<string | null>(null)
-  const runId = localRunId ?? session?.latest_run?.uid ?? null
+    useAgentSessionRuns(sessionId, hasWaitingExecution)
+  // The API orders runs by creation time. A background turn has no local submit or initial message.
+  const latest = storedRuns.at(-1) ?? session?.latest_run
+  const runId = latest?.uid ?? null
   const { data: queriedRun } = useAgentRun(runId)
-  const fallbackRun =
-    storedRuns.find((storedRun) => storedRun.uid === runId) ??
-    (session?.latest_run?.uid === runId ? session.latest_run : undefined)
-  const run = queriedRun ?? fallbackRun
+  const run =
+    queriedRun && (!latest || queriedRun.update_time >= latest.update_time)
+      ? queriedRun
+      : (latest ?? undefined)
+  const changeMode = async (next: ExecutionMode) => {
+    if (next === mode) return
+    if (next === 'auto' && sessionId) {
+      try {
+        const { paused } = await pauseAuto(sessionId)
+        if (paused > 0) toast.info(t('execution.paused'))
+        setMode(next)
+      } catch {
+        toast.error(t('execution.pause_failed'))
+      }
+      return
+    }
+    setMode(next)
+  }
   const [text, setText] = useState('')
   const [feedback, setFeedback] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
@@ -530,9 +611,11 @@ function ChatSidebarInner({
             : supportsAutoRoute && text.trim()),
       )
   const isBusy = Boolean(run && ACTIVE_AGENT_STATUSES.includes(run.status))
-  const inputDisabled = Boolean(
-    sessionId && (isSessionLoading || isMessagesLoading || isRunsLoading),
-  )
+  const inputDisabled =
+    isPausing ||
+    Boolean(
+      sessionId && (isSessionLoading || isMessagesLoading || isRunsLoading),
+    )
 
   const workflowSuggestions = useMemo(() => {
     const suggestions: {
@@ -593,7 +676,6 @@ function ChatSidebarInner({
       const created = await createSession(scope)
       if (!sessionId) onSessionCreatedAction?.(created.uid)
       setSessionId(scopeKey, created.uid)
-      setRunId(null)
       setText('')
       attachments.clear()
     } catch (error) {
@@ -612,9 +694,9 @@ function ChatSidebarInner({
         const createdSession = await createSession(scope)
         targetSessionId = createdSession.uid
       }
-      const createdRun = await createRun({
+      await createRun({
         sessionId: targetSessionId,
-        agentName: suggestion.agentName,
+        agentName: mode === 'auto-executor' ? mode : suggestion.agentName,
         text: suggestion.prompt,
         language,
         sourceRunUid,
@@ -622,7 +704,6 @@ function ChatSidebarInner({
       if (targetSessionId !== sessionId) {
         setSessionId(scopeKey, targetSessionId)
       }
-      setRunId(createdRun.uid)
     } catch (error) {
       setLocalError(error instanceof Error ? error.message : String(error))
     }
@@ -660,7 +741,7 @@ function ChatSidebarInner({
     }
     const agentName: AgentName = parsedCommand
       ? parsedCommand.command.key
-      : 'auto'
+      : mode
     const prompt = (parsedCommand ? parsedCommand.prompt : text).trim()
     if (attachments.blocked) return
     if (nodeError) {
@@ -676,8 +757,8 @@ function ChatSidebarInner({
       setLocalError(t('run_context_required'))
       return
     }
-    const canEditWorkflow =
-      agentName === 'workflow-editor' || agentName === 'auto'
+    const routesProject = agentName === 'auto' || agentName === 'auto-executor'
+    const canEditWorkflow = agentName === 'workflow-editor' || routesProject
     if (canEditWorkflow && workflowUid && hasUnsavedChangesAction?.()) {
       setLocalError(t('save_before_edit'))
       return
@@ -687,7 +768,7 @@ function ChatSidebarInner({
     const passDownstreamWorkflowUid =
       !passSourceRunUid &&
       Boolean(downstreamWorkflowUid) &&
-      (agentName === 'downstream-builder' || agentName === 'auto')
+      (agentName === 'downstream-builder' || routesProject)
         ? downstreamWorkflowUid
         : undefined
     setLocalError(null)
@@ -697,7 +778,7 @@ function ChatSidebarInner({
         const createdSession = await createSession(scope)
         targetSessionId = createdSession.uid
       }
-      const created = await createRun({
+      await createRun({
         sessionId: targetSessionId,
         agentName,
         text: prompt,
@@ -717,7 +798,6 @@ function ChatSidebarInner({
         onSessionCreatedAction?.(targetSessionId)
         setSessionId(scopeKey, targetSessionId)
       }
-      setRunId(created.uid)
       slashCommand.onValueChange('')
       attachments.clear()
     } catch (error) {
@@ -751,8 +831,7 @@ function ChatSidebarInner({
   const retry = async (failedRun: AgentRun) => {
     setLocalError(null)
     try {
-      const retried = await retryRun({ runId: failedRun.uid, language })
-      setRunId(retried.uid)
+      await retryRun({ runId: failedRun.uid, language })
     } catch (error) {
       setLocalError(error instanceof Error ? error.message : String(error))
     }
@@ -768,7 +847,7 @@ function ChatSidebarInner({
     const agentName: AgentName = parsed
       ? parsed.command.key
       : supportsAutoRoute
-        ? 'auto'
+        ? mode
         : 'tool-generator'
     const prompt = (parsed ? parsed.prompt : editedText).trim()
     if (!prompt) {
@@ -780,8 +859,8 @@ function ChatSidebarInner({
       setLocalError(t('run_context_required'))
       return false
     }
-    const canEditWorkflow =
-      agentName === 'workflow-editor' || agentName === 'auto'
+    const routesProject = agentName === 'auto' || agentName === 'auto-executor'
+    const canEditWorkflow = agentName === 'workflow-editor' || routesProject
     if (canEditWorkflow && workflowUid && hasUnsavedChangesAction?.()) {
       setLocalError(t('save_before_edit'))
       return false
@@ -791,7 +870,7 @@ function ChatSidebarInner({
     const passDownstreamWorkflowUid =
       !passSourceRunUid &&
       Boolean(downstreamWorkflowUid) &&
-      (agentName === 'downstream-builder' || agentName === 'auto')
+      (agentName === 'downstream-builder' || routesProject)
         ? downstreamWorkflowUid
         : undefined
     const images = originalMessage.parts.filter(
@@ -816,7 +895,7 @@ function ChatSidebarInner({
         : undefined
     setLocalError(null)
     try {
-      const created = await createRun({
+      await createRun({
         sessionId,
         agentName,
         text: prompt,
@@ -832,7 +911,6 @@ function ChatSidebarInner({
         downstreamWorkflowUid: passDownstreamWorkflowUid,
         retryOfUid: cancelledRun.uid,
       })
-      setRunId(created.uid)
       return true
     } catch (error) {
       setLocalError(error instanceof Error ? error.message : String(error))
@@ -1001,10 +1079,17 @@ function ChatSidebarInner({
                         displayRun,
                         runEvents,
                       )
-                      const initialUserMessage = userMessages[0]
+                      const wakeup = runEvents.some(
+                        (event) =>
+                          event.event_type === 'run.queued' &&
+                          event.payload.wakeup_payload,
+                      )
+                      const initialUserMessage = wakeup
+                        ? undefined
+                        : userMessages[0]
+                      // Feedback on an interrupted wakeup is already shown within its trace.
                       const queuedInputMessages = userMessages.filter(
-                        (message, index) =>
-                          index > 0 && inputStatuses.has(message.uid),
+                        (message) => inputStatuses.has(message.uid),
                       )
                       const isLatestRun = runIndex === visibleRuns.length - 1
                       const hideCancelledTrace =
@@ -1043,7 +1128,7 @@ function ChatSidebarInner({
                               run={displayRun}
                               events={runEvents}
                               onRetry={
-                                isLatestRun
+                                isLatestRun && initialUserMessage
                                   ? () => void retry(displayRun)
                                   : undefined
                               }
@@ -1078,6 +1163,12 @@ function ChatSidebarInner({
                   </>
                 )}
 
+                {!isLoading && hasWaitingExecution && !isBusy && (
+                  <MessageScrollerItem className='flex items-center gap-2 text-muted-foreground text-xs'>
+                    <HourglassIcon className='size-3.5 shrink-0' />
+                    <output>{t('execution.waiting')}</output>
+                  </MessageScrollerItem>
+                )}
                 {run?.status === 'waiting_input' && (
                   <MessageScrollerItem messageId={`${run.uid}-input`}>
                     {isPlanApproval ? (
@@ -1313,17 +1404,28 @@ function ChatSidebarInner({
                 >
                   <PlusIcon />
                 </InputGroupButton>
+                {supportsAutoRoute && (
+                  <ExecutionModeMenu
+                    mode={mode}
+                    disabled={
+                      inputDisabled || isSubmitting || isCreating || isBusy
+                    }
+                    onChange={changeMode}
+                  />
+                )}
                 {parsedCommand ? (
                   <ActiveAgentPill command={parsedCommand.command} />
                 ) : (
                   !text && (
                     <InputGroupButton
-                      size='sm'
+                      size={supportsAutoRoute ? 'icon-sm' : 'sm'}
+                      title={t('choose_assistant')}
+                      aria-label={t('choose_assistant')}
                       disabled={inputLocked || isBusy}
                       onClick={openCommandMenu}
                     >
                       <BotIcon />
-                      {t('choose_assistant')}
+                      {!supportsAutoRoute && t('choose_assistant')}
                     </InputGroupButton>
                   )
                 )}

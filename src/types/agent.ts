@@ -5,7 +5,8 @@ export type SelectableAgentName =
   | 'project-planner'
   | 'tool-generator'
 
-export type AgentName = SelectableAgentName | 'auto'
+export type ExecutionMode = 'auto' | 'auto-executor'
+export type AgentName = SelectableAgentName | ExecutionMode
 
 export type AgentStatus =
   | 'queued'
@@ -113,6 +114,9 @@ export interface AgentToolArtifact {
 }
 
 export interface AgentResult {
+  execution_uid?: string
+  execution_status?: string
+  batch_uid?: string
   artifacts?: AgentToolArtifact[]
   tool_uid?: string
   name?: string | null
@@ -156,6 +160,7 @@ export interface AgentSession {
   create_time: string
   update_time: string
   latest_run: AgentRun | null
+  has_waiting_execution?: boolean
 }
 
 export interface AgentSessionPage {
