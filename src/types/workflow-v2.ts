@@ -17,6 +17,7 @@ export enum NodeRunStatusV2 {
   SUCCEEDED = 'succeeded',
   FAILED = 'failed',
   BLOCKED = 'blocked',
+  SKIPPED = 'skipped',
   CANCELLED = 'cancelled',
 }
 
@@ -29,6 +30,7 @@ export interface NodeRunStatisticsV2 {
   succeeded: number
   failed: number
   blocked: number
+  skipped?: number
   cancelled?: number
   reused?: number
 }
@@ -42,10 +44,26 @@ export interface WorkflowRunStatisticsV2 {
   cancelled?: number
 }
 
-export interface NodeRunDataV2 {
+export interface SubgraphRunStateV2 {
+  status: NodeRunStatusV2
+  output_states?: Record<string, NodeRunStatusV2> | null
+}
+
+export interface NodeRunDataV2 extends SubgraphRunStateV2 {
+  control?: {
+    mode?: 'rule' | 'llm'
+    selected_case?: string
+    observed_value?: string | number | null
+    observation_signature?: string | null
+    reason?: string | null
+    model_id?: number | null
+    model_name?: string | null
+    decision_version?: number
+    selected_source_uid?: string
+    selected_handle?: string
+  } | null
   uid?: string
   run_uid?: string | null
-  status: NodeRunStatusV2
   reused?: boolean
   item_statistics?: Record<string, number> | null
   create_time?: string | null
@@ -79,6 +97,7 @@ export interface WorkflowRunSummaryV2 {
 }
 
 export interface WorkflowRunV2 extends WorkflowRunSummaryV2 {
+  subgraph_states?: Record<string, SubgraphRunStateV2>
   nodes: WorkflowNode[]
   edges: Edge[]
   interface?: WorkflowInterface | null
@@ -94,6 +113,7 @@ export interface WorkflowRunPatchV2 {
   end_time: string | null
   node_statistics: NodeRunStatisticsV2
   reused_duration_seconds?: number
+  subgraph_states?: Record<string, SubgraphRunStateV2>
   node_runs: Record<string, NodeRunDataV2>
   preview_data: Record<string, Record<string, string | number>>
 }

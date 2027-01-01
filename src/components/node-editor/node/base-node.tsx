@@ -38,6 +38,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { RUN_STATUS_APPEARANCE } from '@/lib/status'
 import type { HandleDefine } from '@/types/node'
 import { type NodeRunDataV2, NodeRunStatusV2 } from '@/types/workflow-v2'
 
@@ -89,6 +90,7 @@ const BaseNode = memo(function BaseNode({
   )
   const effectiveRunData = runData ?? nodeData?.data.run_data
 
+  const selectedCase = effectiveRunData?.control?.selected_case
   const maxRows = useMemo(
     () => calculateMaxRows(handles.inputs, handles.outputs),
     [handles.inputs, handles.outputs],
@@ -156,7 +158,14 @@ const BaseNode = memo(function BaseNode({
             {output && (
               <>
                 <span
-                  className='absolute right-6 -translate-y-1/2 select-none truncate text-end text-xs text-muted-foreground'
+                  className={cn(
+                    'absolute right-6 -translate-y-1/2 select-none truncate text-end text-xs text-muted-foreground',
+                    nodeData?.type === 'switch' && 'max-w-40',
+                    selectedCase &&
+                      (selectedCase === output.name
+                        ? 'rounded bg-primary/10 px-1 font-medium text-primary'
+                        : 'opacity-50'),
+                  )}
                   title={output.description || undefined}
                   style={{
                     top: `calc(var(--spacing) * ${calculateTopPos(index)})`,
@@ -183,7 +192,15 @@ const BaseNode = memo(function BaseNode({
           </div>
         )
       }),
-    [maxRows, handles.inputs, handles.outputs, nodeId, isConnected],
+    [
+      maxRows,
+      handles.inputs,
+      handles.outputs,
+      nodeId,
+      isConnected,
+      selectedCase,
+      nodeData?.type,
+    ],
   )
 
   const separatorStyle = useMemo(
@@ -327,6 +344,11 @@ const statusConfig = {
     labelKey: 'failed' as const,
     icon: XCircleIcon,
     className: 'bg-red-50 text-red-700 border-red-200',
+  },
+  [NodeRunStatusV2.SKIPPED]: {
+    labelKey: 'skipped' as const,
+    icon: RUN_STATUS_APPEARANCE.skipped.icon,
+    className: 'border-dashed border-border bg-muted text-muted-foreground',
   },
   [NodeRunStatusV2.BLOCKED]: {
     labelKey: 'blocked' as const,

@@ -30,11 +30,15 @@ import {
 } from '@/components/ui/table'
 import { CancelRunButton } from '@/components/workflow/cancel-run-button'
 import { RunDurationDisplay } from '@/components/workflow/run-duration'
-import { RunStatusBadge } from '@/components/workflow/run-status'
+import {
+  NodeProgressLabel,
+  RunStatusBadge,
+} from '@/components/workflow/run-status'
 import { RunTaskList } from '@/components/workflow/run-task-list'
 import { useWorkflowMonitorRuns } from '@/hooks/use-workflow-monitor'
 import {
   getWorkflowRunDisplayStatus,
+  nodeProgress,
   RUN_STATUS_APPEARANCE,
 } from '@/lib/status'
 import { WorkflowRunStatusV2 } from '@/types/workflow-v2'
@@ -187,13 +191,7 @@ export function RunTables() {
                 const displayStatus = getWorkflowRunDisplayStatus(run)
                 const appearance = RUN_STATUS_APPEARANCE[displayStatus]
                 const stats = run.node_statistics
-                const terminal =
-                  stats.succeeded +
-                  stats.failed +
-                  stats.blocked +
-                  (stats.cancelled ?? 0)
-                const progress =
-                  stats.total > 0 ? (terminal / stats.total) * 100 : 0
+                const { terminal, percent: progress } = nodeProgress(stats)
                 const expanded = expandedRuns.has(run.uid)
                 const runHref = run.project_id
                   ? `/project/${run.project_id}/${run.uid}`
@@ -272,6 +270,11 @@ export function RunTables() {
                             </span>
                           </div>
                           <Progress value={progress} className='h-1.5' />
+                          {!!stats.skipped && (
+                            <div className='text-xs text-muted-foreground'>
+                              <NodeProgressLabel stats={stats} />
+                            </div>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell className='hidden truncate text-sm text-muted-foreground xl:table-cell'>

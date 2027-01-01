@@ -19,23 +19,37 @@ export function definitionId(path: string[]): string {
     : `@subgraph/${path.map(quoteSegment).join('/')}`
 }
 
+export function edgeRunStatus(
+  source: string,
+  handle: string | null | undefined,
+  runData?: NodeRunDataV2,
+  targetStatus?: NodeRunStatusV2,
+) {
+  if (targetStatus === NodeRunStatusV2.SKIPPED) return targetStatus
+  const prefix = `${source}-out-`
+  const name = handle?.startsWith(prefix)
+    ? handle.slice(prefix.length)
+    : undefined
+  return (name ? runData?.output_states?.[name] : undefined) ?? runData?.status
+}
+
 export function aggregateSubgraphStatus(
   statuses: NodeRunStatusV2[],
 ): NodeRunStatusV2 {
   if (statuses.includes(NodeRunStatusV2.FAILED)) return NodeRunStatusV2.FAILED
   if (statuses.includes(NodeRunStatusV2.BLOCKED)) return NodeRunStatusV2.BLOCKED
-  if (
-    statuses.length === 0 ||
-    statuses.every((status) => status === NodeRunStatusV2.SUCCEEDED)
-  ) {
+  const remaining = statuses.filter(
+    (status) => status !== NodeRunStatusV2.SKIPPED,
+  )
+  if (statuses.length && !remaining.length) return NodeRunStatusV2.SKIPPED
+  if (remaining.every((status) => status === NodeRunStatusV2.SUCCEEDED))
     return NodeRunStatusV2.SUCCEEDED
-  }
   if (statuses.includes(NodeRunStatusV2.RUNNING)) {
     return NodeRunStatusV2.RUNNING
   }
   if (
     statuses.includes(NodeRunStatusV2.CANCELLED) &&
-    statuses.every(
+    remaining.every(
       (status) =>
         status === NodeRunStatusV2.SUCCEEDED ||
         status === NodeRunStatusV2.CANCELLED,
@@ -83,16 +97,14 @@ function patchNodes(
     if (isContainerSubgraph && nestedWorkflow) {
       const nestedResult = patchNodes(nestedWorkflow.nodes, nodePath, patch)
       statuses.push(...nestedResult.statuses)
-      const nextStatus = aggregateSubgraphStatus(nestedResult.statuses)
-      const statusChanged = currentRunData?.status !== nextStatus
-
+      const projected = patch.subgraph_states?.[id]
       if (
+        !projected &&
+        currentRunData &&
         !nestedResult.changed &&
-        !statusChanged &&
         nextPreview === undefined
-      ) {
+      )
         return node
-      }
 
       changed = true
       const nextData: Record<string, unknown> = {
@@ -100,7 +112,10 @@ function patchNodes(
         ...(nestedResult.changed
           ? { workflow: { ...nestedWorkflow, nodes: nestedResult.nodes } }
           : {}),
-        ...(statusChanged ? { run_data: { status: nextStatus } } : {}),
+        run_data: projected ?? {
+          status: aggregateSubgraphStatus(nestedResult.statuses),
+          output_states: currentRunData?.output_states,
+        },
         ...(nextPreview !== undefined ? { preview_data: nextPreview } : {}),
       }
       return { ...node, data: nextData }
@@ -154,6 +169,7 @@ export function applyRunPatch(
     node_statistics: patch.node_statistics,
     reused_duration_seconds:
       patch.reused_duration_seconds ?? current.reused_duration_seconds,
+    subgraph_states: { ...current.subgraph_states, ...patch.subgraph_states },
     nodes: patchedNodes.nodes,
   }
 }

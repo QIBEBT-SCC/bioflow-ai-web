@@ -7,6 +7,7 @@
       "running": "运行中",
       "failed": "失败",
       "succeeded": "成功",
+      "skipped": "已跳过",
       "blocked": "已阻塞",
       "cancelled": "已取消"
     },
@@ -153,6 +154,7 @@
       "collapse": "收起 {name} 的任务",
       "unsettled": "仍有任务活动",
       "cancellingHint": "正在停止运行中的节点",
+      "branchCounts": "成功 {succeeded} · 跳过 {skipped}",
       "completed": "{completed}/{total} 已结束",
       "ownerValue": "用户 #{id}"
     },

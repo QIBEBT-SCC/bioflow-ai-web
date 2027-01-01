@@ -23,6 +23,7 @@ interface ImagePreviewData {
   path?: string
   error?:
     | 'upstream_failed'
+    | 'upstream_skipped'
     | 'missing_path'
     | 'outside_run'
     | 'unsupported_format'

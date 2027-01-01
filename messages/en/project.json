@@ -257,6 +257,7 @@
         "resizeOrCollapse": "Drag to resize / click to collapse",
         "expandPanel": "Expand panel",
         "refreshFiles": "Refresh file tree",
+        "skippedTasks": "Skipped",
         "blockedTasks": "Blocked",
         "cancelledTasks": "Cancelled",
         "readyQueued": "Ready / Queued",

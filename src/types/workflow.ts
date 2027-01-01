@@ -36,6 +36,26 @@ export interface WorkflowInterface {
   outputs: InterfaceOutput[]
 }
 
+export type SwitchOperator = 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte'
+
+export interface SwitchCase {
+  id: string
+  label?: string
+  description?: string
+  when?: { op: SwitchOperator; value: string | number } | null
+  default?: boolean
+}
+
+export type SwitchConfig = { cases: SwitchCase[] } & (
+  | {
+      mode: 'rule'
+      rule:
+        | { kind: 'file_count'; patterns: string[] }
+        | { kind: 'value'; value_type: 'number' | 'string' }
+    }
+  | { mode: 'llm'; prompt: string; model_role: 'agent' | 'simple' }
+)
+
 export interface SubgraphForeachConfig {
   input_port_id: string
   pattern: string

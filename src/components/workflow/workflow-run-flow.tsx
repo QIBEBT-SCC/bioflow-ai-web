@@ -16,13 +16,17 @@ import { Progress } from '@/components/ui/progress'
 import { SidebarInset } from '@/components/ui/sidebar'
 import { CancelRunButton } from '@/components/workflow/cancel-run-button'
 import { RunDurationDisplay } from '@/components/workflow/run-duration'
-import { RunStatusBadge } from '@/components/workflow/run-status'
+import {
+  NodeProgressLabel,
+  RunStatusBadge,
+} from '@/components/workflow/run-status'
 import { StatusEdge } from '@/components/workflow/status-edge'
 import { useRunStream } from '@/hooks/use-run'
 import { useRunFlow } from '@/hooks/use-run-flow'
 import { useSubgraphRun } from '@/hooks/use-subgraph-run'
 import {
   getWorkflowRunDisplayStatus,
+  nodeProgress,
   RUN_STATUS_APPEARANCE,
 } from '@/lib/status'
 import { withSubgraphCrumbs } from '@/lib/subgraph-crumbs'
@@ -37,10 +41,7 @@ function RunFlowContent({ uid }: { uid: string }) {
 
   const displayStatus = run ? getWorkflowRunDisplayStatus(run) : null
   const taskStats = run?.node_statistics
-  const progress =
-    taskStats && taskStats.total > 0
-      ? (taskStats.succeeded / taskStats.total) * 100
-      : 0
+  const { percent: progress } = nodeProgress(taskStats)
 
   return (
     <SidebarInset className='flex h-screen flex-col overflow-hidden'>
@@ -89,7 +90,7 @@ function RunFlowContent({ uid }: { uid: string }) {
             {taskStats && (
               <div className='hidden items-center gap-2 text-sm text-muted-foreground sm:flex'>
                 <span className='tabular-nums'>
-                  {taskStats.succeeded}/{taskStats.total}
+                  <NodeProgressLabel stats={taskStats} />
                 </span>
                 <Progress value={progress} className='h-1.5 w-24' />
               </div>

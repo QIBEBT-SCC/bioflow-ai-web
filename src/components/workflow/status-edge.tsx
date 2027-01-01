@@ -10,7 +10,8 @@ import {
   useInternalNode,
 } from '@xyflow/react'
 import { memo } from 'react'
-import { type NodeRunDataV2, NodeRunStatusV2 } from '@/types/workflow-v2'
+import { RUN_STATUS_APPEARANCE, statusToneClasses } from '@/lib/status'
+import { NodeRunStatusV2 } from '@/types/workflow-v2'
 
 const getHandleCoords = (
   node: InternalNode<Node>,
@@ -61,92 +62,33 @@ export const StatusEdge = memo(function StatusEdge({
     targetPosition: Position.Left,
   })
 
-  const runData = (data?.run_data ?? sourceNode.data?.run_data) as
-    | NodeRunDataV2
-    | undefined
-  const status = runData?.status
-
-  if (status === NodeRunStatusV2.SUCCEEDED) {
-    return (
+  const status = data?.status as NodeRunStatusV2 | undefined
+  const running = status === NodeRunStatusV2.RUNNING
+  const solid =
+    running ||
+    status === NodeRunStatusV2.SUCCEEDED ||
+    status === NodeRunStatusV2.FAILED
+  const tone =
+    status && status !== NodeRunStatusV2.PENDING
+      ? RUN_STATUS_APPEARANCE[status].tone
+      : 'neutral'
+  return (
+    <g className={statusToneClasses[tone].text}>
       <BaseEdge
         id={id}
         path={edgePath}
         markerEnd={markerEnd}
-        style={{ stroke: '#22c55e', strokeWidth: 2 }}
+        style={{
+          stroke: 'currentColor',
+          strokeWidth: solid ? 2 : 1.5,
+          strokeDasharray: solid ? undefined : '4,4',
+        }}
       />
-    )
-  }
-
-  if (status === NodeRunStatusV2.FAILED) {
-    return (
-      <BaseEdge
-        id={id}
-        path={edgePath}
-        markerEnd={markerEnd}
-        style={{ stroke: '#ef4444', strokeWidth: 2 }}
-      />
-    )
-  }
-
-  if (status === NodeRunStatusV2.RUNNING) {
-    return (
-      <>
-        <BaseEdge
-          id={id}
-          path={edgePath}
-          markerEnd={markerEnd}
-          style={{ stroke: '#3b82f6', strokeWidth: 2 }}
-        />
-        <circle fill='#3b82f6' r='4'>
+      {running && (
+        <circle fill='currentColor' r='4'>
           <animateMotion dur='2s' path={edgePath} repeatCount='indefinite' />
         </circle>
-      </>
-    )
-  }
-
-  if (
-    status === NodeRunStatusV2.BLOCKED ||
-    status === NodeRunStatusV2.CANCELLED
-  ) {
-    return (
-      <BaseEdge
-        id={id}
-        path={edgePath}
-        markerEnd={markerEnd}
-        style={{ strokeDasharray: '3,4', stroke: '#64748b', strokeWidth: 1.5 }}
-      />
-    )
-  }
-
-  if (status === NodeRunStatusV2.QUEUED) {
-    return (
-      <BaseEdge
-        id={id}
-        path={edgePath}
-        markerEnd={markerEnd}
-        style={{ strokeDasharray: '5,4', stroke: '#8b5cf6', strokeWidth: 1.5 }}
-      />
-    )
-  }
-
-  if (status === NodeRunStatusV2.READY) {
-    return (
-      <BaseEdge
-        id={id}
-        path={edgePath}
-        markerEnd={markerEnd}
-        style={{ strokeDasharray: '5,4', stroke: '#f59e0b', strokeWidth: 1.5 }}
-      />
-    )
-  }
-
-  // PENDING or no run_data — dashed
-  return (
-    <BaseEdge
-      id={id}
-      path={edgePath}
-      markerEnd={markerEnd}
-      style={{ strokeDasharray: '5,5', stroke: '#94a3b8', strokeWidth: 1.5 }}
-    />
+      )}
+    </g>
   )
 })

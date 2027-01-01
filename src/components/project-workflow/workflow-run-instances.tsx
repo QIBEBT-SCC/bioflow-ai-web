@@ -25,19 +25,20 @@ import {
 } from '@/components/ui/table'
 import { CancelRunButton } from '@/components/workflow/cancel-run-button'
 import { RunDurationDisplay } from '@/components/workflow/run-duration'
-import { RunStatusBadge } from '@/components/workflow/run-status'
+import {
+  NodeProgressLabel,
+  RunStatusBadge,
+} from '@/components/workflow/run-status'
 import { useProjectRuns, useRunWorkflow } from '@/hooks/use-project-workflow'
 import { useSamples } from '@/hooks/use-sample'
 import { ClientApiError } from '@/lib/api-client'
 import {
   getWorkflowRunDisplayStatus,
+  nodeProgress,
   RUN_STATUS_APPEARANCE,
 } from '@/lib/status'
 import { ExecutionScope } from '@/types/workflow'
-import type {
-  NodeRunStatisticsV2,
-  WorkflowRunSummaryV2,
-} from '@/types/workflow-v2'
+import type { WorkflowRunSummaryV2 } from '@/types/workflow-v2'
 
 interface WorkflowRunInstancesProps {
   projectId: string
@@ -55,11 +56,6 @@ function formatDateTime(
   } catch {
     return '-'
   }
-}
-
-function calculateProgress(taskStats?: NodeRunStatisticsV2) {
-  if (!taskStats || taskStats.total <= 0) return 0
-  return Math.min(100, (taskStats.succeeded / taskStats.total) * 100)
 }
 
 export function WorkflowRunInstances({
@@ -219,7 +215,7 @@ export function WorkflowRunInstances({
               {projectRuns.map((run) => {
                 const displayStatus = getWorkflowRunDisplayStatus(run)
                 const taskStats = run.node_statistics
-                const progress = calculateProgress(taskStats)
+                const { percent: progress } = nodeProgress(taskStats)
                 const isRunning =
                   runWorkflowMutation.isPending &&
                   !runWorkflowMutation.variables?.data.sample_uids
@@ -250,7 +246,7 @@ export function WorkflowRunInstances({
                         <div className='space-y-1.5'>
                           <div className='flex items-center justify-between text-xs text-muted-foreground'>
                             <span>
-                              {taskStats.succeeded}/{taskStats.total}
+                              <NodeProgressLabel stats={taskStats} />
                             </span>
                             <span>{progress.toFixed(0)}%</span>
                           </div>
@@ -351,7 +347,7 @@ export function WorkflowRunInstances({
                 ? getWorkflowRunDisplayStatus(run)
                 : null
               const taskStats = run?.node_statistics
-              const progress = calculateProgress(taskStats)
+              const { percent: progress } = nodeProgress(taskStats)
               const isRunning =
                 runWorkflowMutation.isPending &&
                 runWorkflowMutation.variables?.data.sample_uids?.includes(
@@ -396,7 +392,7 @@ export function WorkflowRunInstances({
                       <div className='space-y-1.5'>
                         <div className='flex items-center justify-between text-xs text-muted-foreground'>
                           <span>
-                            {taskStats.succeeded}/{taskStats.total}
+                            <NodeProgressLabel stats={taskStats} />
                           </span>
                           <span>{progress.toFixed(0)}%</span>
                         </div>

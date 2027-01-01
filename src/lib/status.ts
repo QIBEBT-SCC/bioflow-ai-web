@@ -7,6 +7,7 @@ import {
   ListOrderedIcon,
   Loader2Icon,
   type LucideIcon,
+  SkipForwardIcon,
   XCircleIcon,
 } from 'lucide-react'
 import {
@@ -73,12 +74,24 @@ export const RUN_STATUS_APPEARANCE: Record<
   cancelling: { labelKey: 'cancelling', icon: Loader2Icon, tone: 'warning' },
   succeeded: { labelKey: 'succeeded', icon: CheckCircle2Icon, tone: 'success' },
   failed: { labelKey: 'failed', icon: XCircleIcon, tone: 'danger' },
+  skipped: { labelKey: 'skipped', icon: SkipForwardIcon, tone: 'neutral' },
   blocked: { labelKey: 'blocked', icon: BanIcon, tone: 'neutral' },
   cancelled: {
     labelKey: 'cancelled',
     icon: CircleSlashIcon,
     tone: 'neutral',
   },
+}
+
+export function nodeProgress(stats?: NodeRunStatisticsV2) {
+  if (!stats?.total) return { terminal: 0, percent: 0 }
+  const terminal =
+    stats.succeeded +
+    stats.failed +
+    stats.blocked +
+    (stats.skipped ?? 0) +
+    (stats.cancelled ?? 0)
+  return { terminal, percent: (terminal / stats.total) * 100 }
 }
 
 /** Derive user-facing run status without marking unsettled runs as failed. */

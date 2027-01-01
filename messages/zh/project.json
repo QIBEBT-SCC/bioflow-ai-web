@@ -257,6 +257,7 @@
         "resizeOrCollapse": "拖拽调整宽度 / 点击收起",
         "expandPanel": "展开面板",
         "refreshFiles": "刷新文件树",
+        "skippedTasks": "已跳过",
         "blockedTasks": "已阻断",
         "cancelledTasks": "已取消",
         "readyQueued": "就绪 / 队列",

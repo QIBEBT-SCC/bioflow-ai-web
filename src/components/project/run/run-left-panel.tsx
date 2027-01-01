@@ -282,6 +282,9 @@ function useRunLeftPanelStatsRows(
       label: t('successTasks'),
       value: run?.node_statistics.succeeded ?? '--',
     },
+    ...((run?.node_statistics.skipped ?? 0) > 0
+      ? [{ label: t('skippedTasks'), value: run?.node_statistics.skipped }]
+      : []),
     {
       label: t('failedTasks'),
       value: run?.node_statistics.failed ?? '--',
