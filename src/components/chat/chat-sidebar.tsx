@@ -16,6 +16,7 @@ import {
   SquareIcon,
   ZapIcon,
 } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type React from 'react'
@@ -37,6 +38,9 @@ import { SidebarHistoryMenu } from '@/components/chat/chat-history-menu'
 import { ContextUsage } from '@/components/chat/context-usage'
 import { DraftAttachments } from '@/components/chat/draft-attachments'
 import { InterruptApproval } from '@/components/chat/interrupt-approval'
+import type { MessageFileSelection } from '@/components/chat/message-file-dialog'
+import { MessageImageGallery } from '@/components/chat/message-image-gallery'
+import { MessageMarkdown } from '@/components/chat/message-markdown'
 import { PlanApproval } from '@/components/chat/plan-approval'
 import { QuestionApproval } from '@/components/chat/question-approval'
 import {
@@ -112,9 +116,9 @@ import {
 import { useChatSidebarStore } from '@/stores/chat-sidebar-store'
 import {
   ACTIVE_AGENT_STATUSES,
+  type AgentFileReferencePart,
   type AgentImagePart,
   type AgentMessage,
-  type AgentMessagePart,
   type AgentName,
   type AgentPDFPart,
   type AgentRun,
@@ -124,6 +128,12 @@ import {
   type SelectableAgentName,
   STREAMING_AGENT_STATUSES,
 } from '@/types/agent'
+
+const MessageFileDialog = dynamic(() =>
+  import('@/components/chat/message-file-dialog').then(
+    (mod) => mod.MessageFileDialog,
+  ),
+)
 
 interface NodeAttachmentProps {
   workflowUid?: string
@@ -147,28 +157,31 @@ function parseAgentCommand(value: string, commands: AgentSlashCommand[]) {
   return { command, prompt: match[2] ?? '' }
 }
 
-function MessageAttachment({ part }: { part: AgentMessagePart }) {
+type AttachmentPart = AgentImagePart | AgentPDFPart | AgentWorkflowNodePart
+
+function MessageAttachment({ part }: { part: AttachmentPart }) {
   if (part.type === 'image') return <AgentImage image={part} />
   if (part.type === 'pdf') return <AgentPDF pdf={part} />
-  if (part.type === 'workflow_node') return <AgentWorkflowNode node={part} />
-  return null
+  return <AgentWorkflowNode node={part} />
 }
 
-function attachmentKey(part: AgentMessagePart) {
+function attachmentKey(part: AttachmentPart) {
   if (part.type === 'image') return `image-${part.id}`
   if (part.type === 'pdf') return `pdf-${part.id}`
-  if (part.type === 'workflow_node')
-    return `node-${part.run_uid}-${part.node_id}`
-  return `text-${part.text}`
+  return `node-${part.run_uid}-${part.node_id}`
 }
 
 function ChatMessage({
   message,
+  projectId,
+  onOpenFile,
   inputStatus,
   isSubmittingEdit = false,
   onEditSubmit,
 }: {
   message: AgentMessage
+  projectId?: string
+  onOpenFile?: (selection: MessageFileSelection) => void
   inputStatus?: AgentInputStatus
   isSubmittingEdit?: boolean
   onEditSubmit?: (text: string) => Promise<boolean>
@@ -176,7 +189,22 @@ function ChatMessage({
   const t = useTranslations('Chat')
   const isUser = message.role === 'user'
   const canEdit = Boolean(onEditSubmit)
-  const attachments = message.parts.filter((part) => part.type !== 'text')
+  const attachments = message.parts.filter(
+    (part) => part.type !== 'text' && part.type !== 'file_ref',
+  )
+  const files =
+    !isUser && projectId
+      ? message.parts.filter((part) => part.type === 'file_ref')
+      : []
+  const images = Array.from(
+    new Map(
+      files
+        .filter((file) => file.kind === 'image')
+        .map((file) => [file.href, file]),
+    ).values(),
+  )
+  const openFile = (file: AgentFileReferencePart) =>
+    onOpenFile?.({ messageUid: message.uid, file, images })
   const texts = message.parts.flatMap((part) =>
     part.type === 'text' && part.text.trim() ? [part.text] : [],
   )
@@ -279,6 +307,13 @@ function ChatMessage({
                     <Markdown>{text}</Markdown>
                   </BubbleContent>
                 </Bubble>
+              ) : files.length ? (
+                <MessageMarkdown
+                  key={`${message.uid}-${text}`}
+                  text={text}
+                  files={files}
+                  onOpen={openFile}
+                />
               ) : (
                 <Markdown
                   key={`${message.uid}-${text}`}
@@ -287,6 +322,14 @@ function ChatMessage({
                   {text}
                 </Markdown>
               ),
+            )}
+            {projectId && images.length > 0 && (
+              <MessageImageGallery
+                projectId={projectId}
+                messageUid={message.uid}
+                images={images}
+                onOpen={openFile}
+              />
             )}
             {(copyText.length > 0 || canEdit) && (
               <div
@@ -423,6 +466,8 @@ function ChatSidebarInner({
   const t = useTranslations('Chat')
   const language = useLocale() as Locale
   const queryClient = useQueryClient()
+  const [fileSelection, setFileSelection] =
+    useState<MessageFileSelection | null>(null)
   const sessionId = useChatSidebarStore(
     (state) => state.sessions[scopeKey] ?? null,
   )
@@ -956,6 +1001,13 @@ function ChatSidebarInner({
 
   return (
     <div className='flex h-full shrink-0'>
+      {scope.projectId && fileSelection && (
+        <MessageFileDialog
+          projectId={scope.projectId}
+          selection={fileSelection}
+          onChange={setFileSelection}
+        />
+      )}
       <button
         type='button'
         aria-label={t('resize')}
@@ -1143,7 +1195,12 @@ function ChatSidebarInner({
                             />
                           ))}
                           {assistantMessages.map((message) => (
-                            <ChatMessage key={message.uid} message={message} />
+                            <ChatMessage
+                              key={message.uid}
+                              message={message}
+                              projectId={scope.projectId}
+                              onOpenFile={setFileSelection}
+                            />
                           ))}
                           {!hideCancelledTrace && (
                             <AgentRunArtifacts run={displayRun} />
@@ -1157,7 +1214,11 @@ function ChatSidebarInner({
                         messageId={message.uid}
                         scrollAnchor={message.role === 'user'}
                       >
-                        <ChatMessage message={message} />
+                        <ChatMessage
+                          message={message}
+                          projectId={scope.projectId}
+                          onOpenFile={setFileSelection}
+                        />
                       </MessageScrollerItem>
                     ))}
                   </>

@@ -1,5 +1,22 @@
 {
   "Chat": {
+    "files": {
+      "preview": "预览",
+      "source": "源码",
+      "download": "下载原文件",
+      "previous": "上一张",
+      "next": "下一张",
+      "show_all": "显示全部 {count} 张图片",
+      "thumbnail_failed": "缩略图加载失败",
+      "loading": "正在加载预览…",
+      "missing": "文件已删除或无法访问。",
+      "restarted": "工作流已重新运行，原文件已失效。",
+      "too_large": "文件过大，无法预览。请下载原文件查看。",
+      "unavailable": "暂时无法预览，请下载原文件查看。",
+      "failed": "预览加载失败，请关闭后重新打开文件。",
+      "unsupported": "暂不支持预览此类文件",
+      "download_hint": "请下载原文件，在本地打开。"
+    },
     "input": {
       "placeholder": "补充或修正要求，当前工具结束后生效…",
       "send": "发送补充要求",

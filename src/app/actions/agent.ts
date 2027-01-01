@@ -1,7 +1,9 @@
+import type { TablePreviewSource } from '@/components/project/run/table-preview'
 import type { Locale } from '@/i18n/config'
 import { clientFetch } from '@/lib/api-client'
 import type {
   AgentEvent,
+  AgentFileReferencePart,
   AgentImagePart,
   AgentMessage,
   AgentName,
@@ -11,6 +13,69 @@ import type {
   AgentSessionPage,
   AgentWorkflowNodeReference,
 } from '@/types/agent'
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? '/api/v1'
+
+function messageFilePath(projectId: string, messageUid: string, refId: string) {
+  return `/projects/${projectId}/agent-files/messages/${messageUid}/${refId}`
+}
+
+export function getMessageFileUrl(
+  projectId: string,
+  messageUid: string,
+  refId: string,
+  mode: 'preview' | 'thumbnail' | 'download' = 'preview',
+) {
+  return `${API_BASE_URL}${messageFilePath(projectId, messageUid, refId)}?mode=${mode}`
+}
+
+export async function getMessageFilePreview(
+  projectId: string,
+  messageUid: string,
+  file: AgentFileReferencePart,
+  signal: AbortSignal,
+) {
+  const response = await clientFetch(
+    messageFilePath(projectId, messageUid, file.id),
+    {
+      raw: true,
+      params: { mode: 'preview' },
+      // Check status before handing the PDF URL to the browser's native viewer.
+      headers: file.kind === 'pdf' ? { Range: 'bytes=0-0' } : undefined,
+      signal,
+    },
+  )
+  if (file.kind === 'pdf') {
+    await response.body?.cancel()
+    return ''
+  }
+  if (file.kind === 'image') return response.blob()
+  return response.text()
+}
+
+export function createMessageTablePreviewSource(
+  projectId: string,
+  messageUid: string,
+  refId: string,
+): TablePreviewSource {
+  const key = `${messageFilePath(projectId, messageUid, refId)}/table`
+  return {
+    key,
+    getMeta: (signal) => clientFetch(`${key}/meta`, { method: 'POST', signal }),
+    getPage: (query, signal) =>
+      clientFetch(`${key}/query`, {
+        method: 'POST',
+        body: JSON.stringify(query),
+        signal,
+      }),
+    getProfile: (column, filters, signal) =>
+      clientFetch(`${key}/profile`, {
+        method: 'POST',
+        body: JSON.stringify({ column, filters }),
+        signal,
+      }),
+  }
+}
 
 export type AgentScope =
   | { scope: 'global'; projectId?: never }

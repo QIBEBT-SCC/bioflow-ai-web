@@ -60,7 +60,7 @@ import type {
 const PAGE_SIZE = 50
 const INITIAL_COLUMNS = 12
 
-function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KiB`
   return `${(bytes / 1024 ** 2).toFixed(1)} MiB`
@@ -115,10 +115,12 @@ export function GenericTablePreview({
   source,
   active,
   staleNotice,
+  formatError = requestError,
 }: {
   source: TablePreviewSource
   active: boolean
   staleNotice?: ReactNode
+  formatError?: (error: unknown) => string
 }) {
   const t = useTranslations('Project.runDetail.tablePreview')
   const [meta, setMeta] = useState<TablePreviewMeta | null>(null)
@@ -175,13 +177,13 @@ export function GenericTablePreview({
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return
-        setError(requestError(cause))
+        setError(formatError(cause))
         setMetaLoading(false)
       })
     return () => {
       controller.abort()
     }
-  }, [active, source, loadedSourceKey])
+  }, [active, source, loadedSourceKey, formatError])
 
   useEffect(() => {
     if (!active || !effectiveMeta || visibleColumns.length === 0) return
@@ -207,13 +209,22 @@ export function GenericTablePreview({
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return
         setData(null)
-        setError(requestError(cause))
+        setError(formatError(cause))
         setDataLoading(false)
       })
     return () => {
       controller.abort()
     }
-  }, [active, source, effectiveMeta, visibleColumns, page, sort, filters])
+  }, [
+    active,
+    source,
+    effectiveMeta,
+    visibleColumns,
+    page,
+    sort,
+    filters,
+    formatError,
+  ])
 
   useEffect(() => {
     if (!active || !effectiveMeta || !selectedColumn) return
