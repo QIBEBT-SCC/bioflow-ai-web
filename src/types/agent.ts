@@ -72,7 +72,18 @@ export interface AgentWorkflowNodePart extends AgentWorkflowNodeReference {
   subgraph_labels: string[]
 }
 
+export interface AgentFileReferencePart {
+  type: 'file_ref'
+  id: string
+  href: string
+  filename: string
+  label: string
+  kind: 'image' | 'markdown' | 'table' | 'pdf' | 'json' | 'text' | 'file'
+  size: number
+}
+
 export type AgentMessagePart =
+  | AgentFileReferencePart
   | AgentTextPart
   | AgentImagePart
   | AgentPDFPart

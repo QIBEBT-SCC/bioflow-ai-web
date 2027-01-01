@@ -1,5 +1,22 @@
 {
   "Chat": {
+    "files": {
+      "preview": "Preview",
+      "source": "Source",
+      "download": "Download original",
+      "previous": "Previous image",
+      "next": "Next image",
+      "show_all": "Show all {count} images",
+      "thumbnail_failed": "Thumbnail unavailable",
+      "loading": "Loading preview…",
+      "missing": "This file was deleted or is no longer accessible.",
+      "restarted": "The workflow was restarted. The original file is no longer available.",
+      "too_large": "This file is too large to preview. Download the original to view it.",
+      "unavailable": "Preview unavailable. Download the original to view it.",
+      "failed": "Couldn’t load the preview. Close and reopen the file to try again.",
+      "unsupported": "No preview for this file type",
+      "download_hint": "Download the original to open it on your device."
+    },
     "input": {
       "placeholder": "Add or correct instructions for the next step…",
       "send": "Send additional instructions",
