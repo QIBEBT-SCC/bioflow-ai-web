@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -6,6 +7,18 @@ import {
   type RunStatus,
   statusToneClasses,
 } from '@/lib/status'
+import type { NodeRunStatisticsV2 } from '@/types/workflow-v2'
+
+export function NodeProgressLabel({ stats }: { stats: NodeRunStatisticsV2 }) {
+  const t = useTranslations('workflowMonitor.table')
+  return stats.skipped ? (
+    t('branchCounts', { succeeded: stats.succeeded, skipped: stats.skipped })
+  ) : (
+    <>
+      {stats.succeeded}/{stats.total}
+    </>
+  )
+}
 
 export function RunStatusIcon({
   status,

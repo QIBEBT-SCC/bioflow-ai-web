@@ -17,6 +17,7 @@ export function inputConnectionPolicy(nodeType: string | undefined) {
       return 'parameter-bindings'
     case 'downstream_summary':
     case 'copy2folder':
+    case 'merge':
     case 'collect_mount_dirs':
       return 'multiple'
     default:

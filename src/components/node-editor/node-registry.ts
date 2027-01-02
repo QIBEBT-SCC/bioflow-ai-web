@@ -22,6 +22,8 @@ import {
   FileTextIcon,
   FolderInputIcon,
   FolderOutputIcon,
+  GitBranchIcon,
+  GitMergeIcon,
   GroupIcon,
   ImageIcon,
   PenToolIcon,
@@ -64,10 +66,13 @@ import {
   StringInputNode,
   TextFileInputNode,
 } from '@/components/node-editor/node/input-node'
+import { MergeNode } from '@/components/node-editor/node/merge-node'
 import { NoteNode } from '@/components/node-editor/node/note-node'
 import { SubgraphInterfaceNode } from '@/components/node-editor/node/subgraph-interface-node'
 import { SubgraphNode } from '@/components/node-editor/node/subgraph-node'
+import { SwitchNode } from '@/components/node-editor/node/switch-node'
 import { ToolNode } from '@/components/node-editor/node/tool-node'
+import type { SwitchConfig } from '@/types/workflow'
 
 // ─────────────────────────────────────────────
 // 1. nodeTypes — 供 ReactFlow nodeTypes prop 使用
@@ -77,6 +82,8 @@ export const nodeTypes: Record<string, React.ComponentType<any>> = {
   tool: ToolNode,
   subgraph: SubgraphNode,
   foreach: ForeachNode,
+  switch: SwitchNode,
+  merge: MergeNode,
   resource_frozen_path: ForeachInputNode,
   subgraph_interface: SubgraphInterfaceNode,
   // resource / input
@@ -119,6 +126,15 @@ export const nodeTypes: Record<string, React.ComponentType<any>> = {
 // ─────────────────────────────────────────────
 export const nodeDefaultData: Record<string, Record<string, unknown>> = {
   tool: { tool_uid: '' },
+  switch: {
+    mode: 'rule',
+    rule: { kind: 'file_count', patterns: ['*.fa', '*.fasta', '*.fna'] },
+    cases: [
+      { id: 'yes', when: { op: 'gte', value: 2 } },
+      { id: 'no', default: true },
+    ],
+  } satisfies SwitchConfig,
+  merge: { output_kind: 'any' },
   value_string: { value: '' },
   resource_file: { file_path: '' },
   resource_sample_mark_collection: { mark_name: '' },
@@ -269,7 +285,11 @@ export const menuData: Record<string, MenuGroup> = {
     labelKey: 'orchestration',
     Icon: WorkflowIcon,
     submenuType: 'inline',
-    items: [{ type: '__subgraph__', labelKey: 'subgraphs', Icon: GroupIcon }],
+    items: [
+      { type: 'switch', labelKey: 'switch', Icon: GitBranchIcon },
+      { type: 'merge', labelKey: 'merge', Icon: GitMergeIcon },
+      { type: '__subgraph__', labelKey: 'subgraphs', Icon: GroupIcon },
+    ],
   },
   other: {
     labelKey: 'other',

@@ -38,7 +38,10 @@ const RANGE_OPTIONS = [
   { minutes: 10, labelKey: 'last10Minutes' },
 ] as const
 
-type TimelineNodeStatus = Exclude<NodeRunStatusV2, NodeRunStatusV2.BLOCKED>
+type TimelineNodeStatus = Exclude<
+  NodeRunStatusV2,
+  NodeRunStatusV2.BLOCKED | NodeRunStatusV2.SKIPPED
+>
 
 // Filter order for the status chips.
 const STATUS_OPTIONS = (
@@ -76,7 +79,11 @@ function normalizeTasks(tasks: TimelineTask[]) {
     .flatMap((task) => {
       const startTime =
         parseTime(task.start_time) ?? parseTime(task.create_time)
-      if (startTime === null || task.status === NodeRunStatusV2.BLOCKED)
+      if (
+        startTime === null ||
+        task.status === NodeRunStatusV2.BLOCKED ||
+        task.status === NodeRunStatusV2.SKIPPED
+      )
         return []
       const endTime =
         parseTime(task.end_time) ??

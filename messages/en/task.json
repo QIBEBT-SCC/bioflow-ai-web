@@ -7,6 +7,7 @@
       "running": "Running",
       "failed": "Failed",
       "succeeded": "Succeeded",
+      "skipped": "Skipped",
       "blocked": "Blocked",
       "cancelled": "Cancelled"
     },
@@ -153,6 +154,7 @@
       "collapse": "Collapse tasks for {name}",
       "unsettled": "Tasks still active",
       "cancellingHint": "Stopping active tasks",
+      "branchCounts": "{succeeded} succeeded · {skipped} skipped",
       "completed": "{completed}/{total} finished",
       "ownerValue": "User #{id}"
     },

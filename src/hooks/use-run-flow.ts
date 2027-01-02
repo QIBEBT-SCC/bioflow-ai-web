@@ -8,6 +8,7 @@ import { getRun } from '@/app/actions/run'
 import { getToolArg } from '@/app/actions/tool'
 import { runQueryKeys, toolQueryKeys } from '@/lib/query-keys'
 import { findParentSubgraphInputs, runInterfaceView } from '@/lib/run-interface'
+import { edgeRunStatus } from '@/lib/run-patch'
 import {
   layoutWorkflowNodes,
   prepareWorkflowNodes,
@@ -253,10 +254,20 @@ export function useRunFlow(run: WorkflowRunV2 | null) {
 
     const nextEdges = displayRun.edges.map((e, index) => {
       const sourceNode = nodeMap.get(e.source)
-      const runData = (e.data?.run_data ?? sourceNode?.data?.run_data) as
+      const runData = (sourceNode?.data?.run_data ?? e.data?.run_data) as
         | NodeRunDataV2
         | undefined
-      const animated = runData?.status === NodeRunStatusV2.RUNNING
+      const target = nodeMap.get(e.target)?.data.run_data as
+        | NodeRunDataV2
+        | undefined
+      const status = edgeRunStatus(
+        e.source,
+        e.sourceHandle,
+        runData,
+        target?.status,
+      )
+      const animated = status === NodeRunStatusV2.RUNNING
+      const data = { ...e.data, status }
       const prev = prevById.get(e.id)
       if (
         prev &&
@@ -265,13 +276,13 @@ export function useRunFlow(run: WorkflowRunV2 | null) {
         prev.sourceHandle === e.sourceHandle &&
         prev.targetHandle === e.targetHandle &&
         prev.animated === animated &&
-        deepEqual(prev.data, e.data)
+        deepEqual(prev.data, data)
       ) {
         if (prevEdgesRef.current[index] !== prev) changed = true
         return prev
       }
       changed = true
-      return { ...e, animated }
+      return { ...e, data, animated }
     })
 
     if (!changed) return prevEdgesRef.current
